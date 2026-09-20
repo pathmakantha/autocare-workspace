@@ -60,6 +60,11 @@ export default function AddDocumentScreen() {
   // There is no OCR provider wired up yet (see src/utils/ocr.ts on the backend — it's a
   // deliberate no-op stub for now), so this screen never claims to "read" the document.
   // It's an honest manual-entry form with an optional attached photo for the record.
+  // Mirrors the server's allowlist (autocare-be/src/utils/validation.ts). SVG is
+  // absent deliberately: it can carry script, which would be stored XSS in the web build.
+  const ALLOWED_MIME_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/heic'];
+  const MAX_DOCUMENT_BYTES = 8 * 1024 * 1024;
+
   async function capture(fromLibrary: boolean) {
     const perm = fromLibrary
       ? await ImagePicker.requestMediaLibraryPermissionsAsync()
@@ -78,7 +83,20 @@ export default function AddDocumentScreen() {
       : await ImagePicker.launchCameraAsync(options);
     if (!result.canceled && result.assets?.[0]?.base64) {
       const asset = result.assets[0];
-      setPhoto({ uri: asset.uri, base64: asset.base64!, mimeType: asset.mimeType || 'image/jpeg' });
+      const mimeType = asset.mimeType || 'image/jpeg';
+      // The server enforces both of these too (it has to — the app can be bypassed),
+      // but checking here turns a rejected upload into an immediate, clear message
+      // instead of a failed round trip after uploading several megabytes.
+      if (!ALLOWED_MIME_TYPES.includes(mimeType)) {
+        setFormError(t.unsupportedFileType);
+        return;
+      }
+      // base64 encodes 3 bytes as 4 characters, so this is the decoded size.
+      if (Math.floor((asset.base64!.length * 3) / 4) > MAX_DOCUMENT_BYTES) {
+        setFormError(t.fileTooLarge);
+        return;
+      }
+      setPhoto({ uri: asset.uri, base64: asset.base64!, mimeType });
       setFormError('');
     }
   }

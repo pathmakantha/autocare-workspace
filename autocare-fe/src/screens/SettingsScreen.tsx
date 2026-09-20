@@ -16,10 +16,11 @@ import { useTheme } from '@/hooks/useTheme';
 import { useTranslation } from '@/hooks/useTranslation';
 import { LANG_LABELS, LANG_ORDER } from '@/i18n/translations';
 import { REGIONS, REGION_ORDER } from '@/utils/currency';
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import { RootStackParamList } from '@/navigation/types';
 import { moderateScale } from 'react-native-size-matters';
 import { RFValue } from 'react-native-responsive-fontsize';
+import { clearAuthToken } from '@/utils/secureStorage';
+import apiClient from '@/api/client';
 
 type Nav = NativeStackNavigationProp<RootStackParamList>;
 
@@ -37,13 +38,37 @@ export default function SettingsScreen() {
   const settings = useAppSelector((s) => s.settings);
   const language = useAppSelector((s) => s.settings.language);
   const [confirmingLogout, setConfirmingLogout] = useState(false);
+  const [revoking, setRevoking] = useState(false);
 
-  const handleLogout = async () => {
-    await AsyncStorage.removeItem('authToken');
+  const clearLocalSession = () => {
     dispatch(logout());
     dispatch(clearVehicles());
     dispatch(clearRecords());
     dispatch(clearFuelLogs());
+  };
+
+  const handleLogout = async () => {
+    await clearAuthToken();
+    clearLocalSession();
+  };
+
+  /**
+   * Signs out everywhere, not just here: the server bumps the account's token version,
+   * which invalidates every session token already issued. This is what a user needs
+   * after losing a phone — a plain local sign-out leaves that device signed in.
+   */
+  const handleLogoutEverywhere = async () => {
+    setRevoking(true);
+    try {
+      await apiClient.post('/auth/logout-all');
+    } catch {
+      // Even if the call fails, still drop this device's session rather than leaving
+      // the user stuck on a screen they asked to leave.
+    } finally {
+      setRevoking(false);
+      await clearAuthToken();
+      clearLocalSession();
+    }
   };
 
   const displayName = user?.name || (isGuest ? t.guestUser : 'User');
@@ -89,7 +114,17 @@ export default function SettingsScreen() {
               <CustomButton label={t.confirm} onPress={handleLogout} variant="danger" style={{ flex: 1 }} />
             </View>
           ) : (
-            <CustomButton label={t.logout} onPress={() => setConfirmingLogout(true)} variant="muted" />
+            <>
+              <CustomButton label={t.logout} onPress={() => setConfirmingLogout(true)} variant="muted" />
+              {/* Only signed-in accounts have server sessions to revoke; guest mode has none. */}
+              {!isGuest && (
+                <Pressable onPress={handleLogoutEverywhere} disabled={revoking} style={styles.revokeRow}>
+                  <Text style={[styles.revokeText, { color: colors.outline }]}>
+                    {revoking ? t.pleaseWait : t.signOutEverywhere}
+                  </Text>
+                </Pressable>
+              )}
+            </>
           )}
         </View>
       </View>
@@ -305,6 +340,8 @@ const styles = StyleSheet.create({
   profileName: { fontFamily: 'Manrope_600SemiBold', fontSize: RFValue(22) },
   profileEmail: { fontFamily: 'Inter_400Regular', fontSize: RFValue(13) },
   logoutRow: { flexDirection: 'row', gap: spacing.md },
+  revokeRow: { alignItems: 'center', paddingTop: spacing.md },
+  revokeText: { fontFamily: 'Inter_400Regular', fontSize: RFValue(12), textDecorationLine: 'underline' },
   togglesCard: { borderRadius: roundness.xl, borderWidth: 1, paddingHorizontal: spacing.lg },
   navRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: moderateScale(18), borderBottomWidth: 1, gap: moderateScale(10) },
   navRowLast: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: moderateScale(18), gap: moderateScale(10) },

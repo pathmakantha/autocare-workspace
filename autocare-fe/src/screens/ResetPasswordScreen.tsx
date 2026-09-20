@@ -3,12 +3,13 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation, useRoute, RouteProp } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import { moderateScale } from 'react-native-size-matters';
 import { RFValue } from 'react-native-responsive-fontsize';
 import CustomInput from '@/components/CustomInput';
 import CustomButton from '@/components/CustomButton';
 import apiClient from '@/api/client';
+import { validatePassword } from '@/utils/passwordPolicy';
+import { setAuthToken } from '@/utils/secureStorage';
 import { useAppDispatch } from '@/redux/hooks';
 import { loginSuccess } from '@/redux/slices/authSlice';
 import { fetchVehicles } from '@/redux/slices/vehicleSlice';
@@ -20,7 +21,6 @@ import { RootStackParamList } from '@/navigation/types';
 type Nav = NativeStackNavigationProp<RootStackParamList, 'ResetPassword'>;
 type R = RouteProp<RootStackParamList, 'ResetPassword'>;
 
-const MIN_PASSWORD_LENGTH = 6;
 
 export default function ResetPasswordScreen() {
   const navigation = useNavigation<Nav>();
@@ -36,8 +36,9 @@ export default function ResetPasswordScreen() {
   const [loading, setLoading] = useState(false);
 
   const handleReset = async () => {
-    if (password.length < MIN_PASSWORD_LENGTH) {
-      setError(t.passwordTooShort);
+    const policyError = validatePassword(password, t);
+    if (policyError) {
+      setError(policyError);
       return;
     }
     if (password !== confirm) {
@@ -49,7 +50,7 @@ export default function ResetPasswordScreen() {
     try {
       const { data } = await apiClient.post('/auth/reset-password', { resetToken, password });
       // The API hands back a fresh session, so a successful reset logs them straight in.
-      await AsyncStorage.setItem('authToken', data.token);
+      await setAuthToken(data.token);
       dispatch(loginSuccess({ user: data.user, token: data.token }));
       dispatch(fetchVehicles());
     } catch (e: any) {

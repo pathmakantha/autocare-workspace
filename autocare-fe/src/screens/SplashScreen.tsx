@@ -9,6 +9,7 @@ import { setRecords } from '@/redux/slices/maintenanceSlice';
 import { setDocuments } from '@/redux/slices/documentsSlice';
 import { setFuelLogs } from '@/redux/slices/fuelSlice';
 import apiClient from '@/api/client';
+import { clearAuthToken, getAuthToken } from '@/utils/secureStorage';
 import { FUEL_STORAGE_KEY, GUEST_DATA_STORAGE_KEY, SETTINGS_STORAGE_KEY } from '@/redux/store';
 import { useTheme } from '@/hooks/useTheme';
 import { useTranslation } from '@/hooks/useTranslation';
@@ -38,7 +39,7 @@ export default function SplashScreen() {
         // corrupt/missing fuel cache — fall back to empty
       }
 
-      const token = await AsyncStorage.getItem('authToken');
+      const token = await getAuthToken();
       if (token) {
         try {
           const { data } = await apiClient.get('/auth/me');
@@ -47,8 +48,9 @@ export default function SplashScreen() {
           dispatch(fetchVehicles());
           return;
         } catch {
-          // token expired/invalid — clear it and fall through to guest/auth
-          await AsyncStorage.removeItem('authToken');
+          // Token expired, or revoked server-side by a password reset or "sign out
+          // everywhere" — clear it and fall through to guest/auth.
+          await clearAuthToken();
         }
       }
 

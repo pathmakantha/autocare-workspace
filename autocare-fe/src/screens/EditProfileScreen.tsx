@@ -59,7 +59,10 @@ export default function EditProfileScreen() {
       if (isGuest) {
         dispatch(updateProfileLocal({ id: user?.id || 'guest', name, email, phone }));
       } else {
-        await dispatch(updateProfile({ name, email, phone })).unwrap();
+        // Email is deliberately not sent: it is the address the password-reset flow
+        // proves control of, so the server only lets it change through a verified
+        // round trip to the new address, never on a bare session token.
+        await dispatch(updateProfile({ name, phone })).unwrap();
       }
       setSaved(true);
     } catch (e: any) {
@@ -95,7 +98,15 @@ export default function EditProfileScreen() {
             onChangeText={setEmail}
             autoCapitalize="none"
             keyboardType="email-address"
+            // A signed-in account's email is its recovery identity, so it is shown but
+            // not editable here. Guest mode has no server account, so its purely local
+            // profile stays editable.
+            editable={isGuest}
+            style={isGuest ? undefined : { opacity: 0.6 }}
           />
+          {!isGuest && (
+            <Text style={[styles.hint, { color: colors.outline }]}>{t.emailLocked}</Text>
+          )}
           <CustomInput label={t.phone} placeholder="+94 77 123 4567" value={phone} onChangeText={setPhone} keyboardType="phone-pad" />
         </View>
 
@@ -129,6 +140,13 @@ const styles = StyleSheet.create({
     borderRadius: roundness.xl,
     borderWidth: 1,
     marginBottom: spacing.lg,
+  },
+  hint: {
+    fontFamily: 'Inter_400Regular',
+    fontSize: RFValue(11),
+    marginTop: -spacing.sm,
+    marginBottom: spacing.md,
+    marginLeft: spacing.xs,
   },
   saved: { fontFamily: 'Inter_400Regular', fontSize: RFValue(12), textAlign: 'center', marginBottom: spacing.md },
   error: { fontFamily: 'Inter_400Regular', fontSize: RFValue(11), textAlign: 'center', marginBottom: spacing.md },

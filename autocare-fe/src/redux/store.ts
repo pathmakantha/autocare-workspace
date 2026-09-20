@@ -1,6 +1,7 @@
 import { configureStore } from '@reduxjs/toolkit';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import authReducer from './slices/authSlice';
+import authReducer, { logout } from './slices/authSlice';
+import { setSessionExpiredHandler } from '@/api/client';
 import vehicleReducer from './slices/vehicleSlice';
 import maintenanceReducer from './slices/maintenanceSlice';
 import documentsReducer from './slices/documentsSlice';
@@ -20,6 +21,13 @@ export const store = configureStore({
     settings: settingsReducer,
     fuel: fuelReducer,
   },
+});
+
+// A 401 from the API means the session was revoked or expired server-side (password
+// reset, "sign out everywhere", deleted account). Drop straight back to the auth
+// screen rather than leaving the user on a signed-in UI where nothing loads.
+setSessionExpiredHandler(() => {
+  if (store.getState().auth.isAuthenticated) store.dispatch(logout());
 });
 
 export type RootState = ReturnType<typeof store.getState>;

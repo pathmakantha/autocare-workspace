@@ -13,6 +13,8 @@ import { useTheme } from '@/hooks/useTheme';
 import { useTranslation } from '@/hooks/useTranslation';
 import { LANG_LABELS, LANG_ORDER } from '@/i18n/translations';
 import apiClient from '@/api/client';
+import { validatePassword } from '@/utils/passwordPolicy';
+import { setAuthToken } from '@/utils/secureStorage';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { GUEST_DATA_STORAGE_KEY } from '@/redux/store';
 import { useGoogleAuth } from '@/hooks/useGoogleAuth';
@@ -40,7 +42,7 @@ export default function AuthScreen() {
 
   const completeAuth = async (endpoint: string, payload: object) => {
     const { data } = await apiClient.post(endpoint, payload);
-    await AsyncStorage.setItem('authToken', data.token);
+    await setAuthToken(data.token);
     dispatch(loginSuccess({ user: data.user, token: data.token }));
     dispatch(fetchVehicles());
   };
@@ -64,6 +66,16 @@ export default function AuthScreen() {
     if (!email || !password || (!isLogin && !name)) {
       setError(t.fillFields);
       return;
+    }
+    // Registration is checked against the same rules the server enforces, so the user
+    // sees a translated explanation immediately instead of a round trip. Sign-in skips
+    // the check: an existing password may predate the current rules.
+    if (!isLogin) {
+      const policyError = validatePassword(password, t, email);
+      if (policyError) {
+        setError(policyError);
+        return;
+      }
     }
     setError('');
     setLoading(true);

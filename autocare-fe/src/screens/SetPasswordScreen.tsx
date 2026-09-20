@@ -1,19 +1,19 @@
 import React, { useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import { moderateScale } from 'react-native-size-matters';
 import { RFValue } from 'react-native-responsive-fontsize';
 import CustomInput from '@/components/CustomInput';
 import CustomButton from '@/components/CustomButton';
 import apiClient from '@/api/client';
+import { validatePassword } from '@/utils/passwordPolicy';
+import { clearAuthToken } from '@/utils/secureStorage';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import { logout, passwordSetComplete } from '@/redux/slices/authSlice';
 import { roundness, spacing } from '@/utils/theme';
 import { useTheme } from '@/hooks/useTheme';
 import { useTranslation } from '@/hooks/useTranslation';
 
-const MIN_PASSWORD_LENGTH = 6;
 
 /**
  * Shown once, and only once, to accounts created through Google sign-in: they have no
@@ -32,8 +32,9 @@ export default function SetPasswordScreen() {
   const [loading, setLoading] = useState(false);
 
   const handleSave = async () => {
-    if (password.length < MIN_PASSWORD_LENGTH) {
-      setError(t.passwordTooShort);
+    const policyError = validatePassword(password, t);
+    if (policyError) {
+      setError(policyError);
       return;
     }
     if (password !== confirm) {
@@ -54,7 +55,7 @@ export default function SetPasswordScreen() {
 
   // The step is mandatory, but never a trap — signing out is always available.
   const handleSignOut = async () => {
-    await AsyncStorage.removeItem('authToken');
+    await clearAuthToken();
     dispatch(logout());
   };
 
