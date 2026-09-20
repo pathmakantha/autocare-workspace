@@ -6,22 +6,23 @@ import prisma from '../prisma';
 import { signResetToken, signToken, verifyResetToken } from '../utils/jwt';
 import { buildResetCodeEmail, sendMail } from '../utils/mailer';
 import { toUserDto } from '../utils/userDto';
+import { hashPassword, isDerivedFromEmail, passwordSchema } from '../utils/password';
+import { emailSchema } from '../utils/validation';
 
 const CODE_TTL_MINUTES = 15;
 const MAX_VERIFY_ATTEMPTS = 5;
 const RESEND_COOLDOWN_SECONDS = 60;
-const MIN_PASSWORD_LENGTH = 6;
 
-const forgotSchema = z.object({ email: z.string().email() });
+const forgotSchema = z.object({ email: emailSchema });
 const verifySchema = z.object({
-  email: z.string().email(),
-  code: z.string().regex(/^\d{6}$/, 'Enter the 6-digit code'),
+  email: emailSchema,
+  code: z.string().trim().regex(/^\d{6}$/, 'Enter the 6-digit code'),
 });
 const resetSchema = z.object({
-  resetToken: z.string().min(1),
-  password: z.string().min(MIN_PASSWORD_LENGTH),
+  resetToken: z.string().min(1).max(4096),
+  password: passwordSchema,
 });
-const setPasswordSchema = z.object({ password: z.string().min(MIN_PASSWORD_LENGTH) });
+const setPasswordSchema = z.object({ password: passwordSchema });
 
 /** Cryptographically random 6-digit code — Math.random() is not acceptable here. */
 function generateCode(): string {
@@ -58,7 +59,7 @@ export async function forgotPassword(req: Request, res: Response) {
   await prisma.passwordResetCode.deleteMany({ where: { userId: user.id } });
 
   const code = generateCode();
-  const codeHash = await bcrypt.hash(code, 10);
+  const codeHash = await hashPassword(code);
   await prisma.passwordResetCode.create({
     data: {
       userId: user.id,
@@ -70,7 +71,7 @@ export async function forgotPassword(req: Request, res: Response) {
   try {
     const result = await sendMail({ to: user.email, ...buildResetCodeEmail(code, CODE_TTL_MINUTES) });
     if (!result.delivered) {
-      console.warn(`[password] reset code for ${user.email} was generated but not emailed (SMTP off).`);
+      console.warn('[password] a reset code was generated but not emailed (SMTP off).');
     }
   } catch (err) {
     // A mail failure must not reveal anything to the caller, but we do want it in the logs.
@@ -102,14 +103,18 @@ export async function verifyResetCode(req: Request, res: Response) {
   if (record.expiresAt < new Date()) return invalid();
   if (record.attempts >= MAX_VERIFY_ATTEMPTS) return invalid();
 
+  // Count the attempt before checking it. Incrementing only on failure means a crash
+  // (or a client that abandons the response) leaves the counter untouched, and the
+  // per-code attempt cap is the main thing standing between a million-wide code space
+  // and an offline-speed guessing loop.
+  const attempted = await prisma.passwordResetCode.update({
+    where: { id: record.id },
+    data: { attempts: { increment: 1 } },
+  });
+  if (attempted.attempts > MAX_VERIFY_ATTEMPTS) return invalid();
+
   const matches = await bcrypt.compare(code, record.codeHash);
-  if (!matches) {
-    await prisma.passwordResetCode.update({
-      where: { id: record.id },
-      data: { attempts: { increment: 1 } },
-    });
-    return invalid();
-  }
+  if (!matches) return invalid();
 
   // The code itself is now spent as far as the client is concerned — it trades it for a
   // short-lived token bound to this exact code row, so the final step can't be replayed
@@ -144,13 +149,31 @@ export async function resetPassword(req: Request, res: Response) {
     return expired();
   }
 
-  const hashed = await bcrypt.hash(password, 10);
+  const owner = await prisma.user.findUnique({ where: { id: payload.userId } });
+  if (!owner) return expired();
+  if (isDerivedFromEmail(password, owner.email)) {
+    return res.status(400).json({ message: 'Password must not be your email address' });
+  }
+
+  const hashed = await hashPassword(password);
   const [user] = await prisma.$transaction([
-    prisma.user.update({ where: { id: payload.userId }, data: { password: hashed } }),
+    prisma.user.update({
+      where: { id: payload.userId },
+      // A password reset is the one moment where existing sessions must die: if the
+      // reset happened because the account was compromised, leaving the attacker's
+      // 7-day token valid defeats the entire exercise.
+      data: { password: hashed, tokenVersion: { increment: 1 } },
+    }),
+    // Consume this code and drop any other outstanding ones for the account.
     prisma.passwordResetCode.update({ where: { id: record.id }, data: { consumedAt: new Date() } }),
+    prisma.passwordResetCode.deleteMany({
+      where: { userId: payload.userId, id: { not: record.id } },
+    }),
   ]);
 
-  const token = signToken({ userId: user.id });
+  // Freshly signed against the *new* tokenVersion, so the user stays logged in on this
+  // device while every other session is revoked.
+  const token = signToken({ userId: user.id, tokenVersion: user.tokenVersion });
   return res.json({ token, user: toUserDto(user) });
 }
 
@@ -170,8 +193,21 @@ export async function setPassword(req: Request, res: Response) {
   if (user.password) {
     return res.status(409).json({ message: 'This account already has a password.' });
   }
+  if (isDerivedFromEmail(parsed.data.password, user.email)) {
+    return res.status(400).json({ message: 'Password must not be your email address' });
+  }
 
-  const hashed = await bcrypt.hash(parsed.data.password, 10);
-  const updated = await prisma.user.update({ where: { id: user.id }, data: { password: hashed } });
+  const hashed = await hashPassword(parsed.data.password);
+  // Guarded on password still being null, so two concurrent calls can't race and the
+  // second can't overwrite the first caller's chosen password.
+  const result = await prisma.user.updateMany({
+    where: { id: user.id, password: null },
+    data: { password: hashed },
+  });
+  if (result.count === 0) {
+    return res.status(409).json({ message: 'This account already has a password.' });
+  }
+
+  const updated = await prisma.user.findUniqueOrThrow({ where: { id: user.id } });
   return res.json({ user: toUserDto(updated) });
 }

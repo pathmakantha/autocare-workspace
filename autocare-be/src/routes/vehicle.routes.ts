@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import { asyncHandler } from '../middleware/asyncHandler';
 import {
   createVehicle,
   deleteVehicle,
@@ -14,11 +15,11 @@ const router = Router();
 
 router.use(requireAuth);
 
-router.get('/', listVehicles);
-router.post('/', createVehicle);
-router.get('/:id', getVehicle);
-router.patch('/:id', updateVehicle);
-router.delete('/:id', deleteVehicle);
+router.get('/', asyncHandler(listVehicles));
+router.post('/', asyncHandler(createVehicle));
+router.get('/:id', asyncHandler(getVehicle));
+router.patch('/:id', asyncHandler(updateVehicle));
+router.delete('/:id', asyncHandler(deleteVehicle));
 
 // Nested maintenance records: /api/vehicles/:vehicleId/records
 router.use('/:vehicleId/records', maintenanceRouter);

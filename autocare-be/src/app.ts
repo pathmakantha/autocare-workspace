@@ -1,16 +1,83 @@
 import express from 'express';
-import cors from 'cors';
+import cors, { CorsOptions } from 'cors';
+import helmet from 'helmet';
+import env from './config/env';
 import authRoutes from './routes/auth.routes';
 import vehicleRoutes from './routes/vehicle.routes';
 import { errorHandler, notFoundHandler } from './middleware/error.middleware';
+import { globalLimiter } from './middleware/rateLimit.middleware';
+
+/**
+ * Browser origins are allowlisted, not reflected. The mobile app sends no Origin
+ * header (CORS does not apply to native requests), so an empty allowlist is a
+ * perfectly valid production configuration — it simply means no website may call
+ * this API with the user's credentials attached.
+ */
+function corsOptions(): CorsOptions {
+  return {
+    origin(origin, callback) {
+      if (!origin) return callback(null, true); // native app / server-to-server
+      if (env.corsOrigins.includes(origin)) return callback(null, true);
+      // Reject by omitting the CORS headers rather than raising, so the browser
+      // reports a clean CORS failure instead of the API returning a 500.
+      return callback(null, false);
+    },
+    methods: ['GET', 'POST', 'PATCH', 'DELETE', 'OPTIONS'],
+    allowedHeaders: ['Content-Type', 'Authorization'],
+    credentials: false,
+    maxAge: 600,
+  };
+}
+
+/** POST /api/vehicles/:vehicleId/documents — the one endpoint allowed a large body. */
+const DOCUMENT_UPLOAD_PATH = /^\/api\/vehicles\/[^/]+\/documents\/?$/;
 
 export function createApp() {
   const app = express();
 
-  app.use(cors());
-  // Raised from Express's 100kb default so a photographed document (sent as a base64
-  // data URI in the JSON body — see document.controller.ts) doesn't get rejected.
-  app.use(express.json({ limit: '10mb' }));
+  // Without this, every request behind Vercel's proxy reports the proxy's address and
+  // all rate limiting collapses into a single shared bucket. `1` = trust one hop only;
+  // trusting the whole chain would let a client forge X-Forwarded-For and evade limits.
+  if (env.trustProxy) app.set('trust proxy', 1);
+
+  // Advertising the framework and version only helps someone matching known CVEs.
+  app.disable('x-powered-by');
+
+  app.use(
+    helmet({
+      // This is a JSON API: it never returns markup, so the strictest possible policy
+      // applies. If anything is ever coerced into rendering a response as HTML, there
+      // is no origin it may load scripts, styles, or frames from.
+      contentSecurityPolicy: {
+        directives: {
+          defaultSrc: ["'none'"],
+          frameAncestors: ["'none'"],
+          baseUri: ["'none'"],
+          formAction: ["'none'"],
+        },
+      },
+      // Tell browsers (and the Expo web build's fetches) to stay on HTTPS for a year.
+      hsts: { maxAge: 31_536_000, includeSubDomains: true, preload: true },
+      referrerPolicy: { policy: 'no-referrer' },
+      crossOriginResourcePolicy: { policy: 'same-site' },
+      // Responses are JSON; nosniff stops a browser second-guessing that.
+      noSniff: true,
+    })
+  );
+
+  app.use(cors(corsOptions()));
+  app.use(globalLimiter);
+
+  // 100kb is plenty for every endpoint except document upload. A blanket 10mb limit let
+  // any unauthenticated caller make the server parse 10mb of JSON per request; scoping
+  // the large limit to the one route that needs it removes that lever everywhere else.
+  const standardJson = express.json({ limit: '100kb', strict: true });
+  app.use((req, res, next) => {
+    // Document creation applies its own, larger limit in document.routes.ts (after the
+    // ownership check), so this parser must step aside rather than reject it at 100kb.
+    if (req.method === 'POST' && DOCUMENT_UPLOAD_PATH.test(req.path)) return next();
+    return standardJson(req, res, next);
+  });
 
   app.get('/health', (_req, res) => res.json({ status: 'ok' }));
 

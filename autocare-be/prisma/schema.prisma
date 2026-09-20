@@ -15,6 +15,10 @@ model User {
   phone       String?
   password    String?
   firebaseUid String?  @unique
+  /// Bumped on password change and on "log out everywhere". Session tokens carry the
+  /// value they were signed with, so raising it instantly invalidates every token
+  /// issued earlier — stateless JWTs with a working revocation switch.
+  tokenVersion Int     @default(0)
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
