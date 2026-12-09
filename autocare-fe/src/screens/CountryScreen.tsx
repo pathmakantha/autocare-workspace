@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { useRoute, RouteProp } from '@react-navigation/native';
+import { RootStackParamList } from '@/navigation/types';
 import { Check } from 'lucide-react-native';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import { applyCountry, Region } from '@/redux/slices/settingsSlice';
@@ -24,6 +26,7 @@ export default function CountryScreen() {
   const dispatch = useAppDispatch();
   const { c } = useTheme();
   const t = useTranslation();
+  const keepLanguage = useRoute<RouteProp<RootStackParamList, 'Country'>>().params?.keepLanguage;
   const currentRegion = useAppSelector((s) => s.settings.region);
   const [selected, setSelected] = useState<Region>(currentRegion);
 
@@ -34,8 +37,8 @@ export default function CountryScreen() {
         region: selected,
         currency: info.currency,
         distanceUnit: info.distanceUnit,
-        // Only set on first run: changing country later must not change a chosen language.
-        language: info.defaultLanguage,
+        // Only set on first run, and not when a language was already picked on the welcome screen.
+        language: keepLanguage ? undefined : info.defaultLanguage,
       })
     );
   };

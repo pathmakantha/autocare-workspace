@@ -12,7 +12,8 @@ import {
   LogOut,
   Monitor,
   Moon,
-  QrCode,
+  Fuel,
+  LifeBuoy,
   ShieldCheck,
   Siren,
   Sun,
@@ -160,9 +161,10 @@ export default function ProfileScreen() {
       <SectionHeader title={t.more} />
       <ListGroup>
         <ListRow icon={FileText} title={t.documentsWallet} subtitle={t.documentsWalletSub} chevron onPress={() => navigation.navigate('Documents')} />
-        <ListRow icon={QrCode} title={t.fuelPassRow} subtitle={t.fuelPassRowSub} chevron onPress={() => navigation.navigate('FuelPass')} />
+        <ListRow icon={Fuel} title={t.fuelPassRow} subtitle={t.fuelPassRowSub} chevron onPress={() => navigation.navigate('FuelPass')} />
         <ListRow icon={Siren} title={t.emergencyRow} subtitle={t.emergencyRowSub} chevron onPress={() => navigation.navigate('Emergency')} />
-        <ListRow icon={ShieldCheck} title={t.privacySecurity} subtitle={t.privacySecuritySub} chevron onPress={() => navigation.navigate('Permissions')} />
+        <ListRow icon={ShieldCheck} title={t.privacySecurity} subtitle={t.privacySecuritySub} chevron onPress={() => navigation.navigate('Privacy')} />
+        <ListRow icon={LifeBuoy} title={t.helpTitle} subtitle={t.helpRowSub} chevron onPress={() => navigation.navigate('Help')} />
         {!isGuest && <ListRow icon={Crown} title={t.plan} right={<AppText variant="small" color="textMuted">{planName}</AppText>} chevron onPress={() => navigation.navigate('Subscription')} />}
       </ListGroup>
     </View>

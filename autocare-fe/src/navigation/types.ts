@@ -1,6 +1,8 @@
 export type RootStackParamList = {
   Splash: undefined;
-  Country: undefined;
+  Welcome: undefined;
+  /** keepLanguage: the person already picked a language on the welcome screen. */
+  Country: { keepLanguage?: boolean } | undefined;
   Auth: undefined;
   ForgotPassword: undefined;
   VerifyCode: { email: string };
@@ -29,6 +31,9 @@ export type RootStackParamList = {
   Permissions: undefined;
   Subscription: undefined;
   Emergency: undefined;
+  Notifications: undefined;
+  Help: undefined;
+  Privacy: undefined;
 };
 
 export type TabRoute = 'Home' | 'Vehicles' | 'Reminders' | 'Expenses' | 'Profile';
@@ -54,6 +59,8 @@ export const TAB_FOR_ROUTE: Partial<Record<keyof RootStackParamList, TabRoute>> 
   Permissions: 'Profile',
   Subscription: 'Profile',
   Emergency: 'Profile',
+  Help: 'Profile',
+  Privacy: 'Profile',
 };
 
 /** Forms open without the floating action button. */

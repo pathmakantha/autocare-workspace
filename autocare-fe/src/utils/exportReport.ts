@@ -55,3 +55,18 @@ tfoot td{font-weight:700;border-top:2px solid #123B63}</style></head><body>
   w.document.close();
   return true;
 }
+
+/** Saves any JSON-serialisable value as a file (web only). Returns false where downloads aren't possible. */
+export function downloadJson(filename: string, data: unknown) {
+  if (!canExport) return false;
+  const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  return true;
+}

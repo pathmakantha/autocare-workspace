@@ -8,7 +8,7 @@ import { useBreakpoint } from '@/hooks/useBreakpoint';
 import { useAppSelector } from '@/redux/hooks';
 import { radius, space, size } from '@/design/tokens';
 import { initials } from '@/utils/format';
-import { goToTab } from '@/navigation/navigationRef';
+import { goToTab, navigationRef } from '@/navigation/navigationRef';
 import { buildReminderItems } from '@/domain/renewals';
 import { AppText } from '@/components/ui/AppText';
 import { IconButton } from '@/components/ui/Button';
@@ -102,7 +102,7 @@ export function TopBar({ back, crumbs }: { back?: boolean; crumbs?: string[] }) 
         <IconButton
           icon={Bell}
           label={urgent ? `${t.notifications} (${urgent})` : t.notifications}
-          onPress={() => goToTab('Reminders')}
+          onPress={() => navigationRef.isReady() && navigationRef.navigate('Notifications')}
         />
         {urgent > 0 && (
           <View

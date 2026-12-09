@@ -34,6 +34,10 @@ import EditProfileScreen from '@/screens/EditProfileScreen';
 import PermissionsScreen from '@/screens/PermissionsScreen';
 import SubscriptionScreen from '@/screens/SubscriptionScreen';
 import EmergencyScreen from '@/screens/EmergencyScreen';
+import WelcomeScreen from '@/screens/WelcomeScreen';
+import NotificationsScreen from '@/screens/NotificationsScreen';
+import HelpScreen from '@/screens/HelpScreen';
+import PrivacyScreen from '@/screens/PrivacyScreen';
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
 
@@ -58,6 +62,10 @@ const linking: LinkingOptions<RootStackParamList> = {
       Permissions: 'profile/permissions',
       Subscription: 'profile/plan',
       Emergency: 'emergency',
+      Notifications: 'notifications',
+      Help: 'help',
+      Privacy: 'profile/privacy',
+      Welcome: 'welcome',
       FuelPass: 'fuel-pass',
       InsuranceCard: 'insurance-card/:vehicleId',
       Auth: 'sign-in',
@@ -73,7 +81,7 @@ function initialWebPath(): string | null {
   return path === '/' ? null : path;
 }
 
-const PUBLIC_ROUTES = new Set(['Auth', 'ForgotPassword', 'VerifyCode', 'ResetPassword', 'Splash', 'Country']);
+const PUBLIC_ROUTES = new Set(['Welcome', 'Auth', 'ForgotPassword', 'VerifyCode', 'ResetPassword', 'Splash', 'Country']);
 
 export default function AppNavigator() {
   const { screen, isAuthenticated, isGuest, mustSetPassword } = useAppSelector((s) => s.auth);
@@ -127,7 +135,12 @@ export default function AppNavigator() {
             {screen === 'splash' && <Stack.Screen name="Splash" component={SplashScreen} />}
             {/* The country answer shapes emergency numbers, units and which features exist,
                 so it is asked before anything else — signed in or not. */}
-            {screen !== 'splash' && !onboarded && <Stack.Screen name="Country" component={CountryScreen} />}
+            {screen !== 'splash' && !onboarded && (
+              <>
+                <Stack.Screen name="Welcome" component={WelcomeScreen} />
+                <Stack.Screen name="Country" component={CountryScreen} />
+              </>
+            )}
             {screen !== 'splash' && onboarded && !loggedIn && (
               <>
                 <Stack.Screen name="Auth" component={AuthScreen} />
@@ -158,6 +171,9 @@ export default function AppNavigator() {
                 <Stack.Screen name="Permissions" component={PermissionsScreen} />
                 <Stack.Screen name="Subscription" component={SubscriptionScreen} />
                 <Stack.Screen name="Emergency" component={EmergencyScreen} />
+                <Stack.Screen name="Notifications" component={NotificationsScreen} />
+                <Stack.Screen name="Help" component={HelpScreen} />
+                <Stack.Screen name="Privacy" component={PrivacyScreen} />
               </>
             )}
           </Stack.Navigator>
