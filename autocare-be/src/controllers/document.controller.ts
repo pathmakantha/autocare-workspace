@@ -10,7 +10,9 @@ import {
   toDate,
 } from '../utils/validation';
 
-const DOCUMENT_TYPES = ['INSURANCE', 'LICENSE', 'REGISTRATION', 'EMISSION', 'OTHER'] as const;
+// DRIVING_LICENCE is the owner's licence (no vehicle expiry field); RECEIPT is a service
+// receipt, optionally linked to the service record it belongs to via recordId.
+const DOCUMENT_TYPES = ['INSURANCE', 'LICENSE', 'REGISTRATION', 'EMISSION', 'DRIVING_LICENCE', 'RECEIPT', 'OTHER'] as const;
 
 // Maps a document type onto the matching expiry field already on Vehicle, so a saved
 // document's expiry date keeps the existing status-badge/reminders system in sync
@@ -38,9 +40,10 @@ const createSchema = z.object({
   issuer: optionalText(120),
   referenceNumber: optionalText(80),
   notes: optionalText(2000),
+  recordId: z.string().uuid().optional().nullable(),
 });
 
-const updateSchema = createSchema.partial().omit({ fileData: true, mimeType: true });
+const updateSchema = createSchema.partial().omit({ fileData: true, mimeType: true, recordId: true });
 
 function serialize(doc: any) {
   const fmt = (d: Date | null) => (d ? d.toISOString().split('T')[0] : null);
@@ -68,6 +71,7 @@ export async function listDocuments(req: Request, res: Response) {
       extractedExpiry: true,
       extractedIssuer: true,
       referenceNumber: true,
+      recordId: true,
       notes: true,
       createdAt: true,
       vehicleId: true,
@@ -122,9 +126,19 @@ export async function createDocument(req: Request, res: Response) {
   const finalIssuer = d.issuer ?? extracted.issuer ?? null;
   const finalReference = d.referenceNumber ?? extracted.referenceNumber ?? null;
 
+  // A receipt may point at a service record, but only one on this same vehicle — the id
+  // comes from the client, so it is checked rather than trusted.
+  let recordId: string | null = null;
+  if (d.recordId) {
+    const record = await prisma.maintenanceRecord.findFirst({ where: { id: d.recordId, vehicleId: vehicle.id } });
+    if (!record) return res.status(404).json({ message: 'Service record not found' });
+    recordId = record.id;
+  }
+
   const document = await prisma.document.create({
     data: {
       type: d.type,
+      recordId,
       fileData: d.fileData,
       mimeType: payload.mimeType,
       extractedExpiry: toDate(finalExpiry),

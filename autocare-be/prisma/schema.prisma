@@ -86,13 +86,16 @@ model MaintenanceRecord {
 // real object storage without changing the rest of the model.
 model Document {
   id               String    @id @default(uuid())
-  type             String // INSURANCE | LICENSE | REGISTRATION | EMISSION | OTHER
+  type             String // INSURANCE | LICENSE | REGISTRATION | EMISSION | DRIVING_LICENCE | RECEIPT | OTHER
   fileData         String // base64 data URI of the captured/uploaded image
   mimeType         String
   extractedExpiry  DateTime? // filled in by the OCR step (currently a stub — see src/utils/ocr.ts)
   extractedIssuer  String?
   referenceNumber  String?
   notes            String?
+  /// Set on RECEIPT documents attached to a service record. Plain id, no FK: deleting a
+  /// record leaves its receipt in the wallet rather than silently destroying it.
+  recordId         String?
   createdAt        DateTime  @default(now())
   updatedAt        DateTime  @updatedAt
 

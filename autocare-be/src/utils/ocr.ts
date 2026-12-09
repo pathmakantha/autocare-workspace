@@ -12,7 +12,14 @@
  * ML Kit text recognizer) and map its response onto the same return shape.
  */
 
-export type DocumentType = 'INSURANCE' | 'LICENSE' | 'REGISTRATION' | 'EMISSION' | 'OTHER';
+export type DocumentType =
+  | 'INSURANCE'
+  | 'LICENSE'
+  | 'REGISTRATION'
+  | 'EMISSION'
+  | 'DRIVING_LICENCE'
+  | 'RECEIPT'
+  | 'OTHER';
 
 export interface ExtractedFields {
   expiry?: string | null; // YYYY-MM-DD
