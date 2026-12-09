@@ -1,5 +1,6 @@
 import { useSvgId } from '@/design/svgId';
 import React from 'react';
+import { Platform } from 'react-native';
 import Svg, { Circle, Defs, Ellipse, G, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
 import { VehicleCategory } from '@/utils/vehicle';
 
@@ -7,12 +8,17 @@ import { VehicleCategory } from '@/utils/vehicle';
  * Side-profile illustrations drawn for AutoCare (no third-party artwork). One shared
  * silver body gradient keeps the three categories visually consistent on the navy hero.
  */
-export function VehicleIllustration({ category, width = 300 }: { category: VehicleCategory; width?: number }) {
+// Decorative: hidden from screen readers. On web the native props would leak onto the DOM.
+const hidden = Platform.OS === 'web' ? ({ 'aria-hidden': true } as object) : { accessibilityElementsHidden: true, importantForAccessibility: 'no' as const };
+
+export function VehicleIllustration({ category, width: requested = 300 }: { category: VehicleCategory; width?: number }) {
+  // Parents size this from measured layout, which reads 0 (or less) before the first pass.
+  const width = Math.max(0, requested);
   const height = width * 0.42;
   const ids = { bodyId: useSvgId('body'), glassId: useSvgId('glass') };
   const { bodyId, glassId } = ids;
   return (
-    <Svg width={width} height={height} viewBox="0 0 300 126" accessibilityElementsHidden importantForAccessibility="no">
+    <Svg width={width} height={height} viewBox="0 0 300 126" {...hidden}>
       <Defs>
         <LinearGradient id={bodyId} x1="0" y1="0" x2="0" y2="1">
           <Stop offset="0" stopColor="#E6ECF2" />

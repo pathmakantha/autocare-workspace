@@ -61,7 +61,7 @@ All components are typed React Native components under `autocare-fe/src/componen
 | `Screen`, `TwoColumn` | Page scaffold: safe area, scroll, max width, title, subtitle, actions, pull to refresh, footer. `TwoColumn` is the desktop main and aside layout. |
 | `AddRecordSheet` | Service, expense, mileage, reminder and document entry points. |
 | `MileageSheet` | Quick odometer update. The new reading must not be lower than the current one. |
-| `AuthLayout` | Single-column layout for the password-reset screens. |
+| `AuthLayout` | Single-column layout for the password-reset and set-password screens. |
 | `BrandMark` | Logo tile and wordmark. |
 
 ## Vehicle components (`components/vehicle`)

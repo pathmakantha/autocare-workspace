@@ -67,6 +67,17 @@ All checks were run on 9 December 2026 against a local backend (`localhost:4000`
 
 Screenshots are saved in [`verification/`](verification/).
 
+### Follow-up pass (same day)
+
+| Check | Result |
+|---|---|
+| Typecheck, production web build | Pass |
+| Restyled screens at 375 px (Tamil, dark) | Emergency, Permissions, Subscription, Insurance card: no overflow (`scrollWidth` 375) |
+| Fuel screen at 1280 px (English, dark) | Layout correct; a fill saved through the dialog and updated last fill and monthly spend |
+| Deep links on reload | `/fuel-pass`, `/reminders`, `/emergency`, `/profile/plan`, `/profile/permissions`, `/insurance-card/:id` all reopen on the same screen after the session restores |
+| Tamil bottom bar at 375 px | All five labels fit without ellipsis |
+| Honesty fixes | Removed the generated "scan at pump" QR code and the Apple/Google Wallet buttons, which did not do what they claimed |
+
 ### Differences found against the references and fixed
 
 - The hero badge showed "Due soon" when the reference shows "Active". The hero now shows Active unless something is overdue; due-soon stays on the next-service card. It also used a white pill where the reference has a tinted badge.
@@ -79,8 +90,8 @@ Screenshots are saved in [`verification/`](verification/).
 
 1. **Phone/SMS sign-in** from the references is not implemented; it needs a product decision (see the implementation plan).
 2. **Production API** lacks the new endpoints until the backend is deployed and migrated. The app shows an unavailable note for reminders and expenses in the meantime.
-3. **Older screens** (Country, Fuel pass, Insurance card, Emergency, Permissions, Subscription) use the new palette but keep their old layouts and scaled type.
-4. **Deep links on reload.** On web, reloading a deep link such as `/vehicles/:id` returns to Home after the session restores.
-5. **Tamil navigation labels** truncate at 375 px. Shorter Tamil nav labels would fix it.
+3. **Plan switching is free.** Subscription changes the plan locally without payment (unchanged from before). Needs billing or a read-only picker.
+4. **The official fuel pass QR is not stored.** The imitation QR and pretend wallet buttons were removed instead (see below).
+5. ~~Older screens, deep links on reload, Tamil nav labels~~: fixed in the follow-up pass.
 6. **No automated UI tests**, and no lint configuration.
 7. **Expo version warnings.** Expo warns that react-native 0.74.1 and safe-area-context 4.10.1 are behind the SDK's expected patch versions. This predates the redesign.

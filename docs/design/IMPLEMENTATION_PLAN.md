@@ -65,7 +65,7 @@ All changes are additive. Older app builds keep working, since zod strips fields
 | Expenses & reports, add expense | Month navigation, comparison with last month, 6-month bars, category donut, vehicle filter, CSV and PDF export (web). |
 | Documents wallet, upload document | Expiry badges, previews, filter by vehicle, delete. |
 | Profile & settings | Language, notifications, theme, country and units, documents, fuel pass, emergency, privacy, plan, sign-out options, guest reset. |
-| Country, Fuel pass, Insurance card, Emergency, Permissions, Subscription | Kept as they were. They use the new palette through the theme bridge, but their layouts predate the redesign (see Remaining work). |
+| Country, Fuel log, Insurance card, Emergency, Permissions, Subscription | Redesigned with the shared components (phase 6). |
 
 Removed as replaced: Dashboard, VehicleList, MaintenanceHistory, DocumentVault, Settings, AddVehicle, CostAnalytics, MainTabNavigator, VehicleCard, TabIcons.
 
@@ -73,11 +73,19 @@ Removed as replaced: Dashboard, VehicleList, MaintenanceHistory, DocumentVault, 
 
 See [UI_AUDIT_REPORT.md § Verification](UI_AUDIT_REPORT.md#verification).
 
+## Phase 6: follow-up (done)
+
+- Country, Emergency, Permissions, Subscription, Insurance card and Fuel screens rebuilt with the shared components. `CustomButton`, `CustomInput`, `QrCode` and `qrCells` were removed as unused.
+- **Fuel pass honesty.** The old screen drew a QR code generated from the plate number and labelled it "scan at pump", and its "Add to Apple/Google Wallet" buttons only flipped a local flag. Neither was real, so both are gone. The screen is now a fuel log with the Sri Lankan quota, indicative prices and a note that the official QR comes from the government app.
+- **Deep links on reload.** `AppNavigator` remembers the URL the page opened at and replays it (with Home underneath) once the signed-in screens mount. It retries briefly because the navigator can drop a reset while it is still settling newly mounted screens. A link opened while signed out is replayed after sign-in.
+- **Tamil bottom bar.** Short bottom-bar labels (`nav*Short`) so Tamil fits at 375 px; the sidebar keeps the full labels.
+- Vehicle illustration clamps negative widths before layout, and no longer leaks native accessibility props onto the web DOM.
+
 ## Remaining work and decisions needed
 
 1. **Phone number and SMS code sign-in.** The references show phone login. The backend authenticates by email today. Adding phone auth needs three things: an SMS provider (for example Firebase Phone Auth), an email-optional `User`, and a different recovery flow. The sign-in screen keeps email/password and Google, and the OTP design is used for the emailed reset code. This needs a product decision.
 2. **Deploy the backend and run the two migrations on production.** Until then, the production app shows "unavailable" for reminders and expenses, and loads records per vehicle. This is a production change for the owner to approve.
-3. **Restyle the remaining older screens** (Country, Fuel pass, Insurance card, Emergency, Permissions, Subscription) with the new components.
+3. **Plans.** The Subscription screen switches plan locally with no payment, as it did before the redesign. That lifts the vehicle limit without paying. It needs a billing provider, or the plan picker should become read-only until one exists. This is a product decision.
 4. **Vehicle photos.** The design hints at vehicle photos, but the API has no photo field. The app uses the SVG illustrations instead of a fake upload.
-5. **Deep links after a full page reload** on web land on Home. The navigator only mounts the signed-in routes after the session is restored. A fix is to replay the initial URL once auth resolves.
+5. **Official fuel pass QR.** Storing the real QR would need a photo or import of the government-issued code. Not built.
 6. **Tests and lint.** Neither package has a test runner or linter configured. Adding Jest with React Native Testing Library and ESLint is recommended, starting with `utils/vehicle`, `utils/format` and `domain/*`.

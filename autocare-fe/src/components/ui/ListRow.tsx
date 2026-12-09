@@ -44,7 +44,7 @@ export function ListRow({
           {title}
         </AppText>
         {!!subtitle && (
-          <AppText variant="small" color="textMuted" numberOfLines={2}>
+          <AppText variant="small" color="textMuted" numberOfLines={3}>
             {subtitle}
           </AppText>
         )}

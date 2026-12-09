@@ -1,129 +1,113 @@
-import React, { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
-import { useNavigation } from '@react-navigation/native';
-import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import React from 'react';
+import { Pressable, View } from 'react-native';
+import { Check } from 'lucide-react-native';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import { Plan, setPlan } from '@/redux/slices/settingsSlice';
-import { roundness, spacing } from '@/utils/theme';
 import { useTheme } from '@/hooks/useTheme';
 import { useTranslation } from '@/hooks/useTranslation';
-import { RootStackParamList } from '@/navigation/types';
-import { moderateScale } from 'react-native-size-matters';
-import { RFValue } from 'react-native-responsive-fontsize';
-
-type Nav = NativeStackNavigationProp<RootStackParamList, 'Subscription'>;
+import { useUi } from '@/hooks/useUi';
+import { radius, space } from '@/design/tokens';
+import { Screen } from '@/components/shell/Screen';
+import { AppText } from '@/components/ui/AppText';
+import { Badge } from '@/components/ui/Badge';
+import { HeroSurface } from '@/components/ui/HeroSurface';
+import { ProgressBar } from '@/components/ui/ProgressBar';
+import { useToast } from '@/components/ui/Toast';
+import { focusRing, InteractionState, webCursor } from '@/components/ui/interaction';
 
 const PLAN_LIMITS: Record<Plan, number> = { free: 1, pro: 5, fleet: Infinity };
 
 export default function SubscriptionScreen() {
-  const navigation = useNavigation<Nav>();
   const dispatch = useAppDispatch();
-  const { colors } = useTheme();
+  const { c } = useTheme();
   const t = useTranslation();
+  const ui = useUi();
+  const toast = useToast();
   const plan = useAppSelector((s) => s.settings.plan);
   const vehicleCount = useAppSelector((s) => s.vehicles.vehicles.length);
-  const [changed, setChanged] = useState(false);
 
   const plans: { key: Plan; name: string; desc: string; price: string; priceNote: string }[] = [
     { key: 'free', name: t.planFree, desc: t.freeDesc, price: '$0', priceNote: t.forever },
     { key: 'pro', name: t.planPro, desc: t.proDesc, price: '$4.99', priceNote: t.perMonth },
     { key: 'fleet', name: t.planFleet, desc: t.fleetDesc, price: '$12.99', priceNote: t.perMonth },
   ];
-
   const current = plans.find((p) => p.key === plan) || plans[0];
   const limit = PLAN_LIMITS[plan];
-  const usageText = `${vehicleCount} / ${limit === Infinity ? '∞' : limit} ${t.vehiclesUsed}`;
 
   const choose = (key: Plan) => {
+    if (key === plan) return;
     dispatch(setPlan(key));
-    setChanged(true);
+    toast(t.planChanged);
   };
 
   return (
-    <SafeAreaView style={[styles.screen, { backgroundColor: colors.background }]} edges={['top', 'bottom']}>
-      <View style={styles.header}>
-        <Text style={[styles.back, { color: colors.primary }]} onPress={() => navigation.goBack()}>
-          {t.back}
-        </Text>
-        <Text style={[styles.headerTitle, { color: colors.text }]}>{t.subscription}</Text>
-        <View style={{ width: moderateScale(40) }} />
-      </View>
+    <Screen back narrow title={t.subscription} crumbs={[ui.profileTitle, t.subscription]}>
+      <HeroSurface style={{ padding: space[5], borderRadius: radius.card, gap: space[2] }}>
+        <AppText variant="overline" color={c.onHeroMuted}>
+          {t.currentPlan.toUpperCase()}
+        </AppText>
+        <AppText variant="h2" color={c.onHero}>
+          {current.name}
+        </AppText>
+        <AppText variant="small" color={c.onHeroMuted}>
+          {current.desc}
+        </AppText>
+        <AppText variant="label" color={c.onHero} style={{ marginTop: space[2] }} tabular>
+          {`${vehicleCount} / ${limit === Infinity ? '∞' : limit} ${t.vehiclesUsed}`}
+        </AppText>
+        {limit !== Infinity && <ProgressBar value={Math.min(100, (vehicleCount / limit) * 100)} color={c.onHero} label={t.vehiclesUsed} />}
+      </HeroSurface>
 
-      <ScrollView contentContainerStyle={styles.content}>
-        <View style={[styles.currentCard, { backgroundColor: colors.primaryContainer }]}>
-          <Text style={styles.currentLabel}>{t.currentPlan.toUpperCase()}</Text>
-          <Text style={styles.currentName}>{current.name}</Text>
-          <Text style={styles.currentDesc}>{current.desc}</Text>
-          <Text style={styles.usage}>{usageText}</Text>
-        </View>
-
+      <View style={{ gap: space[3], marginTop: space[5] }} accessibilityRole="radiogroup">
         {plans.map((p) => {
           const isCurrent = p.key === plan;
           return (
             <Pressable
               key={p.key}
+              accessibilityRole="radio"
+              accessibilityState={{ checked: isCurrent }}
+              accessibilityLabel={`${p.name}, ${p.price} ${p.priceNote}`}
               onPress={() => choose(p.key)}
-              style={[
-                styles.planCard,
-                { backgroundColor: colors.surface, borderColor: isCurrent ? colors.primary : 'transparent' },
-              ]}
+              style={(s) => {
+                const st = s as InteractionState;
+                return [
+                  {
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    gap: space[4],
+                    padding: space[4],
+                    borderRadius: radius.card,
+                    borderWidth: isCurrent ? 2 : 1,
+                    borderColor: isCurrent ? c.accent : c.border,
+                    backgroundColor: st.hovered || st.pressed ? c.surfacePressed : c.surface,
+                  },
+                  focusRing(st, c),
+                  webCursor(),
+                ];
+              }}
             >
-              <View style={styles.planRow}>
-                <View style={styles.planLeft}>
-                  <View style={styles.planNameRow}>
-                    <Text style={[styles.planName, { color: colors.text }]}>{p.name}</Text>
-                    {isCurrent && (
-                      <View style={[styles.badge, { backgroundColor: colors.primary + '20' }]}>
-                        <Text style={[styles.badgeText, { color: colors.primary }]}>{t.currentLabel}</Text>
-                      </View>
-                    )}
-                  </View>
-                  <Text style={[styles.planDesc, { color: colors.outline }]}>{p.desc}</Text>
+              <View style={{ flex: 1, minWidth: 0, gap: space[1] }}>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: space[2], flexWrap: 'wrap' }}>
+                  <AppText variant="title">{p.name}</AppText>
+                  {isCurrent && <Badge label={t.currentLabel} tone="info" />}
                 </View>
-                <View style={styles.planRight}>
-                  <Text style={[styles.planPrice, { color: colors.primary }]}>{p.price}</Text>
-                  <Text style={[styles.planPriceNote, { color: colors.outline }]}>{p.priceNote}</Text>
-                </View>
+                <AppText variant="small" color="textMuted">
+                  {p.desc}
+                </AppText>
               </View>
+              <View style={{ alignItems: 'flex-end' }}>
+                <AppText variant="title" color="accent" tabular>
+                  {p.price}
+                </AppText>
+                <AppText variant="caption" color="textMuted">
+                  {p.priceNote}
+                </AppText>
+              </View>
+              {isCurrent && <Check size={20} color={c.accent} />}
             </Pressable>
           );
         })}
-
-        {changed && <Text style={[styles.changed, { color: colors.success }]}>{t.planChanged}</Text>}
-      </ScrollView>
-    </SafeAreaView>
+      </View>
+    </Screen>
   );
 }
-
-const styles = StyleSheet.create({
-  screen: { flex: 1 },
-  header: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    paddingTop: spacing.lg,
-    paddingHorizontal: spacing.lg,
-    paddingBottom: spacing.lg,
-  },
-  back: { fontFamily: 'Inter_500Medium', fontSize: RFValue(16) },
-  headerTitle: { fontFamily: 'Manrope_600SemiBold', fontSize: RFValue(20) },
-  content: { paddingHorizontal: spacing.lg, paddingBottom: moderateScale(40) },
-  currentCard: { borderRadius: roundness.xl, padding: spacing.lg, marginBottom: spacing.xl },
-  currentLabel: { fontFamily: 'Inter_400Regular', fontSize: RFValue(11), color: '#ffffff', opacity: 0.7, textTransform: 'uppercase', letterSpacing: 1, marginBottom: moderateScale(6) },
-  currentName: { fontFamily: 'Manrope_700Bold', fontSize: RFValue(28), color: '#ffffff' },
-  currentDesc: { fontFamily: 'Inter_400Regular', fontSize: RFValue(12), color: '#ffffff', opacity: 0.8, marginTop: moderateScale(6), lineHeight: RFValue(18) },
-  usage: { fontFamily: 'Inter_400Regular', fontSize: RFValue(11), color: '#ffffff', opacity: 0.6, marginTop: moderateScale(12) },
-  planCard: { borderRadius: roundness.lg, padding: spacing.md, marginBottom: moderateScale(14), borderWidth: 2 },
-  planRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', gap: moderateScale(10) },
-  planLeft: { flex: 1, minWidth: moderateScale(0) },
-  planNameRow: { flexDirection: 'row', alignItems: 'center', gap: moderateScale(8) },
-  planName: { fontFamily: 'Manrope_700Bold', fontSize: RFValue(19) },
-  planDesc: { fontFamily: 'Inter_400Regular', fontSize: RFValue(12), marginTop: moderateScale(6), lineHeight: RFValue(17) },
-  badge: { paddingVertical: moderateScale(2), paddingHorizontal: moderateScale(8), borderRadius: moderateScale(20) },
-  badgeText: { fontFamily: 'Inter_700Bold', fontSize: RFValue(9), letterSpacing: 0.5 },
-  planRight: { alignItems: 'flex-end', flexShrink: 0 },
-  planPrice: { fontFamily: 'Manrope_700Bold', fontSize: RFValue(18) },
-  planPriceNote: { fontFamily: 'Inter_400Regular', fontSize: RFValue(10) },
-  changed: { fontFamily: 'Inter_400Regular', fontSize: RFValue(12), textAlign: 'center', marginTop: moderateScale(12) },
-});

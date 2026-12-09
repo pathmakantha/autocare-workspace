@@ -1,5 +1,6 @@
-import React, { useState } from 'react';
-import { NavigationContainer, DefaultTheme, DarkTheme, LinkingOptions } from '@react-navigation/native';
+import React, { useEffect, useRef, useState } from 'react';
+import { Platform } from 'react-native';
+import { NavigationContainer, DefaultTheme, DarkTheme, LinkingOptions, getStateFromPath } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { useAppSelector } from '@/redux/hooks';
 import { useTheme } from '@/hooks/useTheme';
@@ -65,12 +66,46 @@ const linking: LinkingOptions<RootStackParamList> = {
   },
 };
 
+/** The URL the page was opened at, so a reloaded deep link survives the splash/auth gating. */
+function initialWebPath(): string | null {
+  if (Platform.OS !== 'web' || typeof window === 'undefined') return null;
+  const path = window.location.pathname + window.location.search;
+  return path === '/' ? null : path;
+}
+
+const PUBLIC_ROUTES = new Set(['Auth', 'ForgotPassword', 'VerifyCode', 'ResetPassword', 'Splash', 'Country']);
+
 export default function AppNavigator() {
   const { screen, isAuthenticated, isGuest, mustSetPassword } = useAppSelector((s) => s.auth);
   const onboarded = useAppSelector((s) => s.settings.onboarded);
   const { c, dark } = useTheme();
   const loggedIn = isAuthenticated || isGuest;
   const [route, setRoute] = useState<RouteName>(undefined);
+  const pendingPath = useRef(initialWebPath());
+  const appReady = onboarded && loggedIn && !mustSetPassword;
+
+  // The signed-in screens only exist once the session is restored, so the URL opened on
+  // a reload cannot be resolved up front. Replay it, with Home underneath, once they mount.
+  useEffect(() => {
+    if (!appReady || !pendingPath.current) return;
+    const path = pendingPath.current;
+    pendingPath.current = null;
+    const target = getStateFromPath(path, linking.config)?.routes.slice(-1)[0];
+    if (!target || target.name === 'Home' || PUBLIC_ROUTES.has(target.name)) return;
+    // The navigator can still be settling the screens that just mounted, and drops a reset
+    // made mid-settle, so retry briefly until the target is actually showing.
+    let attempts = 0;
+    let timer: ReturnType<typeof setTimeout>;
+    const tryReset = () => {
+      if (navigationRef.isReady()) {
+        if (navigationRef.getCurrentRoute()?.name === target.name) return;
+        navigationRef.reset({ index: 1, routes: [{ name: 'Home' }, { name: target.name, params: target.params }] as never });
+      }
+      if (++attempts < 15) timer = setTimeout(tryReset, 100);
+    };
+    timer = setTimeout(tryReset, 0);
+    return () => clearTimeout(timer);
+  }, [appReady]);
 
   const navTheme = {
     ...(dark ? DarkTheme : DefaultTheme),
@@ -103,7 +138,7 @@ export default function AppNavigator() {
             )}
             {/* A Google account with no password yet sees only this — a hard gate. */}
             {onboarded && loggedIn && mustSetPassword && <Stack.Screen name="SetPassword" component={SetPasswordScreen} />}
-            {onboarded && loggedIn && !mustSetPassword && (
+            {appReady && (
               <>
                 <Stack.Screen name="Home" component={HomeScreen} />
                 <Stack.Screen name="Vehicles" component={VehiclesScreen} />

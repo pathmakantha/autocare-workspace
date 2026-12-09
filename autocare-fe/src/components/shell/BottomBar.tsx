@@ -64,7 +64,7 @@ export function BottomBar() {
               style={{ fontSize: 12 }}
               maxFontSizeMultiplier={1.2}
             >
-              {item.label(t)}
+              {(item.shortLabel ?? item.label)(t)}
             </AppText>
           </Pressable>
         );
