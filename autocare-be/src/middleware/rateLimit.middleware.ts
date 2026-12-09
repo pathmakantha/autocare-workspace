@@ -44,3 +44,6 @@ export const resetPasswordLimiter = limiter(60 * 60_000, 10);
 
 /** Document upload: each request can carry several megabytes. */
 export const uploadLimiter = limiter(60_000, 20);
+
+/** Wallet pass creation: signing is CPU work, and nobody needs more than a few passes. */
+export const walletLimiter = limiter(15 * 60_000, 30);
