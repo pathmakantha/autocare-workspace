@@ -25,6 +25,8 @@ model User {
   vehicles           Vehicle[]
   documents          Document[]
   passwordResetCodes PasswordResetCode[]
+  reminders          Reminder[]
+  expenses           Expense[]
 }
 
 model Vehicle {
@@ -36,6 +38,8 @@ model Vehicle {
   model                String
   year                 Int
   mileage              Int      @default(0)
+  /// PETROL | DIESEL | HYBRID | ELECTRIC | OTHER — optional, older rows have none.
+  fuelType             String?
   licenseExpiry        DateTime?
   insuranceExpiry      DateTime?
   emissionTestExpiry   DateTime?
@@ -48,6 +52,8 @@ model Vehicle {
 
   maintenanceRecords MaintenanceRecord[]
   documents          Document[]
+  reminders          Reminder[]
+  expenses           Expense[]
 
   @@index([userId])
 }
@@ -59,6 +65,11 @@ model MaintenanceRecord {
   mileage     Int
   cost        Float
   notes       String?
+  /// Workshop that did the job. Optional; older rows have none.
+  garageName  String?
+  /// Every category the job covered (OIL_CHANGE, TYRES, BRAKES, ...). serviceType stays
+  /// the human-readable summary so older clients keep rendering something sensible.
+  categories  String[] @default([])
   createdAt   DateTime @default(now())
 
   vehicleId String
@@ -110,4 +121,53 @@ model PasswordResetCode {
   user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId])
+}
+
+// A user-defined reminder. It fires on a date, on an odometer reading, or on
+// whichever of the two comes first (BOTH). Vehicle expiry dates (licence, insurance,
+// emission) stay on Vehicle and are surfaced as reminders by the client.
+model Reminder {
+  id               String    @id @default(uuid())
+  title            String
+  triggerType      String // DATE | MILEAGE | BOTH
+  dueDate          DateTime?
+  dueMileage       Int?
+  notifyDaysBefore Int?
+  notifyKmBefore   Int?
+  notes            String?
+  completedAt      DateTime?
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+
+  vehicleId String
+  vehicle   Vehicle @relation(fields: [vehicleId], references: [id], onDelete: Cascade)
+
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([vehicleId])
+  @@index([userId])
+}
+
+// A running cost that is not a service record: fuel, insurance premium, revenue
+// licence fee, parking, washing, fines... Service records are already costs on their
+// own, so the client adds the two together for reports.
+model Expense {
+  id        String   @id @default(uuid())
+  category  String // FUEL | INSURANCE | LICENCE | REPAIR | PARKING | WASH | OTHER
+  amount    Float
+  date      DateTime
+  title     String?
+  notes     String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  vehicleId String
+  vehicle   Vehicle @relation(fields: [vehicleId], references: [id], onDelete: Cascade)
+
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([vehicleId])
+  @@index([userId, date])
 }
