@@ -1,32 +1,35 @@
 import React, { useEffect, useState } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation, useRoute, RouteProp } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { moderateScale } from 'react-native-size-matters';
-import { RFValue } from 'react-native-responsive-fontsize';
-import CustomInput from '@/components/CustomInput';
-import CustomButton from '@/components/CustomButton';
 import apiClient from '@/api/client';
-import { roundness, spacing } from '@/utils/theme';
+import { useUi } from '@/hooks/useUi';
 import { useTheme } from '@/hooks/useTheme';
-import { useTranslation } from '@/hooks/useTranslation';
+import { size, space } from '@/design/tokens';
+import { fmt } from '@/i18n/ui';
+import { errorMessage } from '@/data/useDataActions';
 import { RootStackParamList } from '@/navigation/types';
+import { BrandMark } from '@/components/shell/BrandMark';
+import { AppText } from '@/components/ui/AppText';
+import { Button, LinkButton } from '@/components/ui/Button';
+import { OtpInput } from '@/components/ui/OtpInput';
+import { useToast } from '@/components/ui/Toast';
 
 type Nav = NativeStackNavigationProp<RootStackParamList, 'VerifyCode'>;
 type R = RouteProp<RootStackParamList, 'VerifyCode'>;
 
-// Matches the backend's resend throttle, so the button isn't offered while the API
+// Matches the backend's resend throttle, so the link isn't offered while the API
 // would silently ignore the request anyway.
 const RESEND_COOLDOWN_SECONDS = 60;
 
+/** Password-reset code entry (the email OTP), in the OTP design. */
 export default function VerifyCodeScreen() {
   const navigation = useNavigation<Nav>();
-  const route = useRoute<R>();
-  const { colors, shadows } = useTheme();
-  const t = useTranslation();
-  const { email } = route.params;
-
+  const { email } = useRoute<R>().params;
+  const t = useUi();
+  const { c } = useTheme();
+  const toast = useToast();
   const [code, setCode] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
@@ -34,13 +37,13 @@ export default function VerifyCodeScreen() {
 
   useEffect(() => {
     if (cooldown <= 0) return;
-    const timer = setTimeout(() => setCooldown((c) => c - 1), 1000);
+    const timer = setTimeout(() => setCooldown((s) => s - 1), 1000);
     return () => clearTimeout(timer);
   }, [cooldown]);
 
-  const handleVerify = async () => {
+  const verify = async () => {
     if (code.length !== 6) {
-      setError(t.enterSixDigits);
+      setError(t.verifyCodeSub.replace('{email}', email));
       return;
     }
     setError('');
@@ -48,14 +51,14 @@ export default function VerifyCodeScreen() {
     try {
       const { data } = await apiClient.post('/auth/verify-reset-code', { email, code });
       navigation.navigate('ResetPassword', { email, resetToken: data.resetToken });
-    } catch (e: any) {
-      setError(e?.response?.data?.message || 'Something went wrong. Please try again.');
+    } catch (e) {
+      setError(errorMessage(e, t.authFailed));
     } finally {
       setLoading(false);
     }
   };
 
-  const handleResend = async () => {
+  const resend = async () => {
     setError('');
     setCooldown(RESEND_COOLDOWN_SECONDS);
     try {
@@ -63,107 +66,44 @@ export default function VerifyCodeScreen() {
     } catch {
       // Same generic behaviour as the first request — nothing useful to surface.
     }
+    toast(t.codeSent);
   };
 
+  const mm = String(Math.floor(cooldown / 60)).padStart(2, '0');
+  const ss = String(cooldown % 60).padStart(2, '0');
+
   return (
-    <SafeAreaView style={[styles.safe, { backgroundColor: colors.brandDeep }]} edges={['top', 'bottom']}>
-      <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
-        <View style={styles.brandBlock}>
-          <Text style={styles.brand}>AutoCare</Text>
-        </View>
-
-        <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }, shadows.soft]}>
-          <Text style={[styles.cardTitle, { color: colors.text }]}>{t.verifyCodeT}</Text>
-          <Text style={[styles.cardDesc, { color: colors.outline }]}>
-            {t.verifyCodeDesc}
-            {'\n'}
-            <Text style={[styles.emailEmphasis, { color: colors.text }]}>{email}</Text>
-          </Text>
-
-          <CustomInput
-            label={t.codeLabel}
-            placeholder="000000"
-            value={code}
-            onChangeText={(v) => setCode(v.replace(/\D/g, '').slice(0, 6))}
-            keyboardType="number-pad"
-            maxLength={6}
-            style={styles.codeInput}
-          />
-
-          {!!error && <Text style={[styles.error, { color: colors.error }]}>{error}</Text>}
-
-          <CustomButton label={t.verifyBtn} onPress={handleVerify} loading={loading} disabled={loading} />
-
-          {cooldown > 0 ? (
-            <Text style={[styles.resendMuted, { color: colors.outline }]}>
-              {t.resendIn} {cooldown}s
-            </Text>
-          ) : (
-            <Text style={[styles.resendLink, { color: colors.primary }]} onPress={handleResend}>
-              {t.resendCode}
-            </Text>
+    <SafeAreaView style={{ flex: 1, backgroundColor: c.bg }} edges={['top', 'bottom']}>
+      <ScrollView contentContainerStyle={{ padding: space[6] }} keyboardShouldPersistTaps="handled">
+        <View style={{ maxWidth: 480, width: '100%', alignSelf: 'center', gap: space[6] }}>
+          <BrandMark />
+          <View style={{ marginTop: space[8], gap: space[2] }}>
+            <AppText variant="h1" accessibilityRole="header">
+              {t.verifyCodeTitle}
+            </AppText>
+            <AppText variant="body" color="textMuted">
+              {fmt(t.verifyCodeSub, { email })}
+            </AppText>
+          </View>
+          <OtpInput value={code} onChange={setCode} label={t.verifyCodeTitle} error={!!error} />
+          {!!error && (
+            <AppText variant="small" color="dangerText" accessibilityLiveRegion="polite">
+              {error}
+            </AppText>
           )}
-
-          <Text
-            style={[styles.backLink, { color: colors.outline }]}
-            onPress={() => navigation.navigate('Auth')}
-          >
-            {t.backToLogin}
-          </Text>
+          <Button label={t.verifyContinue} onPress={verify} loading={loading} disabled={code.length !== 6} fullWidth />
+          <View style={{ alignItems: 'center', minHeight: size.touch, justifyContent: 'center' }}>
+            {cooldown > 0 ? (
+              <AppText variant="small" color="textMuted" accessibilityLiveRegion="none">
+                {fmt(t.resendIn, { time: `${mm}:${ss}` })}
+              </AppText>
+            ) : (
+              <LinkButton label={t.resendNow} onPress={resend} />
+            )}
+          </View>
+          <Button label={t.changeEmail} variant="secondary" onPress={() => navigation.goBack()} fullWidth />
         </View>
       </ScrollView>
     </SafeAreaView>
   );
 }
-
-const styles = StyleSheet.create({
-  safe: { flex: 1 },
-  container: { paddingTop: spacing.xl, paddingHorizontal: spacing.lg, paddingBottom: moderateScale(40) },
-  brandBlock: { alignItems: 'center', marginBottom: spacing.xl },
-  brand: { fontFamily: 'Manrope_800ExtraBold', fontSize: RFValue(32), color: '#ffffff' },
-  card: { padding: spacing.lg, borderRadius: roundness.xl, borderWidth: 1 },
-  cardTitle: {
-    fontFamily: 'Manrope_700Bold',
-    fontSize: RFValue(22),
-    textAlign: 'center',
-    marginBottom: spacing.sm,
-  },
-  cardDesc: {
-    fontFamily: 'Inter_400Regular',
-    fontSize: RFValue(12),
-    lineHeight: RFValue(18),
-    textAlign: 'center',
-    marginBottom: spacing.lg,
-  },
-  emailEmphasis: { fontFamily: 'Inter_600SemiBold', fontSize: RFValue(12) },
-  codeInput: {
-    textAlign: 'center',
-    fontFamily: 'Manrope_700Bold',
-    fontSize: RFValue(26),
-    letterSpacing: moderateScale(8),
-  },
-  error: {
-    fontFamily: 'Inter_400Regular',
-    fontSize: RFValue(11),
-    textAlign: 'center',
-    marginBottom: spacing.sm,
-  },
-  resendLink: {
-    fontFamily: 'Inter_600SemiBold',
-    fontSize: RFValue(12),
-    textAlign: 'center',
-    marginTop: spacing.md,
-  },
-  resendMuted: {
-    fontFamily: 'Inter_400Regular',
-    fontSize: RFValue(12),
-    textAlign: 'center',
-    marginTop: spacing.md,
-  },
-  backLink: {
-    fontFamily: 'Inter_500Medium',
-    fontSize: RFValue(12),
-    textAlign: 'center',
-    marginTop: spacing.md,
-  },
-});

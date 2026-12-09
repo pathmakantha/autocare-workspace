@@ -6,7 +6,8 @@ export interface Vehicle {
   brand: string;
   model: string;
   year: number;
-  mileage: number; // current odometer reading, miles
+  mileage: number; // current odometer reading, km
+  fuelType?: string | null; // PETROL | DIESEL | HYBRID | ELECTRIC | OTHER
   licenseExpiry: string; // YYYY-MM-DD
   insuranceExpiry: string; // YYYY-MM-DD
   emissionTestExpiry: string; // YYYY-MM-DD
@@ -14,6 +15,7 @@ export interface Vehicle {
 }
 
 export type VehiclePayload = Omit<Vehicle, 'id'>;
+
 
 export type VehicleFormData = {
   name: string;

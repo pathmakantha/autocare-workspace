@@ -1,44 +1,34 @@
 import React, { useEffect, useState } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
-import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import CustomInput from '@/components/CustomInput';
-import CustomButton from '@/components/CustomButton';
+import { Save } from 'lucide-react-native';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import { updateProfile, updateProfileLocal } from '@/redux/slices/authSlice';
-import { roundness, spacing } from '@/utils/theme';
-import { useTheme } from '@/hooks/useTheme';
 import { useTranslation } from '@/hooks/useTranslation';
-import { RootStackParamList } from '@/navigation/types';
-import { moderateScale } from 'react-native-size-matters';
-import { RFValue } from 'react-native-responsive-fontsize';
-
-type Nav = NativeStackNavigationProp<RootStackParamList, 'EditProfile'>;
-
-function initialsFor(name: string) {
-  return (name || 'G')
-    .trim()
-    .split(/\s+/)
-    .map((w) => w[0])
-    .slice(0, 2)
-    .join('')
-    .toUpperCase();
-}
+import { useUi } from '@/hooks/useUi';
+import { useBreakpoint } from '@/hooks/useBreakpoint';
+import { space } from '@/design/tokens';
+import { errorMessage } from '@/data/useDataActions';
+import { Screen } from '@/components/shell/Screen';
+import { AppText } from '@/components/ui/AppText';
+import { Button } from '@/components/ui/Button';
+import { FormCard } from '@/components/ui/FormCard';
+import { TextField } from '@/components/ui/TextField';
+import { useToast } from '@/components/ui/Toast';
 
 export default function EditProfileScreen() {
-  const navigation = useNavigation<Nav>();
+  const navigation = useNavigation();
   const dispatch = useAppDispatch();
-  const { colors, shadows } = useTheme();
   const t = useTranslation();
+  const ui = useUi();
+  const toast = useToast();
+  const { isMobile } = useBreakpoint();
   const user = useAppSelector((s) => s.auth.user);
   const isGuest = useAppSelector((s) => s.auth.isGuest);
-
   const [name, setName] = useState(user?.name || '');
   const [email, setEmail] = useState(user?.email || '');
   const [phone, setPhone] = useState(user?.phone || '');
-  const [error, setError] = useState('');
-  const [saved, setSaved] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
@@ -47,107 +37,47 @@ export default function EditProfileScreen() {
     setPhone(user?.phone || '');
   }, [user]);
 
-  const handleSave = async () => {
+  const save = async () => {
     if (!name.trim()) {
       setError(t.fillRequired);
       return;
     }
-    setError('');
-    setSaved(false);
+    setError(null);
     setSaving(true);
     try {
-      if (isGuest) {
-        dispatch(updateProfileLocal({ id: user?.id || 'guest', name, email, phone }));
-      } else {
-        // Email is deliberately not sent: it is the address the password-reset flow
-        // proves control of, so the server only lets it change through a verified
-        // round trip to the new address, never on a bare session token.
-        await dispatch(updateProfile({ name, phone })).unwrap();
-      }
-      setSaved(true);
-    } catch (e: any) {
-      setError(e?.response?.data?.message || 'Could not save profile. Please try again.');
+      if (isGuest) dispatch(updateProfileLocal({ id: user?.id || 'guest', name: name.trim(), email, phone }));
+      // Email is deliberately not sent: the server only changes it through a verified
+      // round trip to the new address, never on a bare session token.
+      else await dispatch(updateProfile({ name: name.trim(), phone })).unwrap();
+      toast(t.savedMsg);
+      navigation.goBack();
+    } catch (e) {
+      setError(errorMessage(e, ui.errorBody));
     } finally {
       setSaving(false);
     }
   };
 
+  const saveButton = <Button label={t.saveChanges} icon={Save} onPress={save} loading={saving} fullWidth />;
   return (
-    <SafeAreaView style={[styles.screen, { backgroundColor: colors.background }]} edges={['top', 'bottom']}>
-      <View style={styles.header}>
-        <Text style={[styles.back, { color: colors.primary }]} onPress={() => navigation.goBack()}>
-          {t.back}
-        </Text>
-        <Text style={[styles.headerTitle, { color: colors.text }]}>{t.editProfile}</Text>
-        <View style={{ width: moderateScale(40) }} />
-      </View>
-
-      <ScrollView contentContainerStyle={styles.content}>
-        <View style={styles.avatarWrap}>
-          <View style={[styles.avatar, { backgroundColor: colors.primaryContainer }]}>
-            <Text style={styles.avatarText}>{initialsFor(name)}</Text>
-          </View>
-        </View>
-
-        <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }, shadows.soft]}>
-          <CustomInput label={t.name} placeholder={t.enterName} value={name} onChangeText={setName} />
-          <CustomInput
-            label={t.email}
-            placeholder="your@email.com"
-            value={email}
-            onChangeText={setEmail}
-            autoCapitalize="none"
-            keyboardType="email-address"
-            // A signed-in account's email is its recovery identity, so it is shown but
-            // not editable here. Guest mode has no server account, so its purely local
-            // profile stays editable.
-            editable={isGuest}
-            style={isGuest ? undefined : { opacity: 0.6 }}
-          />
-          {!isGuest && (
-            <Text style={[styles.hint, { color: colors.outline }]}>{t.emailLocked}</Text>
-          )}
-          <CustomInput label={t.phone} placeholder="+94 77 123 4567" value={phone} onChangeText={setPhone} keyboardType="phone-pad" />
-        </View>
-
-        {saved && <Text style={[styles.saved, { color: colors.success }]}>{t.savedMsg}</Text>}
-        {!!error && <Text style={[styles.error, { color: colors.error }]}>{error}</Text>}
-
-        <CustomButton label={t.saveChanges} onPress={handleSave} loading={saving} disabled={saving} />
-      </ScrollView>
-    </SafeAreaView>
+    <Screen back narrow title={t.editProfile} crumbs={[ui.profileTitle, t.editProfile]} footer={isMobile ? saveButton : undefined}>
+      <FormCard>
+        <TextField label={t.name} value={name} onChangeText={setName} placeholder={t.enterName} autoComplete="name" error={error} maxLength={60} />
+        <TextField
+          label={t.email}
+          value={email}
+          onChangeText={setEmail}
+          editable={isGuest}
+          hint={isGuest ? undefined : t.emailLocked}
+          autoCapitalize="none"
+          keyboardType="email-address"
+        />
+        <TextField label={t.phone} value={phone} onChangeText={setPhone} keyboardType="phone-pad" inputMode="tel" autoComplete="tel" placeholder="+94 77 123 4567" maxLength={20} />
+      </FormCard>
+      {!isMobile && <View style={{ marginTop: space[6], alignSelf: 'flex-end', minWidth: 220 }}>{saveButton}</View>}
+      <AppText variant="caption" color="textMuted" style={{ marginTop: space[4] }}>
+        {isGuest ? ui.guestHint : ''}
+      </AppText>
+    </Screen>
   );
 }
-
-const styles = StyleSheet.create({
-  screen: { flex: 1 },
-  header: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    paddingTop: spacing.lg,
-    paddingHorizontal: spacing.lg,
-    paddingBottom: spacing.lg,
-  },
-  back: { fontFamily: 'Inter_500Medium', fontSize: RFValue(16) },
-  headerTitle: { fontFamily: 'Manrope_600SemiBold', fontSize: RFValue(20) },
-  content: { paddingHorizontal: spacing.lg, paddingBottom: moderateScale(40) },
-  avatarWrap: { alignItems: 'center', marginBottom: spacing.xl },
-  avatar: { width: moderateScale(84), height: moderateScale(84), borderRadius: moderateScale(42), alignItems: 'center', justifyContent: 'center' },
-  avatarText: { fontFamily: 'Manrope_700Bold', fontSize: RFValue(32), color: '#ffffff' },
-  card: {
-    padding: spacing.lg,
-    borderRadius: roundness.xl,
-    borderWidth: 1,
-    marginBottom: spacing.lg,
-  },
-  hint: {
-    fontFamily: 'Inter_400Regular',
-    fontSize: RFValue(11),
-    marginTop: -spacing.sm,
-    marginBottom: spacing.md,
-    marginLeft: spacing.xs,
-  },
-  saved: { fontFamily: 'Inter_400Regular', fontSize: RFValue(12), textAlign: 'center', marginBottom: spacing.md },
-  error: { fontFamily: 'Inter_400Regular', fontSize: RFValue(11), textAlign: 'center', marginBottom: spacing.md },
-});

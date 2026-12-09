@@ -1,18 +1,44 @@
 import { createAsyncThunk, createSlice, PayloadAction } from '@reduxjs/toolkit';
 import apiClient from '@/api/client';
 import { MaintenanceRecord, MaintenanceRecordPayload } from '@/types/maintenanceRecord';
+import { LoadStatus, statusFromError } from '../loadStatus';
 
 interface MaintenanceState {
   records: MaintenanceRecord[];
   status: 'idle' | 'loading' | 'failed';
   error: string | null;
+  /** Status of the account-wide load used by the dashboard and reports. */
+  allStatus: LoadStatus;
 }
 
 const initialState: MaintenanceState = {
   records: [],
   status: 'idle',
   error: null,
+  allStatus: 'idle',
 };
+
+/**
+ * Loads every record across the account in one request. Falls back to one request per
+ * vehicle when the server predates GET /records (404), so dashboards still work against
+ * an older API.
+ */
+export const fetchAllRecords = createAsyncThunk('maintenance/fetchAll', async (vehicleIds: string[]) => {
+  try {
+    const { data } = await apiClient.get<{ records: MaintenanceRecord[] }>('/records');
+    return data.records;
+  } catch (e: any) {
+    if (e?.response?.status !== 404) throw e;
+    const lists = await Promise.all(
+      vehicleIds.map((id) =>
+        apiClient
+          .get<{ records: any[] }>(`/vehicles/${id}/records`)
+          .then((r) => r.data.records.map((x) => ({ ...x, vehicleId: id }) as MaintenanceRecord))
+      )
+    );
+    return lists.flat();
+  }
+});
 
 export const fetchRecords = createAsyncThunk('maintenance/fetch', async (vehicleId: string) => {
   const { data } = await apiClient.get<{ records: any[] }>(`/vehicles/${vehicleId}/records`);
@@ -59,15 +85,24 @@ const maintenanceSlice = createSlice({
     },
     setRecords(state, action: PayloadAction<MaintenanceRecord[]>) {
       state.records = action.payload;
+      state.allStatus = 'ready';
     },
-    clearRecords(state) {
-      state.records = [];
-      state.status = 'idle';
-      state.error = null;
+    clearRecords() {
+      return initialState;
     },
   },
   extraReducers: (builder) => {
     builder
+      .addCase(fetchAllRecords.pending, (state) => {
+        state.allStatus = 'loading';
+      })
+      .addCase(fetchAllRecords.fulfilled, (state, action) => {
+        state.allStatus = 'ready';
+        state.records = action.payload;
+      })
+      .addCase(fetchAllRecords.rejected, (state, action) => {
+        state.allStatus = statusFromError(action.error);
+      })
       .addCase(fetchRecords.pending, (state) => {
         state.status = 'loading';
         state.error = null;

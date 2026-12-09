@@ -1,11 +1,24 @@
 import { useMemo } from 'react';
+import { useColorScheme } from 'react-native';
 import { useAppSelector } from '@/redux/hooks';
-import { darkColors, lightColors, shadowsFor } from '@/utils/theme';
+import { darkTheme, lightTheme } from '@/design/tokens';
+import { legacyColors, shadowsFor } from '@/utils/theme';
 
+/** Resolves light / dark / system into the effective scheme. */
+export function useIsDark() {
+  const mode = useAppSelector((s) => s.settings.themeMode);
+  const system = useColorScheme();
+  return mode === 'dark' || (mode === 'system' && system === 'dark');
+}
+
+/**
+ * `c` is the semantic palette every new component uses. `colors` and `shadows` are the
+ * legacy shape kept for screens that predate the redesign.
+ */
 export function useTheme() {
-  const dark = useAppSelector((s) => s.settings.darkMode);
-  return useMemo(
-    () => ({ colors: dark ? darkColors : lightColors, shadows: shadowsFor(dark), dark }),
-    [dark]
-  );
+  const dark = useIsDark();
+  return useMemo(() => {
+    const c = dark ? darkTheme : lightTheme;
+    return { c, colors: legacyColors(c, dark), shadows: shadowsFor(dark), dark };
+  }, [dark]);
 }

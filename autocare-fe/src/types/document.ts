@@ -1,4 +1,11 @@
-export type DocumentType = 'INSURANCE' | 'LICENSE' | 'REGISTRATION' | 'EMISSION' | 'OTHER';
+export type DocumentType =
+  | 'INSURANCE'
+  | 'LICENSE'
+  | 'REGISTRATION'
+  | 'EMISSION'
+  | 'DRIVING_LICENCE'
+  | 'RECEIPT'
+  | 'OTHER';
 
 export interface VehicleDocument {
   id: string;
@@ -9,6 +16,8 @@ export interface VehicleDocument {
   extractedIssuer: string | null;
   referenceNumber: string | null;
   notes: string | null;
+  /** Set on RECEIPT documents attached to a service record. */
+  recordId?: string | null;
   createdAt: string;
   // Only present when a single document is fetched (list responses omit it — it can be a
   // large base64 image and the vault list screen doesn't need it).
@@ -23,6 +32,7 @@ export interface CreateDocumentPayload {
   issuer?: string | null;
   referenceNumber?: string | null;
   notes?: string | null;
+  recordId?: string | null;
 }
 
-export type UpdateDocumentPayload = Partial<Omit<CreateDocumentPayload, 'fileData' | 'mimeType'>>;
+export type UpdateDocumentPayload = Partial<Omit<CreateDocumentPayload, 'fileData' | 'mimeType' | 'recordId'>>;

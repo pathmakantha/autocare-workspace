@@ -14,6 +14,18 @@ const initialState: DocumentsState = {
   error: null,
 };
 
+/** Lists documents for every vehicle (the API has no account-wide document list). */
+export const fetchAllDocuments = createAsyncThunk('documents/fetchAll', async (vehicleIds: string[]) => {
+  const lists = await Promise.all(
+    vehicleIds.map((vehicleId) =>
+      apiClient
+        .get<{ documents: any[] }>(`/vehicles/${vehicleId}/documents`)
+        .then((r) => r.data.documents.map((d) => ({ ...d, vehicleId }) as VehicleDocument))
+    )
+  );
+  return lists.flat();
+});
+
 export const fetchDocuments = createAsyncThunk('documents/fetch', async (vehicleId: string) => {
   const { data } = await apiClient.get<{ documents: any[] }>(`/vehicles/${vehicleId}/documents`);
   return data.documents.map((d) => ({ ...d, vehicleId })) as VehicleDocument[];
@@ -82,6 +94,19 @@ const documentsSlice = createSlice({
   },
   extraReducers: (builder) => {
     builder
+      .addCase(fetchAllDocuments.pending, (state) => {
+        state.status = 'loading';
+      })
+      .addCase(fetchAllDocuments.fulfilled, (state, action) => {
+        state.status = 'idle';
+        // Keep any full files already fetched for previews.
+        const files = new Map(state.documents.filter((d) => d.fileData).map((d) => [d.id, d.fileData]));
+        state.documents = action.payload.map((d) => ({ ...d, fileData: files.get(d.id) ?? d.fileData }));
+      })
+      .addCase(fetchAllDocuments.rejected, (state, action) => {
+        state.status = 'failed';
+        state.error = action.error.message || 'Failed to load documents';
+      })
       .addCase(fetchDocuments.pending, (state) => {
         state.status = 'loading';
         state.error = null;

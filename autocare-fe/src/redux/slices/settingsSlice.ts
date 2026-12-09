@@ -6,6 +6,7 @@ export type Plan = 'free' | 'pro' | 'fleet';
 export type DistanceUnit = 'km' | 'mi';
 export type Currency = 'LKR' | 'INR' | 'RUB' | 'USD' | 'EUR';
 export type Region = 'LK' | 'IN' | 'RU' | 'OTHER';
+export type ThemeMode = 'light' | 'dark' | 'system';
 type BooleanSettingKey = 'thirtyDays' | 'fourteenDays' | 'sevenDays' | 'oneDay' | 'pushEnabled' | 'darkMode' | 'privacyMode';
 
 interface SettingsState {
@@ -14,7 +15,9 @@ interface SettingsState {
   sevenDays: boolean;
   oneDay: boolean;
   pushEnabled: boolean;
+  /** Legacy flag kept so settings saved by older builds still hydrate; themeMode wins. */
   darkMode: boolean;
+  themeMode: ThemeMode;
   privacyMode: boolean;
   language: Lang;
   permissions: Record<PermissionKey, boolean>;
@@ -33,6 +36,7 @@ const initialState: SettingsState = {
   oneDay: true,
   pushEnabled: true,
   darkMode: false,
+  themeMode: 'system',
   privacyMode: true,
   language: 'en',
   permissions: { notifications: true, location: true, camera: false, storage: true },
@@ -49,6 +53,10 @@ const settingsSlice = createSlice({
   reducers: {
     toggleSetting(state, action: PayloadAction<BooleanSettingKey>) {
       state[action.payload] = !state[action.payload];
+    },
+    setThemeMode(state, action: PayloadAction<ThemeMode>) {
+      state.themeMode = action.payload;
+      state.darkMode = action.payload === 'dark';
     },
     setLanguage(state, action: PayloadAction<Lang>) {
       state.language = action.payload;
@@ -88,13 +96,17 @@ const settingsSlice = createSlice({
       state.onboarded = true;
     },
     hydrateSettings(state, action: PayloadAction<Partial<SettingsState>>) {
-      return { ...initialState, ...action.payload };
+      const saved = action.payload;
+      // Builds before themeMode existed only stored the darkMode boolean.
+      const themeMode: ThemeMode = saved.themeMode ?? (saved.darkMode ? 'dark' : 'system');
+      return { ...initialState, ...saved, themeMode };
     },
   },
 });
 
 export const {
   toggleSetting,
+  setThemeMode,
   setLanguage,
   togglePermission,
   setPlan,

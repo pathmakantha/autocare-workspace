@@ -7,6 +7,8 @@ import maintenanceReducer from './slices/maintenanceSlice';
 import documentsReducer from './slices/documentsSlice';
 import settingsReducer from './slices/settingsSlice';
 import fuelReducer from './slices/fuelSlice';
+import remindersReducer from './slices/remindersSlice';
+import expensesReducer from './slices/expensesSlice';
 
 export const SETTINGS_STORAGE_KEY = 'autocare:settings';
 export const GUEST_DATA_STORAGE_KEY = 'autocare:guestData';
@@ -20,6 +22,8 @@ export const store = configureStore({
     documents: documentsReducer,
     settings: settingsReducer,
     fuel: fuelReducer,
+    reminders: remindersReducer,
+    expenses: expensesReducer,
   },
 });
 
@@ -65,6 +69,8 @@ store.subscribe(() => {
       vehicles: state.vehicles.vehicles,
       records: state.maintenance.records,
       documents: state.documents.documents,
+      reminders: state.reminders.reminders,
+      expenses: state.expenses.expenses,
       profile: state.auth.user,
     });
     if (guestSnapshot !== lastGuestSnapshot) {

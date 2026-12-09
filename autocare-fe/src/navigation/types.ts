@@ -6,23 +6,62 @@ export type RootStackParamList = {
   VerifyCode: { email: string };
   ResetPassword: { email: string; resetToken: string };
   SetPassword: undefined;
-  Main: undefined;
-  AddVehicle: { vehicleId?: string } | undefined;
-  Maintenance: { vehicleId: string };
-  Documents: { vehicleId: string };
-  AddDocument: { vehicleId: string };
-  InsuranceCard: { vehicleId: string };
+
+  // Main destinations (bottom bar on phones, sidebar on tablet/desktop)
+  Home: undefined;
+  Vehicles: undefined;
   Reminders: undefined;
+  Expenses: undefined;
+  Profile: undefined;
+
+  VehicleDetail: { vehicleId: string };
+  VehicleForm: { vehicleId?: string } | undefined;
+  ServiceForm: { vehicleId?: string; recordId?: string } | undefined;
+  ReminderForm: { vehicleId?: string } | undefined;
+  ExpenseForm: { vehicleId?: string } | undefined;
+  Documents: { vehicleId?: string } | undefined;
+  AddDocument: { vehicleId: string };
+
+  // Screens kept from before the redesign
+  InsuranceCard: { vehicleId: string };
+  FuelPass: undefined;
   EditProfile: undefined;
   Permissions: undefined;
   Subscription: undefined;
-  CostAnalytics: undefined;
   Emergency: undefined;
 };
 
-export type MainTabParamList = {
-  Dashboard: undefined;
-  Vehicles: undefined;
-  Fuel: undefined;
-  Settings: undefined;
+export type TabRoute = 'Home' | 'Vehicles' | 'Reminders' | 'Expenses' | 'Profile';
+export const TAB_ROUTES: TabRoute[] = ['Home', 'Vehicles', 'Reminders', 'Expenses', 'Profile'];
+
+/** Which main destination a nested screen belongs to, for the active nav item. */
+export const TAB_FOR_ROUTE: Partial<Record<keyof RootStackParamList, TabRoute>> = {
+  Home: 'Home',
+  Vehicles: 'Vehicles',
+  VehicleDetail: 'Vehicles',
+  VehicleForm: 'Vehicles',
+  ServiceForm: 'Vehicles',
+  Reminders: 'Reminders',
+  ReminderForm: 'Reminders',
+  Expenses: 'Expenses',
+  ExpenseForm: 'Expenses',
+  Profile: 'Profile',
+  Documents: 'Profile',
+  AddDocument: 'Profile',
+  InsuranceCard: 'Profile',
+  FuelPass: 'Profile',
+  EditProfile: 'Profile',
+  Permissions: 'Profile',
+  Subscription: 'Profile',
+  Emergency: 'Profile',
 };
+
+/** Forms open without the floating action button. */
+export const FORM_ROUTES: (keyof RootStackParamList)[] = [
+  'VehicleForm',
+  'ServiceForm',
+  'ReminderForm',
+  'ExpenseForm',
+  'AddDocument',
+  'EditProfile',
+];

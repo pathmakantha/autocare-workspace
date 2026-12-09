@@ -744,6 +744,16 @@
   resolved "https://registry.yarnpkg.com/@expo-google-fonts/manrope/-/manrope-0.2.3.tgz#7ae7eec06232a9efdae460ac05b99bac3075e101"
   integrity sha512-2M9hzi5ku97ZbheGMyzqIdiIEmve0/ihBk9nVWRy2lVIchWqR2k2yIQPS7jKC/Az/e43tW3POLNeU6gQJQL9hw==
 
+"@expo-google-fonts/noto-sans-sinhala@0.2.3":
+  version "0.2.3"
+  resolved "https://registry.yarnpkg.com/@expo-google-fonts/noto-sans-sinhala/-/noto-sans-sinhala-0.2.3.tgz#0641b4730b1bb6976f8131ab95806380fc39e1a2"
+  integrity sha512-Jocxms3glDQOPw68omLN1U75Qm7Br/YJXpP2pp5aYfvvQ+Ddi+kGv2faHBh9Q8PuXFPdAXyfcW41H5CCKC247Q==
+
+"@expo-google-fonts/noto-sans-tamil@0.2.3":
+  version "0.2.3"
+  resolved "https://registry.yarnpkg.com/@expo-google-fonts/noto-sans-tamil/-/noto-sans-tamil-0.2.3.tgz#aaea4c1a1b54b480b196bf1ac42ccdfb912c0eed"
+  integrity sha512-2hAmccjI7gVMrQQaFFrjgE9vruUuPGC5kPiLZJ0j2n9ivYLlRJCqla01IdZCnpFeL37/fIVDti0vrWiynb0rhA==
+
 "@expo/bunyan@^4.0.0":
   version "4.0.1"
   resolved "https://registry.yarnpkg.com/@expo/bunyan/-/bunyan-4.0.1.tgz#ab9e17e36c71c704a0ce72168378a487368da736"
@@ -5265,6 +5275,11 @@ lru-cache@^6.0.0:
   integrity sha512-Jo6dJ04CmSjuznwJSS3pUeWmd/H0ffTlkXXgwZi+eq1UCmqQwCh+eLsYOYCwY991i2Fah4h1BEMCx4qThGbsiA==
   dependencies:
     yallist "^4.0.0"
+
+lucide-react-native@1.89.0:
+  version "1.89.0"
+  resolved "https://registry.yarnpkg.com/lucide-react-native/-/lucide-react-native-1.89.0.tgz#3ec7101e9ea6a24f9bece287515dd04b5d0be38d"
+  integrity sha512-qCUCly03oiDNCLTw1hWh/XKz/XacPnBZAWJadkK1RwqeZ+JNyjYTzAV9b6c8qJHkVEhMnABxrD/9Cx6S5ISiSA==
 
 make-dir@^2.0.0, make-dir@^2.1.0:
   version "2.1.0"

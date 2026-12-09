@@ -1,111 +1,62 @@
 import React, { useState } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { moderateScale } from 'react-native-size-matters';
-import { RFValue } from 'react-native-responsive-fontsize';
-import CustomInput from '@/components/CustomInput';
-import CustomButton from '@/components/CustomButton';
 import apiClient from '@/api/client';
-import { roundness, spacing } from '@/utils/theme';
-import { useTheme } from '@/hooks/useTheme';
 import { useTranslation } from '@/hooks/useTranslation';
+import { useUi } from '@/hooks/useUi';
+import { space } from '@/design/tokens';
+import { errorMessage } from '@/data/useDataActions';
 import { RootStackParamList } from '@/navigation/types';
+import { AuthLayout } from '@/components/shell/AuthLayout';
+import { Button } from '@/components/ui/Button';
+import { TextField } from '@/components/ui/TextField';
 
 type Nav = NativeStackNavigationProp<RootStackParamList, 'ForgotPassword'>;
 
 export default function ForgotPasswordScreen() {
   const navigation = useNavigation<Nav>();
-  const { colors, shadows } = useTheme();
   const t = useTranslation();
-
+  const ui = useUi();
   const [email, setEmail] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
 
-  const handleSend = async () => {
+  const send = async () => {
     const trimmed = email.trim();
-    if (!trimmed) {
-      setError(t.fillFields);
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmed)) {
+      setError(ui.invalidEmail);
       return;
     }
     setError('');
     setLoading(true);
     try {
       await apiClient.post('/auth/forgot-password', { email: trimmed });
-      // The API deliberately answers the same way whether or not the address is
-      // registered, so we always move on to the code screen.
+      // The API answers the same way whether or not the address is registered.
       navigation.navigate('VerifyCode', { email: trimmed });
-    } catch (e: any) {
-      setError(e?.response?.data?.message || 'Something went wrong. Please try again.');
+    } catch (e) {
+      setError(errorMessage(e, ui.authFailed));
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <SafeAreaView style={[styles.safe, { backgroundColor: colors.brandDeep }]} edges={['top', 'bottom']}>
-      <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
-        <View style={styles.brandBlock}>
-          <Text style={styles.brand}>AutoCare</Text>
-        </View>
-
-        <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }, shadows.soft]}>
-          <Text style={[styles.cardTitle, { color: colors.text }]}>{t.forgotPasswordT}</Text>
-          <Text style={[styles.cardDesc, { color: colors.outline }]}>{t.forgotPasswordDesc}</Text>
-
-          <CustomInput
-            label={t.email}
-            placeholder="your@email.com"
-            value={email}
-            onChangeText={setEmail}
-            autoCapitalize="none"
-            keyboardType="email-address"
-          />
-
-          {!!error && <Text style={[styles.error, { color: colors.error }]}>{error}</Text>}
-
-          <CustomButton label={t.sendCode} onPress={handleSend} loading={loading} disabled={loading} />
-
-          <Text style={[styles.backLink, { color: colors.primary }]} onPress={() => navigation.goBack()}>
-            {t.backToLogin}
-          </Text>
-        </View>
-      </ScrollView>
-    </SafeAreaView>
+    <AuthLayout title={t.forgotPasswordT} subtitle={t.forgotPasswordDesc}>
+      <TextField
+        label={ui.emailAddress}
+        value={email}
+        onChangeText={setEmail}
+        placeholder={ui.emailPlaceholder}
+        autoCapitalize="none"
+        autoCorrect={false}
+        keyboardType="email-address"
+        inputMode="email"
+        autoComplete="email"
+        onSubmitEditing={send}
+        error={error || null}
+      />
+      <Button label={t.sendCode} onPress={send} loading={loading} fullWidth />
+      <Button label={t.backToLogin} variant="ghost" onPress={() => navigation.goBack()} style={{ marginTop: space[3] }} fullWidth />
+    </AuthLayout>
   );
 }
-
-const styles = StyleSheet.create({
-  safe: { flex: 1 },
-  container: { paddingTop: spacing.xl, paddingHorizontal: spacing.lg, paddingBottom: moderateScale(40) },
-  brandBlock: { alignItems: 'center', marginBottom: spacing.xl },
-  brand: { fontFamily: 'Manrope_800ExtraBold', fontSize: RFValue(32), color: '#ffffff' },
-  card: { padding: spacing.lg, borderRadius: roundness.xl, borderWidth: 1 },
-  cardTitle: {
-    fontFamily: 'Manrope_700Bold',
-    fontSize: RFValue(22),
-    textAlign: 'center',
-    marginBottom: spacing.sm,
-  },
-  cardDesc: {
-    fontFamily: 'Inter_400Regular',
-    fontSize: RFValue(12),
-    lineHeight: RFValue(18),
-    textAlign: 'center',
-    marginBottom: spacing.lg,
-  },
-  error: {
-    fontFamily: 'Inter_400Regular',
-    fontSize: RFValue(11),
-    textAlign: 'center',
-    marginBottom: spacing.sm,
-  },
-  backLink: {
-    fontFamily: 'Inter_500Medium',
-    fontSize: RFValue(12),
-    textAlign: 'center',
-    marginTop: spacing.lg,
-  },
-});
