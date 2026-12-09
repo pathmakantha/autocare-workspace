@@ -271,6 +271,9 @@ export const typeScale = {
 
 export type TypeVariant = keyof typeof typeScale;
 
+/** Variants set in the display face (Latin only; Sinhala and Tamil keep their Noto faces). */
+export const DISPLAY_VARIANTS: TypeVariant[] = ['display', 'h1', 'h2', 'metric', 'metricLg'];
+
 /** Desktop bumps headings one notch; body copy stays put. */
 export const desktopTypeOverrides: Partial<Record<TypeVariant, { fontSize: number; lineHeight: number }>> = {
   display: { fontSize: 36, lineHeight: 46 },
@@ -291,6 +294,13 @@ export const fontFiles = {
     medium: 'NotoSansSinhala_500Medium',
     semibold: 'NotoSansSinhala_600SemiBold',
     bold: 'NotoSansSinhala_700Bold',
+  },
+  /** Headings and big numbers in English: a squarer, more mechanical face than Inter. */
+  display: {
+    regular: 'SpaceGrotesk_400Regular',
+    medium: 'SpaceGrotesk_500Medium',
+    semibold: 'SpaceGrotesk_600SemiBold',
+    bold: 'SpaceGrotesk_700Bold',
   },
   tamil: {
     regular: 'NotoSansTamil_400Regular',

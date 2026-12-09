@@ -3,7 +3,7 @@ import { Text, TextProps, TextStyle } from 'react-native';
 import { useAppSelector } from '@/redux/hooks';
 import { useTheme } from '@/hooks/useTheme';
 import { useBreakpoint } from '@/hooks/useBreakpoint';
-import { desktopTypeOverrides, FontWeight, SemanticColors, typeScale, TypeVariant } from '@/design/tokens';
+import { DISPLAY_VARIANTS, desktopTypeOverrides, FontWeight, SemanticColors, typeScale, TypeVariant } from '@/design/tokens';
 import { fontFamily } from '@/design/typography';
 
 type ColorToken = {
@@ -48,7 +48,7 @@ export function AppText({
       maxFontSizeMultiplier={maxFontSizeMultiplier}
       style={[
         {
-          fontFamily: fontFamily(weight ?? base.weight, lang),
+          fontFamily: fontFamily(weight ?? base.weight, lang, DISPLAY_VARIANTS.includes(variant)),
           fontSize: override?.fontSize ?? base.fontSize,
           lineHeight: (override?.lineHeight ?? base.lineHeight) + (scriptLang ? 4 : 0),
           letterSpacing: scriptLang ? 0 : base.letterSpacing,

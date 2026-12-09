@@ -1,7 +1,7 @@
 import { useSvgId } from '@/design/svgId';
 import React, { useState } from 'react';
 import { LayoutChangeEvent, Pressable, View, ViewStyle } from 'react-native';
-import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
+import Svg, { Defs, LinearGradient, RadialGradient, Rect, Stop } from 'react-native-svg';
 import { ChevronRight } from 'lucide-react-native';
 import { useTheme } from '@/hooks/useTheme';
 import { useUi } from '@/hooks/useUi';
@@ -11,7 +11,7 @@ import type { Vehicle } from '@/types/vehicle';
 import { AppText } from '@/components/ui/AppText';
 import { Badge, Tone } from '@/components/ui/Badge';
 import { focusRing, InteractionState, webCursor } from '@/components/ui/interaction';
-import { formatKm } from '@/utils/format';
+import { groupDigits } from '@/utils/format';
 import { fuelLabel, plateDisplay, vehicleCategory, vehicleDisplayName } from '@/utils/vehicle';
 import { VehicleIllustration } from './VehicleIllustration';
 import { vehicleBodyStyle } from '@/domain/bodyStyle';
@@ -47,7 +47,7 @@ export function VehicleHeroCard({
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`${name}, ${vehicle.registrationNumber}, ${t.currentMileage} ${formatKm(vehicle.mileage, t)}. ${actionLabel}`}
+      accessibilityLabel={`${name}, ${vehicle.registrationNumber}, ${t.currentMileage} ${groupDigits(Math.round(vehicle.mileage))} ${t.km}. ${actionLabel}`}
       onPress={onPress}
       onLayout={onLayout}
       style={(s) => {
@@ -71,8 +71,20 @@ export function VehicleHeroCard({
             <Stop offset="0" stopColor={c.heroStart} />
             <Stop offset="1" stopColor={c.heroEnd} />
           </LinearGradient>
+          <RadialGradient id={`${heroId}spot`} cx="50%" cy="48%" r="55%">
+            <Stop offset="0" stopColor="#7FB2F0" stopOpacity={0.38} />
+            <Stop offset="1" stopColor="#7FB2F0" stopOpacity={0} />
+          </RadialGradient>
+          <LinearGradient id={`${heroId}floor`} x1="0" y1="0" x2="0" y2="1">
+            <Stop offset="0" stopColor="#000000" stopOpacity={0} />
+            <Stop offset="1" stopColor="#000000" stopOpacity={0.28} />
+          </LinearGradient>
         </Defs>
         <Rect x={0} y={0} width={w} height={h} fill={`url(#${heroId})`} />
+        {/* Studio look: a spotlight behind the vehicle and a darker floor below it. */}
+        <Rect x={0} y={0} width={w} height={h} fill={`url(#${heroId}spot)`} />
+        <Rect x={0} y={h * 0.6} width={w} height={h * 0.4} fill={`url(#${heroId}floor)`} />
+        <Rect x={0.5} y={0.5} width={w - 1} height={h - 1} rx={radius.lg + 4} fill="none" stroke="#FFFFFF" strokeOpacity={0.14} />
       </Svg>
 
       <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: space[3] }}>
@@ -89,14 +101,16 @@ export function VehicleHeroCard({
             style={{
               alignSelf: 'flex-start',
               marginTop: space[2],
-              borderWidth: 1.5,
-              borderColor: 'rgba(255,255,255,0.55)',
+              backgroundColor: '#F7F8F4',
+              borderWidth: 2,
+              borderColor: '#1B2430',
               borderRadius: radius.sm,
               paddingHorizontal: space[3],
-              paddingVertical: 2,
+              paddingVertical: 1,
             }}
           >
-            <AppText variant="bodyStrong" color={c.onHero} style={{ letterSpacing: 2 }} numberOfLines={1}>
+            {/* Number plate: dark characters on a white plate, as on the road. */}
+            <AppText variant="bodyStrong" weight="bold" color="#141B24" style={{ letterSpacing: 2.5 }} numberOfLines={1}>
               {plateDisplay(vehicle.registrationNumber)}
             </AppText>
           </View>
@@ -104,8 +118,14 @@ export function VehicleHeroCard({
         {status && <Badge label={status.label} tone={status.tone} />}
       </View>
 
-      <View style={{ alignItems: 'center', marginVertical: space[4] }}>
+      <View style={{ alignItems: 'center', marginTop: space[4], marginBottom: space[2] }}>
         <VehicleIllustration bodyStyle={vehicleBodyStyle(vehicle)} width={illoWidth} />
+        {/* Faint reflection on the studio floor. */}
+        <View style={{ height: illoWidth * 0.1, overflow: 'hidden', opacity: 0.14, marginTop: -illoWidth * 0.035 }}>
+          <View style={{ transform: [{ scaleY: -1 }] }}>
+            <VehicleIllustration bodyStyle={vehicleBodyStyle(vehicle)} width={illoWidth} />
+          </View>
+        </View>
       </View>
 
       <View style={{ flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', gap: space[3], flexWrap: 'wrap' }}>
@@ -113,9 +133,14 @@ export function VehicleHeroCard({
           <AppText variant="small" color={c.onHeroMuted}>
             {t.currentMileage}
           </AppText>
-          <AppText variant="metric" color={c.onHero} tabular>
-            {formatKm(vehicle.mileage, t)}
-          </AppText>
+          <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: space[1] }}>
+            <AppText variant="metricLg" color={c.onHero} tabular>
+              {groupDigits(Math.round(vehicle.mileage))}
+            </AppText>
+            <AppText variant="title" color={c.onHeroMuted}>
+              {t.km}
+            </AppText>
+          </View>
         </View>
         <View style={{ alignItems: 'flex-end' }}>
           {!!meta && (

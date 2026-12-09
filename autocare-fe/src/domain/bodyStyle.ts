@@ -1,5 +1,6 @@
 import type { Vehicle } from '@/types/vehicle';
 import { vehicleCategory } from '@/utils/vehicle';
+import { catalogStyle } from './vehicleCatalog';
 
 /** The silhouette drawn for a vehicle, picked from its make and model. */
 export type BodyStyle = 'sedan' | 'hatchback' | 'kei' | 'suv' | 'pickup' | 'van' | 'motorcycle' | 'scooter' | 'threeWheeler';
@@ -26,6 +27,8 @@ function normalise(s: string) {
 export function vehicleBodyStyle(v: Pick<Vehicle, 'vehicleType' | 'brand' | 'model'>): BodyStyle {
   const category = vehicleCategory(v);
   if (category === 'THREE_WHEELER') return 'threeWheeler';
+  const exact = catalogStyle(v.brand ?? '', v.model ?? '');
+  if (exact && (category === 'MOTORCYCLE') === (exact === 'motorcycle' || exact === 'scooter')) return exact;
   const text = normalise(`${v.brand ?? ''} ${v.model ?? ''}`);
   const match = MODEL_STYLES.find(([, models]) => models.some((m) => text.includes(normalise(m))))?.[0];
   if (category === 'MOTORCYCLE') return match === 'scooter' ? 'scooter' : 'motorcycle';

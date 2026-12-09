@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect } from 'react';
+import { SpaceGrotesk_400Regular, SpaceGrotesk_500Medium, SpaceGrotesk_600SemiBold, SpaceGrotesk_700Bold } from '@expo-google-fonts/space-grotesk';
 import { Provider } from 'react-redux';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
@@ -54,6 +55,10 @@ export default function App() {
     NotoSansTamil_500Medium,
     NotoSansTamil_600SemiBold,
     NotoSansTamil_700Bold,
+    SpaceGrotesk_400Regular,
+    SpaceGrotesk_500Medium,
+    SpaceGrotesk_600SemiBold,
+    SpaceGrotesk_700Bold,
     // Screens from before the redesign reference Manrope by name. Registering the Inter
     // files under those names gives the whole app one typeface without touching them.
     Manrope_600SemiBold: Inter_600SemiBold,

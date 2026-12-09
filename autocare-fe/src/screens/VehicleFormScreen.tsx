@@ -29,6 +29,12 @@ import { SegmentedControl } from '@/components/ui/SegmentedControl';
 import { TextField } from '@/components/ui/TextField';
 import { SelectField } from '@/components/ui/SelectField';
 import { DateField } from '@/components/ui/DateField';
+import { ComboField } from '@/components/ui/ComboField';
+import { VehicleIllustration } from '@/components/vehicle/VehicleIllustration';
+import { catalogBrands, catalogModels } from '@/domain/vehicleCatalog';
+import { vehicleBodyStyle } from '@/domain/bodyStyle';
+import { useTheme } from '@/hooks/useTheme';
+import { radius } from '@/design/tokens';
 import { EmptyState } from '@/components/ui/Feedback';
 import { useToast } from '@/components/ui/Toast';
 import { CarFront } from 'lucide-react-native';
@@ -74,6 +80,17 @@ export default function VehicleFormScreen() {
   const guestBlocked = isGuest && !existing && vehicles.length >= 1;
 
   const segments = useMemo(() => VEHICLE_CATEGORIES.map((c) => ({ value: c, label: categoryLabel(c, t) })), [t]);
+  const { c } = useTheme();
+  const brandOptions = useMemo(() => catalogBrands(category).map((value) => ({ value })), [category]);
+  const modelOptions = useMemo(
+    () =>
+      catalogModels(category, make).map((m) => ({
+        value: m.name,
+        leading: <VehicleIllustration bodyStyle={m.style} width={52} />,
+      })),
+    [category, make]
+  );
+  const previewStyle = vehicleBodyStyle({ vehicleType: category, brand: make, model });
   const fuelOptions = useMemo(() => FUEL_TYPES.map((f) => ({ value: f, label: fuelLabel(f, t) ?? f })), [t]);
 
   const validate = (): { payload: VehiclePayload } | null => {
@@ -160,6 +177,10 @@ export default function VehicleFormScreen() {
           {t.vehicleCategory}
         </AppText>
         <SegmentedControl segments={segments} value={category} onChange={setCategory} accessibilityLabel={t.vehicleCategory} />
+        {/* Live picture of the chosen make and model. */}
+        <View style={{ marginTop: space[4], height: 120, borderRadius: radius.card, backgroundColor: c.heroStart, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
+          <VehicleIllustration bodyStyle={previewStyle} width={240} />
+        </View>
         <View style={{ height: space[5] }} />
         <TextField
           label={t.registrationNumber}
@@ -177,10 +198,29 @@ export default function VehicleFormScreen() {
         />
         <View style={{ flexDirection: isMobile ? 'column' : 'row', gap: isMobile ? 0 : space[4] }}>
           <View style={{ flex: 1 }}>
-            <TextField label={t.make} value={make} onChangeText={setMake} placeholder={t.makePlaceholder} error={errors.make} maxLength={40} />
+            <ComboField
+              label={t.make}
+              value={make}
+              options={brandOptions}
+              onChange={(v) => {
+                // A new make keeps the model only if that make also lists it.
+                if (v !== make && !catalogModels(category, v).some((m) => m.name.toLowerCase() === model.toLowerCase())) setModel('');
+                setMake(v);
+              }}
+              placeholder={t.pickMake}
+              error={errors.make}
+            />
           </View>
           <View style={{ flex: 1 }}>
-            <TextField label={t.model} value={model} onChangeText={setModel} placeholder={t.modelPlaceholder} error={errors.model} maxLength={40} />
+            <ComboField
+              label={t.model}
+              value={model}
+              options={modelOptions}
+              onChange={setModel}
+              placeholder={make ? t.pickModel : t.pickMakeFirst}
+              disabled={!make}
+              error={errors.model}
+            />
           </View>
         </View>
         <View style={{ flexDirection: 'row', gap: space[4] }}>
