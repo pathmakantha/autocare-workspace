@@ -1,3 +1,4 @@
+import { AmbientBackdrop } from '@/components/ui/AmbientBackdrop';
 import React from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -11,6 +12,7 @@ export function AuthLayout({ title, subtitle, children }: { title: string; subti
   const { c } = useTheme();
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: c.bg }} edges={['top', 'bottom']}>
+      <AmbientBackdrop />
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <ScrollView contentContainerStyle={{ padding: space[6] }} keyboardShouldPersistTaps="handled">
           <View style={{ maxWidth: 480, width: '100%', alignSelf: 'center', gap: space[6] }}>

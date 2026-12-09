@@ -7,7 +7,7 @@ import { useAppSelector } from '@/redux/hooks';
 import { useUi } from '@/hooks/useUi';
 import { useTheme } from '@/hooks/useTheme';
 import { useBreakpoint } from '@/hooks/useBreakpoint';
-import { space } from '@/design/tokens';
+import { radius, space } from '@/design/tokens';
 import { RootStackParamList } from '@/navigation/types';
 import { useRefreshAccount } from '@/data/AccountDataContext';
 import { heroStatus, vehicleHealth } from '@/domain/renewals';
@@ -20,12 +20,11 @@ import { AppText } from '@/components/ui/AppText';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
-import { IconTile } from '@/components/ui/IconTile';
+import { VehicleIllustration } from '@/components/vehicle/VehicleIllustration';
+import { vehicleBodyStyle } from '@/domain/bodyStyle';
 import { EmptyState, ErrorState, Skeleton } from '@/components/ui/Feedback';
 
 type Nav = NativeStackNavigationProp<RootStackParamList>;
-
-const CATEGORY_ICON = { CAR: CarFront, VAN: Truck, MOTORCYCLE: Bike, THREE_WHEELER: CarFront } as const;
 
 function VehicleRowCard({ vehicle, onPress }: { vehicle: Vehicle; onPress: () => void }) {
   const t = useUi();
@@ -36,7 +35,9 @@ function VehicleRowCard({ vehicle, onPress }: { vehicle: Vehicle; onPress: () =>
   return (
     <Card onPress={onPress} accessibilityLabel={`${name}, ${vehicle.registrationNumber}, ${health.label}`}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: space[4] }}>
-        <IconTile icon={CATEGORY_ICON[vehicleCategory(vehicle)]} large />
+        <View style={{ width: 92, height: 56, borderRadius: radius.input, backgroundColor: c.heroStart, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
+          <VehicleIllustration bodyStyle={vehicleBodyStyle(vehicle)} width={84} />
+        </View>
         <View style={{ flex: 1, minWidth: 0 }}>
           <AppText variant="title" numberOfLines={1}>
             {name}

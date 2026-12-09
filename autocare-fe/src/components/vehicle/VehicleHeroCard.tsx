@@ -14,6 +14,7 @@ import { focusRing, InteractionState, webCursor } from '@/components/ui/interact
 import { formatKm } from '@/utils/format';
 import { fuelLabel, plateDisplay, vehicleCategory, vehicleDisplayName } from '@/utils/vehicle';
 import { VehicleIllustration } from './VehicleIllustration';
+import { vehicleBodyStyle } from '@/domain/bodyStyle';
 
 /** Navy hero card: name, plate, illustration, mileage and the primary action. */
 export function VehicleHeroCard({
@@ -104,7 +105,7 @@ export function VehicleHeroCard({
       </View>
 
       <View style={{ alignItems: 'center', marginVertical: space[4] }}>
-        <VehicleIllustration category={vehicleCategory(vehicle)} width={illoWidth} />
+        <VehicleIllustration bodyStyle={vehicleBodyStyle(vehicle)} width={illoWidth} />
       </View>
 
       <View style={{ flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', gap: space[3], flexWrap: 'wrap' }}>

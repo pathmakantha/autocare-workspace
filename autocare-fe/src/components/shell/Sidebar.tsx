@@ -1,3 +1,4 @@
+import { glass } from '@/design/glass';
 import React from 'react';
 import { Pressable, ScrollView, View, ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -38,9 +39,9 @@ export function Sidebar({ onAddRecord }: { onAddRecord: () => void }) {
       role="navigation"
       style={{
         width: rail ? size.sidebarRail : size.sidebar,
-        backgroundColor: c.surface,
+        ...glass(c, 'strong'),
+        borderWidth: 0,
         borderRightWidth: 1,
-        borderRightColor: c.border,
         paddingTop: insets.top + space[6],
       }}
     >

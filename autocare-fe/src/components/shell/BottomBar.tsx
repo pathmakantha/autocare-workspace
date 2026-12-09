@@ -1,3 +1,4 @@
+import { glass } from '@/design/glass';
 import React from 'react';
 import { Pressable, View, ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -24,9 +25,9 @@ export function BottomBar() {
       accessibilityRole="tablist"
       style={{
         flexDirection: 'row',
-        backgroundColor: c.surface,
+        ...glass(c, 'strong'),
+        borderWidth: 0,
         borderTopWidth: 1,
-        borderTopColor: c.border,
         paddingBottom: insets.bottom,
         minHeight: size.bottomBar + insets.bottom,
       }}

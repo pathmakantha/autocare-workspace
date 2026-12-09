@@ -1,3 +1,4 @@
+import { glass } from '@/design/glass';
 import React from 'react';
 import { Modal, Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -56,7 +57,8 @@ export function Sheet({ visible, onClose, title, subtitle, children, footer, wid
             width: isMobile ? '100%' : width,
             maxWidth: '100%',
             maxHeight: isMobile ? '90%' : '85%',
-            backgroundColor: c.surface,
+            ...glass(c, 'strong'),
+            borderWidth: 1,
             borderTopLeftRadius: radius.sheet,
             borderTopRightRadius: radius.sheet,
             borderBottomLeftRadius: isMobile ? 0 : radius.sheet,

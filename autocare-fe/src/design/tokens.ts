@@ -79,6 +79,12 @@ export interface SemanticColors {
   /** Categorical chart palette, ordered for maximum distinction. */
   chart: readonly [string, string, string, string, string, string];
   chartMuted: string;
+
+  /** Frosted-glass surfaces (see design/glass.ts): translucent fill, light edge, ambient glow behind. */
+  glass: string;
+  glassStrong: string;
+  glassBorder: string;
+  ambient: [string, string, string];
 }
 
 export const lightTheme: SemanticColors = {
@@ -123,6 +129,11 @@ export const lightTheme: SemanticColors = {
 
   chart: ['#2F74C8', '#16865C', '#EA8A24', '#94A3B8', '#7C5CC4', '#D2475A'],
   chartMuted: '#9EBDE2',
+
+  glass: 'rgba(255, 255, 255, 0.62)',
+  glassStrong: 'rgba(255, 255, 255, 0.78)',
+  glassBorder: 'rgba(255, 255, 255, 0.85)',
+  ambient: ['#9CC2F0', '#B9E3D3', '#D9CCF5'],
 };
 
 export const darkTheme: SemanticColors = {
@@ -167,6 +178,11 @@ export const darkTheme: SemanticColors = {
 
   chart: ['#4C8FE0', '#3FBF8A', '#F2A44E', '#7F90A6', '#9A7FE0', '#F06A77'],
   chartMuted: '#2E4A6E',
+
+  glass: 'rgba(24, 38, 58, 0.55)',
+  glassStrong: 'rgba(18, 30, 48, 0.72)',
+  glassBorder: 'rgba(148, 178, 214, 0.18)',
+  ambient: ['#1E4E8C', '#0F5B4A', '#3B2C78'],
 };
 
 /* ------------------------------------------------------------------ */

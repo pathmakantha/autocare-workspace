@@ -1,3 +1,4 @@
+import { glass } from '@/design/glass';
 import React from 'react';
 import { Pressable, View, ViewStyle } from 'react-native';
 import type { LucideIcon } from 'lucide-react-native';
@@ -97,10 +98,9 @@ export function ListGroup({ children }: { children: React.ReactNode }) {
   return (
     <View
       style={{
-        backgroundColor: c.surface,
         borderRadius: 16,
         borderWidth: 1,
-        borderColor: c.border,
+        ...glass(c),
         paddingHorizontal: space[5],
         paddingVertical: space[2],
       }}

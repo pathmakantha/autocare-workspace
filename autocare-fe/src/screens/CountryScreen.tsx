@@ -1,3 +1,4 @@
+import { AmbientBackdrop } from '@/components/ui/AmbientBackdrop';
 import React, { useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -50,6 +51,7 @@ export default function CountryScreen() {
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: c.bg }} edges={['top', 'bottom']}>
+      <AmbientBackdrop />
       <ScrollView contentContainerStyle={{ padding: space[6] }}>
         <View style={{ maxWidth: 520, width: '100%', alignSelf: 'center', gap: space[6] }}>
           <BrandMark />

@@ -1,3 +1,4 @@
+import { AmbientBackdrop } from '@/components/ui/AmbientBackdrop';
 import React from 'react';
 import { RefreshControl, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -33,6 +34,7 @@ export function Screen({ title, subtitle, back, crumbs, narrow, actions, childre
 
   return (
     <SafeAreaView edges={['top']} style={{ flex: 1, backgroundColor: c.bg }}>
+      <AmbientBackdrop />
       <ScrollView
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={{ paddingBottom: isMobile ? 112 : space[12], flexGrow: 1 }}

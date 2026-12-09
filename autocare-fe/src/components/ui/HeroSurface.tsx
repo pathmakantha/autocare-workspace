@@ -14,7 +14,7 @@ export function HeroSurface({ children, style }: { children: React.ReactNode; st
   return (
     <View
       onLayout={onLayout}
-      style={[{ borderRadius: radius.lg + 4, overflow: 'hidden', padding: space[6], backgroundColor: c.heroStart, ...elevation(2, c, dark) }, style]}
+      style={[{ borderRadius: radius.lg + 4, overflow: 'hidden', padding: space[6], backgroundColor: c.heroStart, borderWidth: 1, borderColor: 'rgba(255,255,255,0.14)', ...elevation(2, c, dark) }, style]}
     >
       {box.w > 0 && (
         <Svg width={box.w} height={box.h} style={{ position: 'absolute', top: 0, left: 0 }}>
@@ -23,8 +23,14 @@ export function HeroSurface({ children, style }: { children: React.ReactNode; st
               <Stop offset="0" stopColor={c.heroStart} />
               <Stop offset="1" stopColor={c.heroEnd} />
             </LinearGradient>
+            <LinearGradient id={`${id}s`} x1="0" y1="0" x2="0.6" y2="0.6">
+              <Stop offset="0" stopColor="#FFFFFF" stopOpacity={0.12} />
+              <Stop offset="1" stopColor="#FFFFFF" stopOpacity={0} />
+            </LinearGradient>
           </Defs>
           <Rect x={0} y={0} width={box.w} height={box.h} fill={`url(#${id})`} />
+          {/* Glass sheen: a faint light wash across the top-left corner. */}
+          <Rect x={0} y={0} width={box.w} height={box.h} fill={`url(#${id}s)`} />
         </Svg>
       )}
       {children}
