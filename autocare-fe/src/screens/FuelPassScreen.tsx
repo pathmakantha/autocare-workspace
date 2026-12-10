@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { View } from 'react-native';
-import { Fuel, Info, Plus } from 'lucide-react-native';
+import { Fuel, Plus } from 'lucide-react-native';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import { addFuelLog } from '@/redux/slices/fuelSlice';
 import { useTranslation } from '@/hooks/useTranslation';
@@ -25,11 +25,13 @@ import { SectionHeader } from '@/components/ui/SectionHeader';
 import { Sheet } from '@/components/ui/Sheet';
 import { TextField } from '@/components/ui/TextField';
 import { useToast } from '@/components/ui/Toast';
+import { FuelPassWalletCard } from '@/components/fuel/FuelPassWalletCard';
 
 /**
  * Fuel log: fills, cost per km, efficiency and monthly spend, kept on the device.
  * In Sri Lanka it also shows the National Fuel Pass quota and indicative pump prices.
- * The official pass QR is issued by the government app, so it is not imitated here.
+ * The official pass QR is issued by the government app. AutoCare never makes one up: the
+ * user imports their own (FuelPassWalletCard), and only that decoded QR is shown or put in a wallet.
  */
 export default function FuelPassScreen() {
   const dispatch = useAppDispatch();
@@ -180,14 +182,10 @@ export default function FuelPassScreen() {
               </AppText>
             </View>
           </View>
-          <View style={{ flexDirection: 'row', gap: space[2], marginTop: space[4], padding: space[3], borderRadius: radius.input, backgroundColor: 'rgba(255,255,255,0.08)' }}>
-            <Info size={16} color={c.onHeroMuted} style={{ marginTop: 2 }} />
-            <AppText variant="caption" color={c.onHeroMuted} style={{ flex: 1 }}>
-              {ui.fuelPassQrNote}
-            </AppText>
-          </View>
         </HeroSurface>
       )}
+
+      {hasFuelPass && <FuelPassWalletCard vehicle={fuelVehicle} quotaLabel={quotaLabel} />}
 
       <View style={{ flexDirection: 'row', gap: space[3] }}>
         {stat(costPerKm ? fmtRate(costPerKm, settings.currency) : '—', t.costPerKm)}

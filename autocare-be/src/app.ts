@@ -5,6 +5,7 @@ import env from './config/env';
 import authRoutes from './routes/auth.routes';
 import vehicleRoutes from './routes/vehicle.routes';
 import overviewRoutes from './routes/overview.routes';
+import walletRoutes from './routes/wallet.routes';
 import { errorHandler, notFoundHandler } from './middleware/error.middleware';
 import { globalLimiter } from './middleware/rateLimit.middleware';
 
@@ -86,6 +87,7 @@ export function createApp() {
 
   app.use('/api/auth', authRoutes);
   app.use('/api/vehicles', vehicleRoutes);
+  app.use('/api/wallet', walletRoutes);
   app.use('/api', overviewRoutes);
 
   app.use(notFoundHandler);
