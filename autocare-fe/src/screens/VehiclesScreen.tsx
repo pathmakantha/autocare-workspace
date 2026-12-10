@@ -21,6 +21,7 @@ import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { VehicleIllustration } from '@/components/vehicle/VehicleIllustration';
+import { VehiclePicture } from '@/components/vehicle/VehiclePicture';
 import { vehicleBodyStyle } from '@/domain/bodyStyle';
 import { EmptyState, ErrorState, Skeleton } from '@/components/ui/Feedback';
 
@@ -36,7 +37,7 @@ function VehicleRowCard({ vehicle, onPress }: { vehicle: Vehicle; onPress: () =>
     <Card onPress={onPress} accessibilityLabel={`${name}, ${vehicle.registrationNumber}, ${health.label}`}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: space[4] }}>
         <View style={{ width: 92, height: 56, borderRadius: radius.input, backgroundColor: c.heroStart, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
-          <VehicleIllustration bodyStyle={vehicleBodyStyle(vehicle)} width={84} />
+          {vehicle.photo ? <VehiclePicture vehicle={vehicle} width={92} radius={0} /> : <VehicleIllustration bodyStyle={vehicleBodyStyle(vehicle)} width={84} />}
         </View>
         <View style={{ flex: 1, minWidth: 0 }}>
           <AppText variant="title" numberOfLines={1}>

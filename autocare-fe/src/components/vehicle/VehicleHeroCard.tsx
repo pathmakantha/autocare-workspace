@@ -14,6 +14,7 @@ import { focusRing, InteractionState, webCursor } from '@/components/ui/interact
 import { groupDigits } from '@/utils/format';
 import { fuelLabel, plateDisplay, vehicleCategory, vehicleDisplayName } from '@/utils/vehicle';
 import { VehicleIllustration } from './VehicleIllustration';
+import { VehiclePicture } from './VehiclePicture';
 import { vehicleBodyStyle } from '@/domain/bodyStyle';
 
 /** Navy hero card: name, plate, illustration, mileage and the primary action. */
@@ -84,7 +85,7 @@ export function VehicleHeroCard({
         {/* Studio look: a spotlight behind the vehicle and a darker floor below it. */}
         <Rect x={0} y={0} width={w} height={h} fill={`url(#${heroId}spot)`} />
         <Rect x={0} y={h * 0.6} width={w} height={h * 0.4} fill={`url(#${heroId}floor)`} />
-        <Rect x={0.5} y={0.5} width={w - 1} height={h - 1} rx={radius.lg + 4} fill="none" stroke="#FFFFFF" strokeOpacity={0.14} />
+        <Rect x={0.5} y={0.5} width={Math.max(0, w - 1)} height={Math.max(0, h - 1)} rx={radius.lg + 4} fill="none" stroke="#FFFFFF" strokeOpacity={0.14} />
       </Svg>
 
       <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: space[3] }}>
@@ -119,13 +120,17 @@ export function VehicleHeroCard({
       </View>
 
       <View style={{ alignItems: 'center', marginTop: space[4], marginBottom: space[2] }}>
-        <VehicleIllustration bodyStyle={vehicleBodyStyle(vehicle)} width={illoWidth} />
-        {/* Faint reflection on the studio floor. */}
-        <View style={{ height: illoWidth * 0.1, overflow: 'hidden', opacity: 0.14, marginTop: -illoWidth * 0.035 }}>
+        {vehicle.photo ? (
+          <VehiclePicture vehicle={vehicle} width={illoWidth} radius={radius.card} />
+        ) : (
+          <VehicleIllustration bodyStyle={vehicleBodyStyle(vehicle)} width={illoWidth} />
+        )}
+        {/* Faint reflection on the studio floor (drawings only). */}
+        {!vehicle.photo && <View style={{ height: illoWidth * 0.1, overflow: 'hidden', opacity: 0.14, marginTop: -illoWidth * 0.035 }}>
           <View style={{ transform: [{ scaleY: -1 }] }}>
             <VehicleIllustration bodyStyle={vehicleBodyStyle(vehicle)} width={illoWidth} />
           </View>
-        </View>
+        </View>}
       </View>
 
       <View style={{ flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', gap: space[3], flexWrap: 'wrap' }}>

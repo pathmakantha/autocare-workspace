@@ -6,12 +6,15 @@ interface VehicleState {
   vehicles: Vehicle[];
   status: 'idle' | 'loading' | 'failed';
   error: string | null;
+  /** True once a fetch has finished (or data was set), so empty means really empty. */
+  loaded: boolean;
 }
 
 const initialState: VehicleState = {
   vehicles: [],
   status: 'idle',
   error: null,
+  loaded: false,
 };
 
 function normalize(raw: any): Vehicle {
@@ -42,6 +45,16 @@ export const updateVehicle = createAsyncThunk(
   }
 );
 
+export const setVehiclePhoto = createAsyncThunk(
+  'vehicles/photo',
+  async ({ id, photo }: { id: string; photo: string | null }) => {
+    const { data } = photo
+      ? await apiClient.post<{ vehicle: any }>(`/vehicles/${id}/photo`, { photo })
+      : await apiClient.delete<{ vehicle: any }>(`/vehicles/${id}/photo`);
+    return normalize(data.vehicle);
+  }
+);
+
 export const deleteVehicle = createAsyncThunk('vehicles/delete', async (id: string) => {
   await apiClient.delete(`/vehicles/${id}`);
   return id;
@@ -64,11 +77,13 @@ const vehicleSlice = createSlice({
     },
     setVehicles(state, action: PayloadAction<Vehicle[]>) {
       state.vehicles = action.payload;
+      state.loaded = true;
     },
     clearVehicles(state) {
       state.vehicles = [];
       state.status = 'idle';
       state.error = null;
+      state.loaded = false;
     },
   },
   extraReducers: (builder) => {
@@ -79,16 +94,22 @@ const vehicleSlice = createSlice({
       })
       .addCase(fetchVehicles.fulfilled, (state, action) => {
         state.status = 'idle';
+        state.loaded = true;
         state.vehicles = action.payload;
       })
       .addCase(fetchVehicles.rejected, (state, action) => {
         state.status = 'failed';
+        state.loaded = true;
         state.error = action.error.message || 'Failed to load vehicles';
       })
       .addCase(createVehicle.fulfilled, (state, action) => {
         state.vehicles.unshift(action.payload);
       })
       .addCase(updateVehicle.fulfilled, (state, action) => {
+        const idx = state.vehicles.findIndex((v) => v.id === action.payload.id);
+        if (idx !== -1) state.vehicles[idx] = action.payload;
+      })
+      .addCase(setVehiclePhoto.fulfilled, (state, action) => {
         const idx = state.vehicles.findIndex((v) => v.id === action.payload.id);
         if (idx !== -1) state.vehicles[idx] = action.payload;
       })

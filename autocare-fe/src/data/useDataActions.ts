@@ -8,6 +8,7 @@ import {
   removeVehicleLocal,
   updateVehicle,
   updateVehicleLocal,
+  setVehiclePhoto as setVehiclePhotoRemote,
 } from '@/redux/slices/vehicleSlice';
 import {
   addRecordLocal,
@@ -47,7 +48,8 @@ import type { ExpensePayload } from '@/types/expense';
 import type { CreateDocumentPayload, VehicleDocument } from '@/types/document';
 
 /** The API rejects '' for an optional date; the store keeps '' for "not set". */
-function apiVehicle(p: VehiclePayload) {
+function apiVehicle({ photo: _photo, ...p }: VehiclePayload) {
+  // The photo has its own endpoint; sending it here would exceed the API's body limit.
   const d = (v: string) => (v ? v : null);
   return {
     ...p,
@@ -85,6 +87,16 @@ export function useDataActions() {
         return id
           ? dispatch(updateVehicle({ id, ...body })).unwrap()
           : dispatch(createVehicle(body)).unwrap();
+      },
+
+      /** Sets (data URI) or clears (null) a vehicle's photo. */
+      async setVehiclePhoto(vehicle: Vehicle, photo: string | null): Promise<Vehicle> {
+        if (isGuest) {
+          const v = { ...vehicle, photo };
+          dispatch(updateVehicleLocal(v));
+          return v;
+        }
+        return dispatch(setVehiclePhotoRemote({ id: vehicle.id, photo })).unwrap();
       },
 
       async updateMileage(vehicle: Vehicle, mileage: number) {

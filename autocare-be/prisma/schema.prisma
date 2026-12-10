@@ -40,6 +40,8 @@ model Vehicle {
   mileage              Int      @default(0)
   /// PETROL | DIESEL | HYBRID | ELECTRIC | OTHER — optional, older rows have none.
   fuelType             String?
+  /// Optional photo of the vehicle: a small JPEG/PNG/WebP data URI (resized on the device, ≤ 350 KB).
+  photo                String?
   licenseExpiry        DateTime?
   insuranceExpiry      DateTime?
   emissionTestExpiry   DateTime?

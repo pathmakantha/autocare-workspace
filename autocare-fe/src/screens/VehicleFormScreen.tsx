@@ -34,8 +34,11 @@ import { VehicleIllustration } from '@/components/vehicle/VehicleIllustration';
 import { catalogBrands, catalogModels } from '@/domain/vehicleCatalog';
 import { vehicleBodyStyle } from '@/domain/bodyStyle';
 import { useTheme } from '@/hooks/useTheme';
+import { VehiclePicture } from '@/components/vehicle/VehiclePicture';
+import { pickVehiclePhoto } from '@/utils/vehiclePhoto';
+import { ImagePlus, Trash2 } from 'lucide-react-native';
 import { radius } from '@/design/tokens';
-import { EmptyState } from '@/components/ui/Feedback';
+import { EmptyState, ListSkeleton } from '@/components/ui/Feedback';
 import { useToast } from '@/components/ui/Toast';
 import { CarFront } from 'lucide-react-native';
 
@@ -44,7 +47,7 @@ type Errors = Partial<Record<'registration' | 'make' | 'model' | 'year' | 'milea
 
 const digits = (s: string) => s.replace(/[^\d]/g, '');
 
-export default function VehicleFormScreen() {
+function VehicleForm() {
   const navigation = useNavigation<Nav>();
   const route = useRoute<RouteProp<RootStackParamList, 'VehicleForm'>>();
   const t = useUi();
@@ -72,6 +75,8 @@ export default function VehicleFormScreen() {
   const [insurance, setInsurance] = useState(existing?.insuranceExpiry ?? '');
   const [emission, setEmission] = useState(existing?.emissionTestExpiry ?? '');
   const [serviceDate, setServiceDate] = useState(existing?.serviceReminderDate ?? '');
+  const [photo, setPhoto] = useState<string | null>(existing?.photo ?? null);
+  const [photoError, setPhotoError] = useState<string | null>(null);
   const [errors, setErrors] = useState<Errors>({});
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
@@ -134,7 +139,15 @@ export default function VehicleFormScreen() {
     }
     setSaving(true);
     try {
-      const saved = await actions.saveVehicle(result.payload, existing?.id);
+      let saved = await actions.saveVehicle({ ...result.payload, photo: existing?.photo ?? null }, existing?.id);
+      if (photo !== (existing?.photo ?? null)) {
+        try {
+          saved = await actions.setVehiclePhoto(saved, photo);
+        } catch {
+          // The vehicle itself is saved; say so plainly rather than failing the whole form.
+          toast(t.photoSaveFailed);
+        }
+      }
       toast(t.vehicleSaved);
       if (existing) navigation.goBack();
       else navigation.replace('VehicleDetail', { vehicleId: saved.id });
@@ -177,10 +190,32 @@ export default function VehicleFormScreen() {
           {t.vehicleCategory}
         </AppText>
         <SegmentedControl segments={segments} value={category} onChange={setCategory} accessibilityLabel={t.vehicleCategory} />
-        {/* Live picture of the chosen make and model. */}
-        <View style={{ marginTop: space[4], height: 120, borderRadius: radius.card, backgroundColor: c.heroStart, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
-          <VehicleIllustration bodyStyle={previewStyle} width={240} />
+        {/* The vehicle's photo, or a live drawing of the chosen make and model. */}
+        <View style={{ marginTop: space[4], minHeight: 120, borderRadius: radius.card, backgroundColor: c.heroStart, alignItems: 'center', justifyContent: 'center', overflow: 'hidden', padding: photo ? space[3] : 0 }}>
+          {photo ? (
+            <VehiclePicture vehicle={{ vehicleType: category, brand: make, model, photo }} width={240} />
+          ) : (
+            <VehicleIllustration bodyStyle={previewStyle} width={240} />
+          )}
         </View>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space[2], marginTop: space[3] }}>
+          <Button
+            variant="secondary"
+            icon={ImagePlus}
+            label={photo ? t.changePhoto : t.addPhoto}
+            onPress={async () => {
+              setPhotoError(null);
+              const r = await pickVehiclePhoto();
+              if (r === 'permission') setPhotoError(t.photoPermission);
+              else if (r === 'tooLarge') setPhotoError(t.photoTooLarge);
+              else if (r) setPhoto(r);
+            }}
+          />
+          {photo && <Button variant="ghost" icon={Trash2} label={t.removePhoto} onPress={() => setPhoto(null)} />}
+        </View>
+        <AppText variant="caption" color={photoError ? 'dangerText' : 'textMuted'} style={{ marginTop: space[2] }}>
+          {photoError ?? t.vehiclePhotoHint}
+        </AppText>
         <View style={{ height: space[5] }} />
         <TextField
           label={t.registrationNumber}
@@ -280,4 +315,25 @@ export default function VehicleFormScreen() {
       {!isMobile && <View style={{ marginTop: space[6], alignSelf: 'flex-end', minWidth: 220 }}>{saveButton}</View>}
     </Screen>
   );
+}
+
+/**
+ * The form seeds its fields from the vehicle once, on mount. Opening the edit page
+ * straight from a link (or a reload) mounts it before the vehicle list has loaded, so
+ * wait for the vehicle, and remount if a different one is opened.
+ */
+export default function VehicleFormScreen() {
+  const route = useRoute<RouteProp<RootStackParamList, 'VehicleForm'>>();
+  const t = useUi();
+  const editId = route.params?.vehicleId;
+  const exists = useAppSelector((s) => !!editId && s.vehicles.vehicles.some((v) => v.id === editId));
+  const loading = useAppSelector((s) => !s.auth.isGuest && !s.vehicles.loaded);
+  if (editId && !exists && loading) {
+    return (
+      <Screen back title={t.editVehicle} narrow>
+        <ListSkeleton />
+      </Screen>
+    );
+  }
+  return <VehicleForm key={editId ?? 'new'} />;
 }

@@ -1,10 +1,13 @@
-import { Router } from 'express';
+import { Router, json } from 'express';
+import { uploadLimiter } from '../middleware/rateLimit.middleware';
 import { asyncHandler } from '../middleware/asyncHandler';
 import {
   createVehicle,
   deleteVehicle,
   getVehicle,
   listVehicles,
+  removeVehiclePhoto,
+  setVehiclePhoto,
   updateVehicle,
 } from '../controllers/vehicle.controller';
 import { requireAuth } from '../middleware/auth.middleware';
@@ -22,6 +25,10 @@ router.post('/', asyncHandler(createVehicle));
 router.get('/:id', asyncHandler(getVehicle));
 router.patch('/:id', asyncHandler(updateVehicle));
 router.delete('/:id', asyncHandler(deleteVehicle));
+
+// The photo is resized on the device before upload, so a small body limit is enough.
+router.post('/:id/photo', uploadLimiter, json({ limit: '512kb', strict: true }), asyncHandler(setVehiclePhoto));
+router.delete('/:id/photo', asyncHandler(removeVehiclePhoto));
 
 // Nested maintenance records: /api/vehicles/:vehicleId/records
 router.use('/:vehicleId/records', maintenanceRouter);

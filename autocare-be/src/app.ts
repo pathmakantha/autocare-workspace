@@ -32,6 +32,8 @@ function corsOptions(): CorsOptions {
 
 /** POST /api/vehicles/:vehicleId/documents — the one endpoint allowed a large body. */
 const DOCUMENT_UPLOAD_PATH = /^\/api\/vehicles\/[^/]+\/documents\/?$/;
+/** POST /api/vehicles/:id/photo — applies its own small limit in vehicle.routes.ts. */
+const VEHICLE_PHOTO_PATH = /^\/api\/vehicles\/[^/]+\/photo\/?$/;
 
 export function createApp() {
   const app = express();
@@ -76,7 +78,7 @@ export function createApp() {
   app.use((req, res, next) => {
     // Document creation applies its own, larger limit in document.routes.ts (after the
     // ownership check), so this parser must step aside rather than reject it at 100kb.
-    if (req.method === 'POST' && DOCUMENT_UPLOAD_PATH.test(req.path)) return next();
+    if (req.method === 'POST' && (DOCUMENT_UPLOAD_PATH.test(req.path) || VEHICLE_PHOTO_PATH.test(req.path))) return next();
     return standardJson(req, res, next);
   });
 
