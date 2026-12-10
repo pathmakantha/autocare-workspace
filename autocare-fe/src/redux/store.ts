@@ -13,6 +13,7 @@ import expensesReducer from './slices/expensesSlice';
 export const SETTINGS_STORAGE_KEY = 'autocare:settings';
 export const GUEST_DATA_STORAGE_KEY = 'autocare:guestData';
 export const FUEL_STORAGE_KEY = 'autocare:fuelLogs';
+export const FUEL_PASS_STORAGE_KEY = 'autocare:fuelPasses';
 
 export const store = configureStore({
   reducer: {
@@ -42,6 +43,7 @@ export type AppDispatch = typeof store.dispatch;
 let lastSettingsSnapshot: string | null = null;
 let lastGuestSnapshot: string | null = null;
 let lastFuelSnapshot: string | null = null;
+let lastFuelPassSnapshot: string | null = null;
 
 store.subscribe(() => {
   const state = store.getState();
@@ -58,6 +60,13 @@ store.subscribe(() => {
   if (fuelSnapshot !== lastFuelSnapshot) {
     lastFuelSnapshot = fuelSnapshot;
     AsyncStorage.setItem(FUEL_STORAGE_KEY, fuelSnapshot).catch(() => {});
+  }
+
+  // Imported fuel pass QRs stay on this device only; the API never stores them.
+  const fuelPassSnapshot = JSON.stringify(state.fuel.passes);
+  if (fuelPassSnapshot !== lastFuelPassSnapshot) {
+    lastFuelPassSnapshot = fuelPassSnapshot;
+    AsyncStorage.setItem(FUEL_PASS_STORAGE_KEY, fuelPassSnapshot).catch(() => {});
   }
 
   if (state.auth.isGuest) {
