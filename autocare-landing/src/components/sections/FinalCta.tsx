@@ -6,7 +6,7 @@ import { appLinks } from '@/lib/links';
 import type { Dict, Locale } from '@/i18n';
 import { Magnetic } from '../Magnetic';
 import { RevealText } from '../RevealText';
-import { VehicleArt } from '../art/VehicleArt';
+import { VehiclePhoto } from '../art/VehiclePhoto';
 import { ScreenCrop } from '../ScreenCrop';
 
 /**
@@ -14,6 +14,14 @@ import { ScreenCrop } from '../ScreenCrop';
  * emission certificate, insurance) stands behind a car; on desktop the list rises and
  * the car drives in as the section scrolls into view.
  */
+// The first three documents on the real Documents screen. Sinhala and Tamil rows are
+// taller, so each language has its own window (in the screenshot's 780 x 1688 pixels).
+const DOC_CROP: Record<Locale, { x: number; y: number; w: number; h: number }> = {
+  en: { x: 20, y: 540, w: 740, h: 536 },
+  si: { x: 20, y: 548, w: 740, h: 600 },
+  ta: { x: 20, y: 600, w: 740, h: 596 },
+};
+
 export function FinalCta({ t, lang }: { t: Dict; lang: Locale }) {
   const ref = useRef<HTMLElement>(null);
   useGSAP(
@@ -26,7 +34,7 @@ export function FinalCta({ t, lang }: { t: Dict; lang: Locale }) {
           const tl = gsap.timeline({ scrollTrigger: { trigger: ref.current, start: 'top 85%', end: 'top 25%', scrub: 0.8 } });
           tl.from(q('.cta-panel'), { clipPath: 'inset(10% 8% 10% 8% round 48px)', ease: 'none', duration: 1 }, 0)
             .from(q('.cta-card'), { y: 120, rotate: 4, opacity: 0, ease: 'power3.out', duration: 0.8 }, 0.15)
-            .from(q('.cta-car'), { xPercent: -70, opacity: 0, ease: 'power3.out', duration: 0.8 }, 0.35);
+            .from(q('.cta-car'), { xPercent: 70, opacity: 0, ease: 'power3.out', duration: 0.8 }, 0.35);
         }
         if (full || light) {
           gsap.from(q('.cta-actions > *'), { y: 24, opacity: 0, stagger: 0.08, duration: 0.8, scrollTrigger: { trigger: q('.cta-actions')[0], start: 'top 90%', once: true } });
@@ -55,9 +63,9 @@ export function FinalCta({ t, lang }: { t: Dict; lang: Locale }) {
           </div>
         </div>
         <div className="cta-art" aria-hidden>
-          <ScreenCrop lang={lang} screen="documents" crop={{ x: 20, y: 540, w: 740, h: 536 }} className="cta-card" sizes="520px" />
+          <ScreenCrop lang={lang} screen="documents" crop={DOC_CROP[lang]} className="cta-card" sizes="520px" />
           <div className="cta-car">
-            <VehicleArt bodyStyle="hatchback" className="cta-svg" />
+            <VehiclePhoto bodyStyle="hatchback" className="cta-img" sizes="(max-width: 1023px) 70vw, 420px" />
           </div>
         </div>
       </div>

@@ -6,12 +6,12 @@ import { catalogBrands, catalogModels, type BodyStyle, type VehicleCategory } fr
 import { groupKm, servicePlan } from '@/lib/service';
 import { appLinks } from '@/lib/links';
 import { fmt, type Dict } from '@/i18n';
-import { VehicleArt } from '../art/VehicleArt';
+import { VehiclePhoto } from '../art/VehiclePhoto';
 import { Magnetic } from '../Magnetic';
 import { RevealText } from '../RevealText';
 
 const CATS: VehicleCategory[] = ['CAR', 'VAN', 'MOTORCYCLE', 'THREE_WHEELER'];
-const CAT_STYLE: Record<VehicleCategory, BodyStyle> = { CAR: 'sedan', VAN: 'van', MOTORCYCLE: 'motorcycle', THREE_WHEELER: 'threeWheeler' };
+const CAT_STYLE: Record<VehicleCategory, BodyStyle> = { CAR: 'hatchback', VAN: 'van', MOTORCYCLE: 'motorcycle', THREE_WHEELER: 'threeWheeler' };
 const PREFERRED: Record<VehicleCategory, string> = { CAR: 'Toyota', VAN: 'Toyota', MOTORCYCLE: 'Honda', THREE_WHEELER: 'Bajaj' };
 const clampKm = (v: string) => Math.max(0, Math.min(2000000, Number(v) || 0));
 
@@ -70,11 +70,11 @@ export function Demo({ t }: { t: Dict }) {
     { scope: ref }
   );
 
-  // A new body style drives in from the left.
+  // A new body style drives in (the images face left, so it arrives from the right).
   useEffect(() => {
     if (matchMedia(MQ.reduce).matches) return;
     const car = ref.current?.querySelector('.demo-car');
-    if (car) gsap.fromTo(car, { xPercent: -24, opacity: 0 }, { xPercent: 0, opacity: 1, duration: 0.9, ease: 'expo.out' });
+    if (car) gsap.fromTo(car, { xPercent: 24, opacity: 0 }, { xPercent: 0, opacity: 1, duration: 0.9, ease: 'expo.out' });
   }, [style]);
 
   // The result counts from its last value to the new one.
@@ -178,7 +178,7 @@ export function Demo({ t }: { t: Dict }) {
           <div className="demo-visual" aria-hidden>
             <span className="demo-orb" />
             <div className="demo-car">
-              <VehicleArt bodyStyle={style} className="demo-svg" />
+              <VehiclePhoto bodyStyle={style} className="demo-img" sizes="(max-width: 1023px) 80vw, 380px" />
             </div>
           </div>
           <div className="demo-result" aria-live="polite">
