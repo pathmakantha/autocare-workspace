@@ -1,3 +1,4 @@
+import { useVehicles } from '@/hooks/useVehicles';
 import React, { useMemo, useState } from 'react';
 import { View } from 'react-native';
 import { Fuel, Plus } from 'lucide-react-native';
@@ -40,7 +41,7 @@ export default function FuelPassScreen() {
   const ui = useUi();
   const toast = useToast();
   const { isDesktop } = useBreakpoint();
-  const vehicles = useAppSelector((s) => s.vehicles.vehicles);
+  const vehicles = useVehicles();
   const fuelLogs = useAppSelector((s) => s.fuel.logs);
   const settings = useAppSelector((s) => s.settings);
   const unit = settings.distanceUnit === 'km' ? 'km' : 'mi';

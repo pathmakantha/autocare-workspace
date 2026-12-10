@@ -1,4 +1,5 @@
-import React, { useMemo } from 'react';
+import { useVehicles } from '@/hooks/useVehicles';
+import React, { useCallback, useMemo, useState } from 'react';
 import { View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
@@ -15,7 +16,7 @@ import { buildCostEntries } from '@/domain/costs';
 import { firstName, greeting } from '@/utils/format';
 import { vehicleDisplayName } from '@/utils/vehicle';
 import { Screen, TwoColumn } from '@/components/shell/Screen';
-import { VehicleHeroCard } from '@/components/vehicle/VehicleHeroCard';
+import { VehicleCarousel } from '@/components/vehicle/VehicleCarousel';
 import { NextServiceCard } from '@/components/vehicle/NextServiceCard';
 import { FuelPassQuickCard } from '@/components/fuel/FuelPassQuickCard';
 import { CostRow, ReminderRow } from '@/components/vehicle/rows';
@@ -32,7 +33,7 @@ export default function HomeScreen() {
   const refresh = useRefreshAccount();
   const { isDesktop } = useBreakpoint();
   const user = useAppSelector((s) => s.auth.user);
-  const vehicles = useAppSelector((s) => s.vehicles.vehicles);
+  const vehicles = useVehicles();
   const vehicleStatus = useAppSelector((s) => s.vehicles.status);
   const records = useAppSelector((s) => s.maintenance.records);
   const recordsStatus = useAppSelector((s) => s.maintenance.allStatus);
@@ -41,7 +42,10 @@ export default function HomeScreen() {
   const fuelLogs = useAppSelector((s) => s.fuel.logs);
   const currency = useAppSelector((s) => s.settings.currency);
 
-  const primary = vehicles[0];
+  // The vehicle on screen in the carousel; the cards below follow it.
+  const [shown, setShown] = useState(0);
+  const onIndexChange = useCallback((i: number) => setShown(i), []);
+  const primary = vehicles[Math.min(shown, Math.max(0, vehicles.length - 1))];
   const upcoming = useMemo(
     () => buildReminderItems(vehicles, records, reminders, t).filter((i) => !i.completed && i.source !== 'service').slice(0, 3),
     [vehicles, records, reminders, t]
@@ -85,12 +89,12 @@ export default function HomeScreen() {
     </View>
   ) : primary ? (
     <>
-      <VehicleHeroCard
-        vehicle={primary}
-        eyebrow={t.primaryVehicle}
-        status={heroStatus(primary, records, t)}
+      <VehicleCarousel
+        vehicles={vehicles}
+        status={(v) => heroStatus(v, records, t)}
         actionLabel={t.viewVehicle}
-        onPress={() => navigation.navigate('VehicleDetail', { vehicleId: primary.id })}
+        onOpen={(v) => navigation.navigate('VehicleDetail', { vehicleId: v.id })}
+        onIndexChange={onIndexChange}
       />
       <FuelPassQuickCard vehicles={vehicles} onOpenFuel={() => navigation.navigate('FuelPass')} />
       {recordsStatus === 'loading' ? (

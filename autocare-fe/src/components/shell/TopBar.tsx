@@ -1,3 +1,4 @@
+import { useVehicles } from '@/hooks/useVehicles';
 import React, { useMemo } from 'react';
 import { Pressable, View, ViewStyle } from 'react-native';
 import { ArrowLeft, Bell } from 'lucide-react-native';
@@ -18,7 +19,7 @@ import { BrandMark } from './BrandMark';
 /** Count of reminders needing attention within 14 days / 500 km — drives the bell dot. */
 function useUrgentCount() {
   const t = useUi();
-  const vehicles = useAppSelector((s) => s.vehicles.vehicles);
+  const vehicles = useVehicles();
   const records = useAppSelector((s) => s.maintenance.records);
   const reminders = useAppSelector((s) => s.reminders.reminders);
   return useMemo(

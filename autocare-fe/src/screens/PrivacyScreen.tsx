@@ -1,3 +1,4 @@
+import { useVehicles } from '@/hooks/useVehicles';
 import React, { useState } from 'react';
 import { Switch, View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
@@ -34,7 +35,7 @@ export default function PrivacyScreen() {
   const [busy, setBusy] = useState(false);
   const isGuest = useAppSelector((s) => s.auth.isGuest);
   const privacyMode = useAppSelector((s) => s.settings.privacyMode);
-  const vehicles = useAppSelector((s) => s.vehicles.vehicles);
+  const vehicles = useVehicles();
   const serviceRecords = useAppSelector((s) => s.maintenance.records);
   const reminders = useAppSelector((s) => s.reminders.reminders);
   const expenses = useAppSelector((s) => s.expenses.expenses);

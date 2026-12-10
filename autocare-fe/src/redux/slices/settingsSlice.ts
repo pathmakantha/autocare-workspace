@@ -27,6 +27,8 @@ interface SettingsState {
   region: Region;
   /** False until the country picker has been answered — it gates app entry. */
   onboarded: boolean;
+  /** The vehicle shown first everywhere (Home, lists, default pickers). Null = newest. */
+  primaryVehicleId: string | null;
 }
 
 const initialState: SettingsState = {
@@ -45,6 +47,7 @@ const initialState: SettingsState = {
   currency: 'LKR',
   region: 'LK',
   onboarded: false,
+  primaryVehicleId: null,
 };
 
 const settingsSlice = createSlice({
@@ -95,6 +98,9 @@ const settingsSlice = createSlice({
       if (action.payload.language) state.language = action.payload.language;
       state.onboarded = true;
     },
+    setPrimaryVehicle(state, action: PayloadAction<string | null>) {
+      state.primaryVehicleId = action.payload;
+    },
     hydrateSettings(state, action: PayloadAction<Partial<SettingsState>>) {
       const saved = action.payload;
       // Builds before themeMode existed only stored the darkMode boolean.
@@ -115,5 +121,6 @@ export const {
   setRegion,
   applyCountry,
   hydrateSettings,
+  setPrimaryVehicle,
 } = settingsSlice.actions;
 export default settingsSlice.reducer;

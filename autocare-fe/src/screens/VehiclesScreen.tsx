@@ -1,3 +1,4 @@
+import { useVehicles } from '@/hooks/useVehicles';
 import React from 'react';
 import { View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
@@ -65,7 +66,7 @@ export default function VehiclesScreen() {
   const t = useUi();
   const refresh = useRefreshAccount();
   const { isDesktop, isMobile } = useBreakpoint();
-  const vehicles = useAppSelector((s) => s.vehicles.vehicles);
+  const vehicles = useVehicles();
   const status = useAppSelector((s) => s.vehicles.status);
   const records = useAppSelector((s) => s.maintenance.records);
   const isGuest = useAppSelector((s) => s.auth.isGuest);

@@ -1,9 +1,11 @@
+import { selectVehicles } from '@/hooks/useVehicles';
 import React, { useMemo, useState } from 'react';
 import { View } from 'react-native';
 import { useNavigation, useRoute, RouteProp } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { CarFront, FileText, Gauge, Pencil, Plus, Trash2, Upload, Wrench } from 'lucide-react-native';
-import { useAppSelector } from '@/redux/hooks';
+import { CarFront, FileText, Gauge, Pencil, Plus, Star, Trash2, Upload, Wrench } from 'lucide-react-native';
+import { setPrimaryVehicle } from '@/redux/slices/settingsSlice';
+import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import { useUi } from '@/hooks/useUi';
 import { useBreakpoint } from '@/hooks/useBreakpoint';
 import { useTheme } from '@/hooks/useTheme';
@@ -41,6 +43,7 @@ export default function VehicleDetailScreen() {
   const route = useRoute<RouteProp<RootStackParamList, 'VehicleDetail'>>();
   const t = useUi();
   const toast = useToast();
+  const dispatch = useAppDispatch();
   const confirm = useConfirm();
   const actions = useDataActions();
   const { isDesktop, isMobile } = useBreakpoint();
@@ -69,7 +72,8 @@ export default function VehicleDetailScreen() {
     return pts;
   }, [records, vehicle]);
   const mileagePoints = mileageSeries.map((p) => p.km);
-  const isPrimary = useAppSelector((s) => s.vehicles.vehicles[0]?.id === vehicleId);
+  const vehicleCount = useAppSelector((s) => s.vehicles.vehicles.length);
+  const isPrimary = useAppSelector((s) => selectVehicles(s)[0]?.id === vehicleId);
 
   if (!vehicle) {
     return (
@@ -259,13 +263,26 @@ export default function VehicleDetailScreen() {
   );
 
   const hero = (
-    <VehicleHeroCard
-      vehicle={vehicle}
-      eyebrow={isPrimary ? t.primaryVehicle : undefined}
-      status={heroStatus(vehicle, records, t)}
-      actionLabel={t.editVehicle}
-      onPress={() => navigation.navigate('VehicleForm', { vehicleId })}
-    />
+    <View style={{ gap: space[3] }}>
+      <VehicleHeroCard
+        vehicle={vehicle}
+        eyebrow={isPrimary ? t.primaryVehicle : undefined}
+        status={heroStatus(vehicle, records, t)}
+        actionLabel={t.editVehicle}
+        onPress={() => navigation.navigate('VehicleForm', { vehicleId })}
+      />
+      {!isPrimary && vehicleCount > 1 && (
+        <Button
+          label={t.setAsPrimary}
+          icon={Star}
+          variant="secondary"
+          onPress={() => {
+            dispatch(setPrimaryVehicle(vehicleId));
+            toast(t.primarySet);
+          }}
+        />
+      )}
+    </View>
   );
 
   return (

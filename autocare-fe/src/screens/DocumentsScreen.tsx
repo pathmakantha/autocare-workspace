@@ -1,3 +1,4 @@
+import { useVehicles } from '@/hooks/useVehicles';
 import React, { useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Image, View } from 'react-native';
 import { useNavigation, useRoute, RouteProp } from '@react-navigation/native';
@@ -65,7 +66,7 @@ export default function DocumentsScreen() {
   const actions = useDataActions();
   const refresh = useRefreshAccount();
   const { bp, isMobile } = useBreakpoint();
-  const vehicles = useAppSelector((s) => s.vehicles.vehicles);
+  const vehicles = useVehicles();
   const documents = useAppSelector((s) => s.documents.documents);
   const docStatus = useAppSelector((s) => s.documents.status);
   const isGuest = useAppSelector((s) => s.auth.isGuest);
