@@ -11,6 +11,11 @@ export type Region = 'LK' | 'IN' | 'RU' | 'OTHER';
 export type ThemeMode = 'light' | 'dark' | 'system';
 type BooleanSettingKey = 'thirtyDays' | 'fourteenDays' | 'sevenDays' | 'oneDay' | 'pushEnabled' | 'darkMode' | 'privacyMode';
 
+/** Settings that belong to the account and follow it to every device. Theme, privacy
+ * mode and permissions stay per device on purpose. */
+export const SYNCED_SETTING_KEYS = ['primaryVehicleId', 'plan', 'region', 'currency', 'distanceUnit', 'language', 'thirtyDays', 'fourteenDays', 'sevenDays', 'oneDay'] as const;
+export type SyncedSettingKey = (typeof SYNCED_SETTING_KEYS)[number];
+
 interface SettingsState {
   thirtyDays: boolean;
   fourteenDays: boolean;
@@ -103,6 +108,13 @@ const settingsSlice = createSlice({
     setPrimaryVehicle(state, action: PayloadAction<string | null>) {
       state.primaryVehicleId = action.payload;
     },
+    /** Account-wide choices loaded from the server (see data/useAccountSync.ts). */
+    applyPreferences(state, action: PayloadAction<Partial<Pick<SettingsState, SyncedSettingKey>>>) {
+      for (const k of SYNCED_SETTING_KEYS) {
+        const v = action.payload[k];
+        if (v !== undefined) (state as Record<string, unknown>)[k] = v;
+      }
+    },
     hydrateSettings(state, action: PayloadAction<Partial<SettingsState>>) {
       const saved = action.payload;
       // Builds before themeMode existed only stored the darkMode boolean.
@@ -121,6 +133,7 @@ export const {
   setLanguage,
   togglePermission,
   setPlan,
+  applyPreferences,
   setDistanceUnit,
   setCurrency,
   setRegion,

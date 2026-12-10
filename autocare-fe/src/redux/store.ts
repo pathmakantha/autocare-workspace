@@ -54,15 +54,14 @@ store.subscribe(() => {
     AsyncStorage.setItem(SETTINGS_STORAGE_KEY, settingsSnapshot).catch(() => {});
   }
 
-  // Fuel logs have no backend model, so persist them locally for guests and signed-in
-  // users alike (unlike guestSnapshot below, which is guest-only).
+  // Fuel fills and QRs are cached on the device for everyone; signed-in accounts also
+  // save them to the server (data/useAccountSync.ts).
   const fuelSnapshot = JSON.stringify(state.fuel.logs);
   if (fuelSnapshot !== lastFuelSnapshot) {
     lastFuelSnapshot = fuelSnapshot;
     AsyncStorage.setItem(FUEL_STORAGE_KEY, fuelSnapshot).catch(() => {});
   }
 
-  // Imported fuel pass QRs stay on this device only; the API never stores them.
   const fuelPassSnapshot = JSON.stringify(state.fuel.passes);
   if (fuelPassSnapshot !== lastFuelPassSnapshot) {
     lastFuelPassSnapshot = fuelPassSnapshot;

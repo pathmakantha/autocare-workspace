@@ -4,7 +4,7 @@ import { FuelPassQr } from '@/types/fuelPass';
 
 interface FuelState {
   logs: FuelLog[];
-  /** Imported official fuel pass QRs, keyed by vehicle id. Device-only, like the logs. */
+  /** Imported official fuel pass QRs, keyed by vehicle id. Synced to the account when signed in. */
   passes: Record<string, FuelPassQr>;
 }
 
@@ -13,8 +13,8 @@ const initialState: FuelState = {
   passes: {},
 };
 
-// Fuel logs have no backend model — they live entirely on-device, for guests and
-// signed-in users alike (see store.ts's AsyncStorage subscription).
+// Kept on the device for guests, and also saved to the account when signed in
+// (data/useAccountSync.ts); the local copy lets the screen open offline.
 const fuelSlice = createSlice({
   name: 'fuel',
   initialState,

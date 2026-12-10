@@ -5,10 +5,11 @@ import { fetchAllRecords } from '@/redux/slices/maintenanceSlice';
 import { fetchReminders } from '@/redux/slices/remindersSlice';
 import { fetchExpenses } from '@/redux/slices/expensesSlice';
 import { fetchAllDocuments } from '@/redux/slices/documentsSlice';
+import { useAccountSync } from './useAccountSync';
 
 /**
  * Loads everything the signed-in screens need once per session: vehicles first, then
- * records, reminders, expenses and documents in parallel. Guests already have their
+ * records, reminders, expenses, documents, fuel fills, Fuel Pass QRs and preferences in parallel. Guests already have their
  * data restored from the device, so nothing is fetched for them.
  */
 export function useAccountData() {
@@ -16,6 +17,7 @@ export function useAccountData() {
   const userId = useAppSelector((s) => s.auth.user?.id);
   const isAuthenticated = useAppSelector((s) => s.auth.isAuthenticated);
   const loadedFor = useRef<string | null>(null);
+  const pullSynced = useAccountSync();
 
   const refresh = useCallback(async () => {
     try {
@@ -26,11 +28,12 @@ export function useAccountData() {
         dispatch(fetchReminders()),
         dispatch(fetchExpenses()),
         dispatch(fetchAllDocuments(ids)),
+        pullSynced(ids),
       ]);
     } catch {
       // vehicle load failure is surfaced by the vehicles slice status
     }
-  }, [dispatch]);
+  }, [dispatch, pullSynced]);
 
   useEffect(() => {
     if (!isAuthenticated || !userId) {
