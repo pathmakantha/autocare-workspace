@@ -28,7 +28,7 @@ if [ -d "$OUT/assets/node_modules" ]; then
   done
 fi
 
-# The app's page moves aside (vercel.json sends every app address to it) so the website
+# The app's page moves aside (vercel.json sends every app address to /app, which cleanUrls serves from app.html) so the website
 # can take the root.
 mv "$OUT/index.html" "$OUT/app.html"
 

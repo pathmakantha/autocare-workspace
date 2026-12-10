@@ -1232,6 +1232,21 @@ html[lang='ta'] .chapter-title {
   gap: 20px;
 }
 
+/* Small laptops: keep the header on one line (the language switch stays in the footer
+   and the features section). */
+.nav-link {
+  white-space: nowrap;
+}
+.brand,
+.brand > * {
+  flex-shrink: 0;
+}
+@media (min-width: 1024px) and (max-width: 1199.98px) {
+  .site-header .header-actions > .lang-switch {
+    display: none;
+  }
+}
+
 /* Tablet and phone */
 @media (max-width: 1023.98px) {
   .header-nav,
