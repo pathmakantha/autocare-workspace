@@ -1,5 +1,13 @@
 import { Router } from 'express';
-import { googleAuth, login, me, register, updateMe } from '../controllers/auth.controller';
+import { asyncHandler } from '../middleware/asyncHandler';
+import {
+  googleAuth,
+  login,
+  logoutAll,
+  me,
+  register,
+  updateMe,
+} from '../controllers/auth.controller';
 import {
   forgotPassword,
   resetPassword,
@@ -7,22 +15,34 @@ import {
   verifyResetCode,
 } from '../controllers/password.controller';
 import { requireAuth } from '../middleware/auth.middleware';
+import {
+  forgotPasswordLimiter,
+  loginLimiter,
+  registerLimiter,
+  resetPasswordLimiter,
+  verifyCodeLimiter,
+} from '../middleware/rateLimit.middleware';
 
 const router = Router();
 
-router.post('/register', register);
-router.post('/login', login);
-router.post('/google', googleAuth);
-router.get('/me', requireAuth, me);
-router.patch('/me', requireAuth, updateMe);
+// Every unauthenticated credential endpoint is rate limited: these are the only routes
+// where an attacker gets unlimited free guesses at something worth guessing.
+router.post('/register', registerLimiter, asyncHandler(register));
+router.post('/login', loginLimiter, asyncHandler(login));
+router.post('/google', loginLimiter, asyncHandler(googleAuth));
+router.get('/me', requireAuth, asyncHandler(me));
+router.patch('/me', requireAuth, asyncHandler(updateMe));
 
 // Password reset: request a code, trade the code for a short-lived token, then use that
 // token (not the code) to set the new password.
-router.post('/forgot-password', forgotPassword);
-router.post('/verify-reset-code', verifyResetCode);
-router.post('/reset-password', resetPassword);
+router.post('/forgot-password', forgotPasswordLimiter, asyncHandler(forgotPassword));
+router.post('/verify-reset-code', verifyCodeLimiter, asyncHandler(verifyResetCode));
+router.post('/reset-password', resetPasswordLimiter, asyncHandler(resetPassword));
 
 // First-time password for accounts created through Google sign-in.
-router.post('/set-password', requireAuth, setPassword);
+router.post('/set-password', requireAuth, asyncHandler(setPassword));
+
+// Revokes every session token for the account (used by "sign out of all devices").
+router.post('/logout-all', requireAuth, asyncHandler(logoutAll));
 
 export default router;

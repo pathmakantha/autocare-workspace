@@ -30,7 +30,7 @@ This is a monorepo with two projects:
 **Backend** (`autocare-be`)
 - Node.js + Express + TypeScript
 - PostgreSQL via Prisma ORM
-- JWT auth (bcrypt-hashed passwords) + Firebase Admin SDK (verifies Google ID tokens)
+- JWT auth (bcrypt-hashed passwords, revocable sessions) + Firebase Admin SDK (verifies Google ID tokens) — see [SECURITY.md](SECURITY.md)
 - Zod request validation
 
 ## Design reference
@@ -77,8 +77,13 @@ See each project's `.env.example` for the full, commented list. Summary:
 | Variable | Project | Required | Purpose |
 |---|---|---|---|
 | `DATABASE_URL` | be | ✅ | PostgreSQL connection string |
-| `JWT_SECRET` | be | ✅ | Signs session JWTs |
+| `JWT_SECRET` | be | ✅ | Signs session JWTs. **Min 32 chars, random** — the API refuses to start on a short or placeholder value (`openssl rand -base64 48`) |
 | `PORT` | be | — | API port (default `4000`) |
+| `NODE_ENV` | be | — | Set to `production` on a deployed instance |
+| `CORS_ORIGINS` | be | — | Comma-separated browser-origin allowlist. Empty (the default) blocks all cross-origin browser calls; the native app is unaffected |
+| `BCRYPT_ROUNDS` | be | — | Password hashing work factor (default `12`) |
+| `JWT_SESSION_TTL` / `JWT_RESET_TTL` | be | — | Session and reset-token lifetimes (default `7d` / `15m`) |
+| `TRUST_PROXY` | be | — | Leave `true` behind a TLS-terminating proxy so rate limiting sees the real client IP |
 | `FIREBASE_PROJECT_ID` / `FIREBASE_CLIENT_EMAIL` / `FIREBASE_PRIVATE_KEY` | be | Only for Google Sign-In | Firebase Admin SDK service-account credentials |
 | `EXPO_PUBLIC_API_URL` | fe | ✅ | Base URL of `autocare-be` |
 | `EXPO_PUBLIC_FIREBASE_*` | fe | Only for Google Sign-In | Firebase web app config |
@@ -94,12 +99,15 @@ All vehicle/maintenance routes require `Authorization: Bearer <token>`.
 | `POST` | `/api/auth/login` | `{ email, password }` |
 | `POST` | `/api/auth/google` | `{ idToken }` — Firebase ID token |
 | `GET` | `/api/auth/me` | Current user |
+| `PATCH` | `/api/auth/me` | `{ name, phone }` — email is not changeable (see [SECURITY.md](SECURITY.md)) |
+| `POST` | `/api/auth/logout-all` | Revokes every session token for the account |
 | `GET` / `POST` | `/api/vehicles` | List / create |
 | `GET` / `PATCH` / `DELETE` | `/api/vehicles/:id` | Read / partial update / delete |
 | `GET` / `POST` | `/api/vehicles/:vehicleId/records` | Maintenance records for a vehicle |
 | `DELETE` | `/api/vehicles/:vehicleId/records/:recordId` | Delete a record |
 
 Full request/response shapes: [`autocare-be/README.md`](autocare-be/README.md).
+Auth, rate limiting, and upload rules: [`SECURITY.md`](SECURITY.md).
 
 ## Data model
 

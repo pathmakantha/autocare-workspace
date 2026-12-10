@@ -26,7 +26,11 @@ const initialState: AuthState = {
   mustSetPassword: false,
 };
 
-export type ProfilePayload = { name: string; email: string; phone?: string };
+/**
+ * Email is absent on purpose: the API refuses to change a signed-in account's email
+ * address, since that address is what the password-reset flow authenticates against.
+ */
+export type ProfilePayload = { name: string; phone?: string };
 
 export const updateProfile = createAsyncThunk('auth/updateProfile', async (payload: ProfilePayload) => {
   const { data } = await apiClient.patch<{ user: User }>('/auth/me', payload);

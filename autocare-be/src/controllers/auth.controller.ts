@@ -1,89 +1,125 @@
 import { Request, Response } from 'express';
-import bcrypt from 'bcryptjs';
 import { z } from 'zod';
 import prisma from '../prisma';
 import { signToken } from '../utils/jwt';
 import { getFirebaseAuth } from '../firebaseAdmin';
 import { toUserDto } from '../utils/userDto';
+import {
+  fakePasswordCheck,
+  hashPassword,
+  isDerivedFromEmail,
+  passwordSchema,
+  verifyPassword,
+} from '../utils/password';
+import { boundedString, emailSchema } from '../utils/validation';
 
 const registerSchema = z.object({
-  name: z.string().min(1),
-  email: z.string().email(),
-  password: z.string().min(6),
+  name: boundedString(80),
+  email: emailSchema,
+  password: passwordSchema,
 });
 
 const loginSchema = z.object({
-  email: z.string().email(),
-  password: z.string().min(1),
+  email: emailSchema,
+  // No policy check on login: the stored password may predate the current rules, and
+  // telling a caller their guess was "too short" is free information.
+  password: z.string().min(1).max(200),
 });
 
 const googleAuthSchema = z.object({
-  idToken: z.string().min(1),
+  idToken: z.string().min(1).max(4096),
 });
 
 const updateProfileSchema = z.object({
-  name: z.string().min(1),
-  email: z.string().email(),
-  phone: z.string().optional(),
+  name: boundedString(80),
+  phone: z.string().trim().max(32).regex(/^[+\d\s()-]*$/, 'Enter a valid phone number').optional(),
 });
+
+/** Same wording for every credential failure, so nothing distinguishes the cases. */
+const INVALID_CREDENTIALS = 'Invalid email or password';
+
+function firstIssue(error: z.ZodError): string {
+  return error.issues[0]?.message || 'Invalid input';
+}
 
 export async function register(req: Request, res: Response) {
   const parsed = registerSchema.safeParse(req.body);
   if (!parsed.success) {
-    return res.status(400).json({ message: parsed.error.issues[0]?.message || 'Invalid input' });
+    return res.status(400).json({ message: firstIssue(parsed.error) });
   }
   const { name, email, password } = parsed.data;
 
-  const existing = await prisma.user.findUnique({ where: { email } });
-  if (existing) {
-    return res.status(409).json({ message: 'An account with this email already exists' });
+  if (isDerivedFromEmail(password, email)) {
+    return res.status(400).json({ message: 'Password must not be your email address' });
   }
 
-  const hashed = await bcrypt.hash(password, 10);
-  const user = await prisma.user.create({ data: { name, email, password: hashed } });
-  const token = signToken({ userId: user.id });
-  return res.status(201).json({ token, user: toUserDto(user) });
+  const hashed = await hashPassword(password);
+
+  // Relying on the unique index rather than a read-then-write closes the race where
+  // two simultaneous registrations for one address both pass the existence check.
+  try {
+    const user = await prisma.user.create({ data: { name, email, password: hashed } });
+    const token = signToken({ userId: user.id, tokenVersion: user.tokenVersion });
+    return res.status(201).json({ token, user: toUserDto(user) });
+  } catch (err: any) {
+    if (err?.code === 'P2002') {
+      return res.status(409).json({ message: 'An account with this email already exists' });
+    }
+    throw err;
+  }
 }
 
 export async function login(req: Request, res: Response) {
   const parsed = loginSchema.safeParse(req.body);
   if (!parsed.success) {
-    return res.status(400).json({ message: parsed.error.issues[0]?.message || 'Invalid input' });
+    return res.status(400).json({ message: firstIssue(parsed.error) });
   }
   const { email, password } = parsed.data;
 
   const user = await prisma.user.findUnique({ where: { email } });
   if (!user || !user.password) {
-    return res.status(401).json({ message: 'Invalid email or password' });
+    // Burn the same ~250ms a real bcrypt comparison costs, so response time doesn't
+    // reveal whether the address is registered.
+    await fakePasswordCheck(password);
+    return res.status(401).json({ message: INVALID_CREDENTIALS });
   }
-  const valid = await bcrypt.compare(password, user.password);
+  const valid = await verifyPassword(password, user.password);
   if (!valid) {
-    return res.status(401).json({ message: 'Invalid email or password' });
+    return res.status(401).json({ message: INVALID_CREDENTIALS });
   }
-  const token = signToken({ userId: user.id });
+  const token = signToken({ userId: user.id, tokenVersion: user.tokenVersion });
   return res.json({ token, user: toUserDto(user) });
 }
 
 export async function googleAuth(req: Request, res: Response) {
   const parsed = googleAuthSchema.safeParse(req.body);
   if (!parsed.success) {
-    return res.status(400).json({ message: parsed.error.issues[0]?.message || 'Invalid input' });
+    return res.status(400).json({ message: firstIssue(parsed.error) });
   }
   const { idToken } = parsed.data;
 
   let decoded;
   try {
     const auth = await getFirebaseAuth();
-    decoded = await auth.verifyIdToken(idToken);
+    // checkRevoked also rejects tokens belonging to a disabled or signed-out-everywhere
+    // Firebase user, which plain verification would happily accept until expiry.
+    decoded = await auth.verifyIdToken(idToken, true);
   } catch (err) {
     console.error('Google sign-in token verification failed:', err);
     return res.status(401).json({ message: 'Invalid or expired Google sign-in token' });
   }
 
-  const { uid, email, name } = decoded;
-  if (!email) {
+  const { uid, email: rawEmail, email_verified: emailVerified, name } = decoded;
+  if (!rawEmail) {
     return res.status(400).json({ message: 'Google account has no email' });
   }
+  // An unverified address must never be trusted to match an existing local account —
+  // that is an account takeover by signing up to an identity provider with someone
+  // else's email.
+  if (!emailVerified) {
+    return res.status(403).json({ message: 'Your Google email address is not verified' });
+  }
+  const email = rawEmail.toLowerCase();
 
   let user = await prisma.user.findUnique({ where: { firebaseUid: uid } });
   if (!user) {
@@ -92,12 +128,12 @@ export async function googleAuth(req: Request, res: Response) {
       user = await prisma.user.update({ where: { id: user.id }, data: { firebaseUid: uid } });
     } else {
       user = await prisma.user.create({
-        data: { name: name || email.split('@')[0], email, firebaseUid: uid },
+        data: { name: (name || email.split('@')[0]).slice(0, 80), email, firebaseUid: uid },
       });
     }
   }
 
-  const token = signToken({ userId: user.id });
+  const token = signToken({ userId: user.id, tokenVersion: user.tokenVersion });
   return res.json({ token, user: toUserDto(user) });
 }
 
@@ -107,21 +143,33 @@ export async function me(req: Request, res: Response) {
   return res.json({ user: toUserDto(user) });
 }
 
+/**
+ * Profile edits cover name and phone only.
+ *
+ * Email is deliberately not changeable here: the address is the identity the password
+ * reset flow proves control of, so letting it be swapped on a bare session token means
+ * a stolen token can be turned into permanent ownership of the account. Changing it
+ * needs a verification round trip to the new address, which this app does not have yet.
+ */
 export async function updateMe(req: Request, res: Response) {
   const parsed = updateProfileSchema.safeParse(req.body);
   if (!parsed.success) {
-    return res.status(400).json({ message: parsed.error.issues[0]?.message || 'Invalid input' });
+    return res.status(400).json({ message: firstIssue(parsed.error) });
   }
-  const { name, email, phone } = parsed.data;
-
-  const existing = await prisma.user.findUnique({ where: { email } });
-  if (existing && existing.id !== req.userId) {
-    return res.status(409).json({ message: 'An account with this email already exists' });
-  }
+  const { name, phone } = parsed.data;
 
   const user = await prisma.user.update({
     where: { id: req.userId },
-    data: { name, email, phone: phone ?? null },
+    data: { name, phone: phone ? phone : null },
   });
   return res.json({ user: toUserDto(user) });
+}
+
+/** Invalidates every session token for the caller's account, on every device. */
+export async function logoutAll(req: Request, res: Response) {
+  const user = await prisma.user.update({
+    where: { id: req.userId },
+    data: { tokenVersion: { increment: 1 } },
+  });
+  return res.json({ ok: true, user: toUserDto(user) });
 }

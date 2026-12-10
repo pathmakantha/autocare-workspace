@@ -1,0 +1,46 @@
+import { ipKeyGenerator, rateLimit } from 'express-rate-limit';
+import { Request } from 'express';
+
+const tooMany = { message: 'Too many requests. Please slow down and try again shortly.' };
+
+/**
+ * Rate limits are in-memory, which is correct for a single long-running process but
+ * only partial on a serverless host, where each warm instance keeps its own counters.
+ * That still blunts a single-source brute force considerably; a deployment that needs
+ * hard guarantees should put a shared store (Redis) behind these or enable the
+ * platform's own WAF rate limiting in front of them.
+ */
+function limiter(windowMs: number, max: number, keyByEmail = false) {
+  return rateLimit({
+    windowMs,
+    limit: max,
+    standardHeaders: 'draft-7',
+    legacyHeaders: false,
+    message: tooMany,
+    // Failed attempts are what we care about; successful calls shouldn't burn budget.
+    skipSuccessfulRequests: false,
+    keyGenerator: keyByEmail
+      ? (req: Request) => {
+          // Bucket per (IP, email) so one attacker cycling addresses can't lock out a
+          // shared NAT, while repeated attempts on a single account are still capped.
+          const email = typeof req.body?.email === 'string' ? req.body.email.toLowerCase() : '';
+          return `${ipKeyGenerator(req.ip ?? '')}:${email}`;
+        }
+      : (req: Request) => ipKeyGenerator(req.ip ?? ''),
+  });
+}
+
+/** Blanket ceiling on everything, as a backstop against scraping and accidental loops. */
+export const globalLimiter = limiter(60_000, 300);
+
+/** Credential endpoints: the ones worth brute-forcing. */
+export const loginLimiter = limiter(15 * 60_000, 10, true);
+export const registerLimiter = limiter(60 * 60_000, 5);
+
+/** Reset code request + verification. The 6-digit code space is only a million wide. */
+export const forgotPasswordLimiter = limiter(60 * 60_000, 5, true);
+export const verifyCodeLimiter = limiter(15 * 60_000, 10, true);
+export const resetPasswordLimiter = limiter(60 * 60_000, 10);
+
+/** Document upload: each request can carry several megabytes. */
+export const uploadLimiter = limiter(60_000, 20);

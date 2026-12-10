@@ -10,8 +10,22 @@
       "backgroundColor": "#000666"
     },
     "assetBundlePatterns": ["**/*"],
-    "ios": { "supportsTablet": true },
-    "android": {},
-    "web": { "bundler": "metro" }
+    "ios": {
+      "supportsTablet": true,
+      "infoPlist": {
+        "ITSAppUsesNonExemptEncryption": false,
+        "NSAppTransportSecurity": {
+          "NSAllowsArbitraryLoads": false,
+          "NSAllowsLocalNetworking": true
+        }
+      }
+    },
+    "android": {
+      "usesCleartextTraffic": false,
+      "permissions": ["CAMERA", "READ_MEDIA_IMAGES"],
+      "blockedPermissions": ["ACCESS_FINE_LOCATION", "ACCESS_COARSE_LOCATION", "RECORD_AUDIO"]
+    },
+    "web": { "bundler": "metro" },
+    "plugins": ["expo-secure-store"]
   }
 }

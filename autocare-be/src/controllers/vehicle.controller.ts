@@ -1,26 +1,25 @@
 import { Request, Response } from 'express';
 import { z } from 'zod';
 import prisma from '../prisma';
+import { boundedString, optionalIsoDate, toDate } from '../utils/validation';
 
-const dateStr = z.string().optional().nullable();
-
+// Every field is explicitly bounded. Unbounded text columns let one request store
+// arbitrary megabytes, and an unbounded year or mileage produces nonsense that later
+// date/statistics code has to defend against.
 const vehicleSchema = z.object({
-  name: z.string().min(1),
-  registrationNumber: z.string().min(1),
-  vehicleType: z.string().min(1),
-  brand: z.string().optional().default(''),
-  model: z.string().optional().default(''),
-  year: z.number().int().optional(),
-  mileage: z.number().int().nonnegative().optional().default(0),
-  licenseExpiry: dateStr,
-  insuranceExpiry: dateStr,
-  emissionTestExpiry: dateStr,
-  serviceReminderDate: dateStr,
+  name: boundedString(60),
+  registrationNumber: boundedString(24),
+  vehicleType: boundedString(32),
+  brand: z.string().trim().max(40).optional().default(''),
+  model: z.string().trim().max(40).optional().default(''),
+  year: z.number().int().min(1900).max(2100).optional(),
+  mileage: z.number().int().nonnegative().max(10_000_000).optional().default(0),
+  fuelType: z.enum(['PETROL', 'DIESEL', 'HYBRID', 'ELECTRIC', 'OTHER']).optional().nullable(),
+  licenseExpiry: optionalIsoDate,
+  insuranceExpiry: optionalIsoDate,
+  emissionTestExpiry: optionalIsoDate,
+  serviceReminderDate: optionalIsoDate,
 });
-
-function toDate(v?: string | null) {
-  return v ? new Date(v) : null;
-}
 
 function serialize(vehicle: any) {
   const fmt = (d: Date | null) => (d ? d.toISOString().split('T')[0] : null);
@@ -64,6 +63,7 @@ export async function createVehicle(req: Request, res: Response) {
       model: d.model || '',
       year: d.year || new Date().getFullYear(),
       mileage: d.mileage ?? 0,
+      fuelType: d.fuelType ?? null,
       licenseExpiry: toDate(d.licenseExpiry),
       insuranceExpiry: toDate(d.insuranceExpiry),
       emissionTestExpiry: toDate(d.emissionTestExpiry),
@@ -95,6 +95,7 @@ export async function updateVehicle(req: Request, res: Response) {
       ...(d.model !== undefined && { model: d.model }),
       ...(d.year !== undefined && { year: d.year }),
       ...(d.mileage !== undefined && { mileage: d.mileage }),
+      ...(d.fuelType !== undefined && { fuelType: d.fuelType }),
       ...(d.licenseExpiry !== undefined && { licenseExpiry: toDate(d.licenseExpiry) }),
       ...(d.insuranceExpiry !== undefined && { insuranceExpiry: toDate(d.insuranceExpiry) }),
       ...(d.emissionTestExpiry !== undefined && { emissionTestExpiry: toDate(d.emissionTestExpiry) }),

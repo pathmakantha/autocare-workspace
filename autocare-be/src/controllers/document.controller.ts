@@ -2,13 +2,26 @@ import { Request, Response } from 'express';
 import { z } from 'zod';
 import prisma from '../prisma';
 import { extractDocumentFields, DocumentType } from '../utils/ocr';
+import {
+  documentMimeSchema,
+  optionalIsoDate,
+  optionalText,
+  parseDataUri,
+  toDate,
+} from '../utils/validation';
 
-const DOCUMENT_TYPES = ['INSURANCE', 'LICENSE', 'REGISTRATION', 'EMISSION', 'OTHER'] as const;
+// DRIVING_LICENCE is the owner's licence (no vehicle expiry field); RECEIPT is a service
+// receipt, optionally linked to the service record it belongs to via recordId.
+const DOCUMENT_TYPES = ['INSURANCE', 'LICENSE', 'REGISTRATION', 'EMISSION', 'DRIVING_LICENCE', 'RECEIPT', 'OTHER'] as const;
 
 // Maps a document type onto the matching expiry field already on Vehicle, so a saved
 // document's expiry date keeps the existing status-badge/reminders system in sync
 // without duplicating that logic. REGISTRATION and OTHER have no matching field —
 // they're reference-only documents.
+//
+// This is a fixed map rather than a computed field name on purpose: the value is used
+// as a Prisma update key, and deriving it from request input would let a caller write
+// to any column on Vehicle.
 const VEHICLE_EXPIRY_FIELD: Partial<Record<(typeof DOCUMENT_TYPES)[number], string>> = {
   INSURANCE: 'insuranceExpiry',
   LICENSE: 'licenseExpiry',
@@ -17,17 +30,20 @@ const VEHICLE_EXPIRY_FIELD: Partial<Record<(typeof DOCUMENT_TYPES)[number], stri
 
 const createSchema = z.object({
   type: z.enum(DOCUMENT_TYPES),
-  fileData: z.string().min(1).refine((v) => v.startsWith('data:'), 'fileData must be a data URI'),
-  mimeType: z.string().min(1),
+  // Length and content are checked properly by parseDataUri below; this only keeps
+  // obviously wrong shapes from getting that far.
+  fileData: z.string().min(1).startsWith('data:', 'fileData must be a data URI'),
+  mimeType: documentMimeSchema,
   // The user can also fill these in by hand on the review screen, ahead of (or instead of)
   // whatever the OCR step comes back with.
-  expiry: z.string().optional().nullable(),
-  issuer: z.string().optional().nullable(),
-  referenceNumber: z.string().optional().nullable(),
-  notes: z.string().optional().nullable(),
+  expiry: optionalIsoDate,
+  issuer: optionalText(120),
+  referenceNumber: optionalText(80),
+  notes: optionalText(2000),
+  recordId: z.string().uuid().optional().nullable(),
 });
 
-const updateSchema = createSchema.partial().omit({ fileData: true, mimeType: true });
+const updateSchema = createSchema.partial().omit({ fileData: true, mimeType: true, recordId: true });
 
 function serialize(doc: any) {
   const fmt = (d: Date | null) => (d ? d.toISOString().split('T')[0] : null);
@@ -35,6 +51,9 @@ function serialize(doc: any) {
 }
 
 async function assertOwnsVehicle(vehicleId: string, userId?: string) {
+  // userId comes from the verified token, never from the request, so a vehicle id
+  // belonging to another account simply doesn't match and reads as "not found".
+  if (!userId) return null;
   return prisma.vehicle.findFirst({ where: { id: vehicleId, userId } });
 }
 
@@ -52,6 +71,7 @@ export async function listDocuments(req: Request, res: Response) {
       extractedExpiry: true,
       extractedIssuer: true,
       referenceNumber: true,
+      recordId: true,
       notes: true,
       createdAt: true,
       vehicleId: true,
@@ -83,6 +103,22 @@ export async function createDocument(req: Request, res: Response) {
   }
   const d = parsed.data;
 
+  // The bytes are stored and later handed back to a client to render, so the payload
+  // is validated rather than trusted: allowlisted image/PDF types only, well-formed
+  // base64, and a hard size cap. An SVG or HTML "image" would be stored XSS in the
+  // web build, and an unbounded body is free storage cost.
+  const payload = parseDataUri(d.fileData);
+  if (!payload) {
+    return res.status(400).json({
+      message: 'Unsupported or oversized file. Use a JPEG, PNG, WEBP, HEIC, or PDF under 8 MB.',
+    });
+  }
+  // The declared mimeType must agree with the one inside the data URI, so a caller
+  // can't store a payload of one type labelled as another.
+  if (payload.mimeType !== d.mimeType) {
+    return res.status(400).json({ message: 'File type does not match the declared mimeType' });
+  }
+
   // Run the (currently stubbed) OCR step, then let anything the user already typed on the
   // review screen take priority over what it comes back with.
   const extracted = await extractDocumentFields(d.fileData, d.type as DocumentType);
@@ -90,12 +126,22 @@ export async function createDocument(req: Request, res: Response) {
   const finalIssuer = d.issuer ?? extracted.issuer ?? null;
   const finalReference = d.referenceNumber ?? extracted.referenceNumber ?? null;
 
+  // A receipt may point at a service record, but only one on this same vehicle — the id
+  // comes from the client, so it is checked rather than trusted.
+  let recordId: string | null = null;
+  if (d.recordId) {
+    const record = await prisma.maintenanceRecord.findFirst({ where: { id: d.recordId, vehicleId: vehicle.id } });
+    if (!record) return res.status(404).json({ message: 'Service record not found' });
+    recordId = record.id;
+  }
+
   const document = await prisma.document.create({
     data: {
       type: d.type,
+      recordId,
       fileData: d.fileData,
-      mimeType: d.mimeType,
-      extractedExpiry: finalExpiry ? new Date(finalExpiry) : null,
+      mimeType: payload.mimeType,
+      extractedExpiry: toDate(finalExpiry),
       extractedIssuer: finalIssuer,
       referenceNumber: finalReference,
       notes: d.notes || null,
@@ -107,8 +153,8 @@ export async function createDocument(req: Request, res: Response) {
   const vehicleField = VEHICLE_EXPIRY_FIELD[d.type as keyof typeof VEHICLE_EXPIRY_FIELD];
   if (vehicleField && finalExpiry) {
     await prisma.vehicle.update({
-      where: { id: vehicle.id },
-      data: { [vehicleField]: new Date(finalExpiry) },
+      where: { id: vehicle.id, userId: req.userId },
+      data: { [vehicleField]: toDate(finalExpiry) },
     });
   }
 
@@ -134,7 +180,7 @@ export async function updateDocument(req: Request, res: Response) {
     where: { id: existing.id },
     data: {
       ...(d.type !== undefined && { type: d.type }),
-      ...(d.expiry !== undefined && { extractedExpiry: d.expiry ? new Date(d.expiry) : null }),
+      ...(d.expiry !== undefined && { extractedExpiry: toDate(d.expiry) }),
       ...(d.issuer !== undefined && { extractedIssuer: d.issuer }),
       ...(d.referenceNumber !== undefined && { referenceNumber: d.referenceNumber }),
       ...(d.notes !== undefined && { notes: d.notes }),
@@ -145,8 +191,8 @@ export async function updateDocument(req: Request, res: Response) {
   const vehicleField = VEHICLE_EXPIRY_FIELD[type];
   if (vehicleField && d.expiry !== undefined) {
     await prisma.vehicle.update({
-      where: { id: vehicle.id },
-      data: { [vehicleField]: d.expiry ? new Date(d.expiry) : null },
+      where: { id: vehicle.id, userId: req.userId },
+      data: { [vehicleField]: toDate(d.expiry) },
     });
   }
 

@@ -1,10 +1,16 @@
-// Design tokens extracted from the AutoCare design handoff (AutoCare.dc.html).
-// Treat every value here as final / ground truth for styling across the app.
-// Colors are theme-aware (light/dark) — use the useTheme() hook to read the
-// active palette rather than importing a static `colors` object.
+// Legacy theme bridge.
+//
+// The design tokens now live in src/design/tokens.ts. This file keeps the older
+// `ThemeColors` shape (used by the screens that predate the redesign: fuel pass,
+// insurance card, emergency contacts, cost analytics, password flows...) and maps
+// every legacy key onto the new semantic palette, so those screens pick up the new
+// brand colours, contrast fixes and dark theme without being rewritten.
+//
+// New code should use `useTheme().c` (semantic tokens) and src/components/ui instead.
 
 import { moderateScale } from 'react-native-size-matters';
 import { RFValue } from 'react-native-responsive-fontsize';
+import { darkTheme, lightTheme, SemanticColors, elevation } from '@/design/tokens';
 
 export interface ThemeColors {
   primary: string;
@@ -27,50 +33,32 @@ export interface ThemeColors {
   onBrand: string;
 }
 
-export const lightColors: ThemeColors = {
-  primary: '#000666',
-  primaryBtn: '#000666',
-  primaryContainer: '#1a237e',
-  secondary: '#4858ab',
-  success: '#2e7d32',
-  warning: '#ed6c02',
-  warningTint: '#fff3e0',
-  error: '#ba1a1a',
-  outline: '#c6c5d4',
-  surface: '#ffffff',
-  surfaceLow: '#f3f3f3',
-  background: '#f9f9f9',
-  pageBg: '#eef0f3',
-  text: '#1a1c1c',
-  white: '#ffffff',
-  border: '#f3f3f3',
-  brandDeep: '#000666',
-  onBrand: '#ffffff',
-};
+export function legacyColors(c: SemanticColors, dark: boolean): ThemeColors {
+  return {
+    primary: c.accent,
+    primaryBtn: c.primary,
+    primaryContainer: dark ? c.surfaceAlt : '#0B2239',
+    secondary: c.info,
+    success: c.success,
+    warning: c.warning,
+    warningTint: c.warningSoft,
+    error: c.danger,
+    outline: c.textMuted,
+    surface: c.surface,
+    surfaceLow: c.surfaceAlt,
+    background: c.bg,
+    pageBg: c.bg,
+    text: c.text,
+    white: '#ffffff',
+    border: c.border,
+    brandDeep: c.heroStart,
+    onBrand: c.onPrimary,
+  };
+}
 
-export const darkColors: ThemeColors = {
-  primary: '#a9b2ff',
-  primaryBtn: '#3b47cf',
-  primaryContainer: '#2a3178',
-  secondary: '#8f9ae0',
-  success: '#6fcf7a',
-  warning: '#ffab5e',
-  warningTint: '#3a2a12',
-  error: '#ff6b6b',
-  outline: '#70768c',
-  surface: '#171a24',
-  surfaceLow: '#232734',
-  background: '#0e1016',
-  pageBg: '#08090d',
-  text: '#e9eaf0',
-  white: '#ffffff',
-  border: '#262a36',
-  brandDeep: '#0a0c26',
-  onBrand: '#ffffff',
-};
+export const lightColors: ThemeColors = legacyColors(lightTheme, false);
+export const darkColors: ThemeColors = legacyColors(darkTheme, true);
 
-// Scaled once here so every screen that uses these tokens is responsive without
-// having to wrap each value at the call site.
 export const spacing = {
   xs: moderateScale(4),
   sm: moderateScale(8),
@@ -83,24 +71,16 @@ export const roundness = {
   sm: moderateScale(8),
   md: moderateScale(12),
   lg: moderateScale(16),
-  xl: moderateScale(24),
+  xl: moderateScale(16),
 };
 
 export function shadowsFor(dark: boolean) {
-  return {
-    soft: {
-      shadowColor: dark ? '#000000' : '#1a1c1c',
-      shadowOffset: { width: 0, height: 8 },
-      shadowOpacity: dark ? 0.35 : 0.04,
-      shadowRadius: 24,
-      elevation: 3,
-    },
-  };
+  return { soft: elevation(1, dark ? darkTheme : lightTheme, dark) };
 }
 
 export const typography = {
-  headline: { fontFamily: 'Manrope_700Bold', fontSize: RFValue(28) },
-  title: { fontFamily: 'Manrope_600SemiBold', fontSize: RFValue(20) },
+  headline: { fontFamily: 'Inter_700Bold', fontSize: RFValue(28) },
+  title: { fontFamily: 'Inter_600SemiBold', fontSize: RFValue(20) },
   body: { fontFamily: 'Inter_400Regular', fontSize: RFValue(14) },
   label: { fontFamily: 'Inter_500Medium', fontSize: RFValue(12) },
   caption: { fontFamily: 'Inter_400Regular', fontSize: RFValue(11) },

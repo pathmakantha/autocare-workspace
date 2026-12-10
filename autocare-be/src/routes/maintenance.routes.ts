@@ -1,11 +1,12 @@
 import { Router } from 'express';
+import { asyncHandler } from '../middleware/asyncHandler';
 import { createRecord, deleteRecord, listRecords, updateRecord } from '../controllers/maintenance.controller';
 
 const router = Router({ mergeParams: true });
 
-router.get('/', listRecords);
-router.post('/', createRecord);
-router.patch('/:recordId', updateRecord);
-router.delete('/:recordId', deleteRecord);
+router.get('/', asyncHandler(listRecords));
+router.post('/', asyncHandler(createRecord));
+router.patch('/:recordId', asyncHandler(updateRecord));
+router.delete('/:recordId', asyncHandler(deleteRecord));
 
 export default router;

@@ -1,94 +1,178 @@
-import React, { useMemo } from 'react';
-import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import React, { useMemo, useState } from 'react';
+import { View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import { BellRing, CircleCheck, Plus, RotateCcw, Trash2 } from 'lucide-react-native';
 import { useAppSelector } from '@/redux/hooks';
-import { daysLeftLabel, getExpiringItems, reminderUrgency } from '@/utils/vehicleStatus';
-import { roundness, spacing } from '@/utils/theme';
-import { useTheme } from '@/hooks/useTheme';
-import { useTranslation } from '@/hooks/useTranslation';
+import { useUi } from '@/hooks/useUi';
+import { useBreakpoint } from '@/hooks/useBreakpoint';
+import { space } from '@/design/tokens';
 import { RootStackParamList } from '@/navigation/types';
-import { moderateScale } from 'react-native-size-matters';
-import { RFValue } from 'react-native-responsive-fontsize';
+import { useRefreshAccount } from '@/data/AccountDataContext';
+import { errorMessage, useDataActions } from '@/data/useDataActions';
+import { buildReminderItems, ReminderItem } from '@/domain/renewals';
+import { formatDate, formatKm } from '@/utils/format';
+import { Screen } from '@/components/shell/Screen';
+import { ReminderRow } from '@/components/vehicle/rows';
+import { AppText } from '@/components/ui/AppText';
+import { Button } from '@/components/ui/Button';
+import { ListGroup } from '@/components/ui/ListRow';
+import { SectionHeader } from '@/components/ui/SectionHeader';
+import { SegmentedControl } from '@/components/ui/SegmentedControl';
+import { Sheet } from '@/components/ui/Sheet';
+import { EmptyState, ErrorState, ListSkeleton } from '@/components/ui/Feedback';
+import { useConfirm } from '@/components/ui/ConfirmDialog';
+import { useToast } from '@/components/ui/Toast';
 
-type Nav = NativeStackNavigationProp<RootStackParamList, 'Reminders'>;
+type Nav = NativeStackNavigationProp<RootStackParamList>;
+type Tab = 'upcoming' | 'completed';
 
 export default function RemindersScreen() {
   const navigation = useNavigation<Nav>();
-  const { colors, shadows } = useTheme();
-  const t = useTranslation();
+  const t = useUi();
+  const toast = useToast();
+  const confirm = useConfirm();
+  const actions = useDataActions();
+  const refresh = useRefreshAccount();
+  const { isMobile } = useBreakpoint();
   const vehicles = useAppSelector((s) => s.vehicles.vehicles);
-  const items = useMemo(() => getExpiringItems(vehicles, t), [vehicles, t]);
+  const vehicleStatus = useAppSelector((s) => s.vehicles.status);
+  const records = useAppSelector((s) => s.maintenance.records);
+  const reminders = useAppSelector((s) => s.reminders.reminders);
+  const remindersStatus = useAppSelector((s) => s.reminders.status);
+  const [tab, setTab] = useState<Tab>('upcoming');
+  const [selected, setSelected] = useState<ReminderItem | null>(null);
+  const [busy, setBusy] = useState(false);
 
+  const items = useMemo(() => buildReminderItems(vehicles, records, reminders, t), [vehicles, records, reminders, t]);
+  const upcoming = items.filter((i) => !i.completed);
+  const soon = upcoming.filter((i) => i.urgency <= 30);
+  const later = upcoming.filter((i) => i.urgency > 30);
+  const completed = items.filter((i) => i.completed);
+
+  const open = (i: ReminderItem) => {
+    if (i.source === 'custom') setSelected(i);
+    else if (i.source === 'service') navigation.navigate('ServiceForm', { vehicleId: i.vehicleId });
+    else navigation.navigate('VehicleForm', { vehicleId: i.vehicleId });
+  };
+
+  const toggleDone = async () => {
+    const r = selected?.reminder;
+    if (!r) return;
+    setBusy(true);
+    try {
+      const done = !r.completedAt;
+      await actions.setReminderCompleted(r, done);
+      toast(done ? t.reminderCompleted : t.reminderReopened);
+      setSelected(null);
+    } catch (e) {
+      toast(errorMessage(e, t.errorBody), 'error');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const remove = async () => {
+    const r = selected?.reminder;
+    if (!r) return;
+    setSelected(null);
+    const ok = await confirm({ title: t.deleteReminderTitle, body: t.deleteReminderBody, confirmLabel: t.deleteConfirm, destructive: true });
+    if (!ok) return;
+    try {
+      await actions.deleteReminder(r);
+      toast(t.reminderDeleted);
+    } catch (e) {
+      toast(errorMessage(e, t.errorBody), 'error');
+    }
+  };
+
+  const create = () => navigation.navigate('ReminderForm');
+  const list = (rows: ReminderItem[]) => (
+    <ListGroup>
+      {rows.map((i) => (
+        <ReminderRow key={i.key} item={i} t={t} onPress={() => open(i)} />
+      ))}
+    </ListGroup>
+  );
+
+  let body: React.ReactNode;
+  if (vehicleStatus === 'loading' && vehicles.length === 0) body = <ListSkeleton rows={4} />;
+  else if (vehicleStatus === 'failed' && vehicles.length === 0) body = <ErrorState onRetry={refresh} />;
+  else if (tab === 'upcoming') {
+    body =
+      upcoming.length === 0 ? (
+        <EmptyState icon={BellRing} title={t.noRemindersTitle} body={t.noRemindersBody} actionLabel={vehicles.length ? t.createReminder : undefined} onAction={vehicles.length ? create : undefined} />
+      ) : (
+        <View style={{ gap: space[5] }}>
+          {soon.length > 0 && (
+            <View>
+              <SectionHeader title={t.upcoming} />
+              {list(soon)}
+            </View>
+          )}
+          {later.length > 0 && (
+            <View>
+              <SectionHeader title={t.later} />
+              {list(later)}
+            </View>
+          )}
+        </View>
+      );
+  } else {
+    body = completed.length === 0 ? <EmptyState icon={CircleCheck} title={t.noCompletedTitle} body={t.noCompletedBody} /> : list(completed);
+  }
+
+  const r = selected?.reminder;
   return (
-    <SafeAreaView style={[styles.screen, { backgroundColor: colors.background }]} edges={['top', 'bottom']}>
-      <View style={styles.header}>
-        <Text style={[styles.back, { color: colors.primary }]} onPress={() => navigation.goBack()}>
-          {t.back}
-        </Text>
-        <Text style={[styles.headerTitle, { color: colors.text }]}>{t.upcomingReminders}</Text>
-        <View style={{ width: moderateScale(40) }} />
-      </View>
+    <Screen
+      title={t.remindersTitle}
+      subtitle={t.remindersSub}
+      crumbs={[t.personalGarage, t.remindersTitle]}
+      onRefresh={refresh}
+      actions={!isMobile && vehicles.length > 0 ? <Button label={t.createReminder} icon={Plus} size="md" onPress={create} /> : undefined}
+    >
+      <SegmentedControl
+        segments={[
+          { value: 'upcoming', label: t.upcoming },
+          { value: 'completed', label: t.completed },
+        ]}
+        value={tab}
+        onChange={setTab}
+        accessibilityLabel={t.remindersTitle}
+      />
+      {remindersStatus === 'unavailable' && (
+        <AppText variant="small" color="textMuted" style={{ marginTop: space[3] }}>
+          {t.featureUnavailableBody}
+        </AppText>
+      )}
+      <View style={{ marginTop: space[5] }}>{body}</View>
+      {isMobile && vehicles.length > 0 && (
+        <Button label={t.createReminder} icon={Plus} variant="secondary" onPress={create} style={{ marginTop: space[5] }} />
+      )}
+      {upcoming.some((i) => i.source !== 'custom') && tab === 'upcoming' && (
+        <AppText variant="caption" color="textMuted" style={{ marginTop: space[4] }}>
+          {t.editDatesHint}
+        </AppText>
+      )}
 
-      <Text style={[styles.subtitle, { color: colors.outline }]}>{t.remindersNote}</Text>
-
-      <FlatList
-        data={items}
-        keyExtractor={(item, idx) => `${item.vehicleId}-${item.field}-${idx}`}
-        contentContainerStyle={styles.listContent}
-        ListEmptyComponent={
-          <View style={styles.emptyState}>
-            <Text style={[styles.emptyText, { color: colors.outline }]}>{t.nothingExpiring}</Text>
+      <Sheet
+        visible={!!selected}
+        onClose={() => setSelected(null)}
+        title={selected?.title ?? ''}
+        subtitle={selected ? [selected.vehicleName, selected.dateIso ? formatDate(selected.dateIso, t, { year: true }) : null, selected.dueKm != null ? formatKm(selected.dueKm, t) : null].filter(Boolean).join(' · ') : undefined}
+        footer={
+          <View style={{ gap: space[3] }}>
+            <Button label={r?.completedAt ? t.reopen : t.markDone} icon={r?.completedAt ? RotateCcw : CircleCheck} onPress={toggleDone} loading={busy} fullWidth />
+            <Button label={t.delete} icon={Trash2} variant="dangerGhost" onPress={remove} fullWidth />
           </View>
         }
-        renderItem={({ item }) => {
-          const urgency = reminderUrgency(item.daysLeft, colors);
-          return (
-            <Pressable
-              style={[styles.row, { backgroundColor: colors.surface }, shadows.soft]}
-              onPress={() => navigation.navigate('Main')}
-            >
-              <View style={styles.rowTop}>
-                <Text style={[styles.vehicleName, { color: colors.text }]}>{item.vehicleName}</Text>
-                <View style={[styles.pill, { backgroundColor: urgency.bg }]}>
-                  <Text style={[styles.pillText, { color: urgency.color }]}>{daysLeftLabel(item.daysLeft, t)}</Text>
-                </View>
-              </View>
-              <View style={styles.rowBottom}>
-                <Text style={[styles.fieldLabel, { color: colors.secondary }]}>{item.label}</Text>
-                <Text style={[styles.date, { color: colors.outline }]}>{item.date}</Text>
-              </View>
-            </Pressable>
-          );
-        }}
-      />
-    </SafeAreaView>
+      >
+        {r?.notes ? (
+          <AppText variant="body" color="textMuted">
+            {r.notes}
+          </AppText>
+        ) : null}
+      </Sheet>
+    </Screen>
   );
 }
-
-const styles = StyleSheet.create({
-  screen: { flex: 1 },
-  header: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    paddingTop: spacing.lg,
-    paddingHorizontal: spacing.lg,
-    paddingBottom: spacing.lg,
-  },
-  back: { fontFamily: 'Inter_500Medium', fontSize: RFValue(16) },
-  headerTitle: { fontFamily: 'Manrope_600SemiBold', fontSize: RFValue(20) },
-  subtitle: { fontFamily: 'Inter_400Regular', fontSize: RFValue(12), paddingHorizontal: spacing.lg, marginBottom: spacing.lg },
-  listContent: { paddingHorizontal: spacing.lg, paddingBottom: moderateScale(40) },
-  row: { paddingVertical: moderateScale(20), paddingHorizontal: spacing.lg, borderRadius: moderateScale(20), marginBottom: moderateScale(12) },
-  rowTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: spacing.sm },
-  vehicleName: { fontFamily: 'Inter_700Bold', fontSize: RFValue(14) },
-  pill: { paddingVertical: moderateScale(4), paddingHorizontal: moderateScale(10), borderRadius: roundness.xl },
-  pillText: { fontFamily: 'Inter_700Bold', fontSize: RFValue(11) },
-  rowBottom: { flexDirection: 'row', justifyContent: 'space-between' },
-  fieldLabel: { fontFamily: 'Inter_400Regular', fontSize: RFValue(14) },
-  date: { fontFamily: 'Inter_400Regular', fontSize: RFValue(11) },
-  emptyState: { padding: moderateScale(80), alignItems: 'center' },
-  emptyText: { fontFamily: 'Inter_400Regular', fontSize: RFValue(14) },
-});

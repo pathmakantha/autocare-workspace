@@ -5,12 +5,12 @@ REST API backing the AutoCare app: user auth, vehicles, and maintenance records.
 ## Stack
 - Node.js + Express + TypeScript
 - PostgreSQL via Prisma
-- JWT auth (bcrypt-hashed passwords)
+- JWT auth (bcrypt-hashed passwords, revocable sessions) — see [`../SECURITY.md`](../SECURITY.md)
 - Zod request validation
 
 ## Getting started
 ```
-cp .env.example .env   # then set DATABASE_URL and JWT_SECRET
+cp .env.example .env   # then set DATABASE_URL and JWT_SECRET (min 32 random chars)
 npm install
 npm run prisma:migrate
 npm run dev
