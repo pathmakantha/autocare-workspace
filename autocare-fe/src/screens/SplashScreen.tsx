@@ -5,10 +5,10 @@ import { CarFront } from 'lucide-react-native';
 import { useAppDispatch } from '@/redux/hooks';
 import { loginSuccess, setScreen } from '@/redux/slices/authSlice';
 import { hydrateSettings } from '@/redux/slices/settingsSlice';
-import { setFuelLogs } from '@/redux/slices/fuelSlice';
+import { setFuelLogs, setFuelPasses } from '@/redux/slices/fuelSlice';
 import apiClient from '@/api/client';
 import { clearAuthToken, getAuthToken } from '@/utils/secureStorage';
-import { FUEL_STORAGE_KEY, SETTINGS_STORAGE_KEY } from '@/redux/store';
+import { FUEL_PASS_STORAGE_KEY, FUEL_STORAGE_KEY, SETTINGS_STORAGE_KEY } from '@/redux/store';
 import { enterGuestMode } from '@/data/guestData';
 import { useUi } from '@/hooks/useUi';
 import { brand, space } from '@/design/tokens';
@@ -22,17 +22,26 @@ export default function SplashScreen() {
     let cancelled = false;
 
     async function restore() {
+      // Read every local cache before dispatching anything. The store persists these keys
+      // on each change (store.ts), so the first dispatch would otherwise write the empty
+      // initial fuel state over the saved logs and fuel pass QRs before they were read.
+      const [settingsRaw, fuelRaw, passRaw] = await Promise.all(
+        [SETTINGS_STORAGE_KEY, FUEL_STORAGE_KEY, FUEL_PASS_STORAGE_KEY].map((k) => AsyncStorage.getItem(k).catch(() => null))
+      );
       try {
-        const settingsRaw = await AsyncStorage.getItem(SETTINGS_STORAGE_KEY);
-        if (settingsRaw) dispatch(hydrateSettings(JSON.parse(settingsRaw)));
-      } catch {
-        // corrupt/missing settings cache — fall back to defaults
-      }
-      try {
-        const fuelRaw = await AsyncStorage.getItem(FUEL_STORAGE_KEY);
         if (fuelRaw) dispatch(setFuelLogs(JSON.parse(fuelRaw)));
       } catch {
-        // corrupt/missing fuel cache — fall back to empty
+        // corrupt fuel cache — fall back to empty
+      }
+      try {
+        if (passRaw) dispatch(setFuelPasses(JSON.parse(passRaw)));
+      } catch {
+        // corrupt fuel pass cache — the user can import the QR again
+      }
+      try {
+        if (settingsRaw) dispatch(hydrateSettings(JSON.parse(settingsRaw)));
+      } catch {
+        // corrupt settings cache — fall back to defaults
       }
 
       const token = await getAuthToken();

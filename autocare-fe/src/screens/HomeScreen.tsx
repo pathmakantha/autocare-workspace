@@ -17,6 +17,7 @@ import { vehicleDisplayName } from '@/utils/vehicle';
 import { Screen, TwoColumn } from '@/components/shell/Screen';
 import { VehicleHeroCard } from '@/components/vehicle/VehicleHeroCard';
 import { NextServiceCard } from '@/components/vehicle/NextServiceCard';
+import { FuelPassQuickCard } from '@/components/fuel/FuelPassQuickCard';
 import { CostRow, ReminderRow } from '@/components/vehicle/rows';
 import { SectionHeader } from '@/components/ui/SectionHeader';
 import { ListGroup } from '@/components/ui/ListRow';
@@ -91,6 +92,7 @@ export default function HomeScreen() {
         actionLabel={t.viewVehicle}
         onPress={() => navigation.navigate('VehicleDetail', { vehicleId: primary.id })}
       />
+      <FuelPassQuickCard vehicles={vehicles} onOpenFuel={() => navigation.navigate('FuelPass')} />
       {recordsStatus === 'loading' ? (
         <Skeleton height={180} rounded={16} style={{ marginTop: space[4] }} />
       ) : (
