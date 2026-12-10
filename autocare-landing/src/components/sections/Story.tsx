@@ -1,21 +1,46 @@
 'use client';
 import { useRef } from 'react';
-import { gsap, useGSAP } from '@/lib/motion';
+import Image from 'next/image';
+import { gsap, ScrollTrigger, useGSAP } from '@/lib/motion';
 import { MQ_CONDITIONS } from '@/lib/media';
 import type { Dict, Locale } from '@/i18n';
 import { RevealText } from '../RevealText';
 import { Phone, type Screen } from '../Phone';
+import { scrollToY } from '../SmoothScroll';
 
+/** The screen for each chapter. The frame starts on Home, the screen the hero shows. */
 const SCREENS: Screen[] = ['service-new', 'reminders', 'documents', 'expenses'];
 
 /**
- * Pinned storytelling (desktop): one year in four chapters, scrubbed by scroll and fully
- * reversible, with the app screen for each chapter wiping in beside it. On touch and with
- * reduced motion the chapters are a plain list, each with its own screen.
+ * The part of each screen that is lifted out beside the phone, in image pixels of the
+ * 780 × 1688 capture: the mileage field, the licence reminder, the insurance policy and
+ * the month's total. They are crops of the real screens, not redrawn UI.
+ */
+const LIFTS: { x: number; y: number; w: number; h: number }[] = [
+  { x: 20, y: 712, w: 740, h: 178 },
+  { x: 20, y: 615, w: 740, h: 198 },
+  { x: 20, y: 903, w: 740, h: 184 },
+  { x: 20, y: 318, w: 740, h: 404 },
+];
+
+const STEP = 1.2; // timeline units per chapter
+const easeTravel = gsap.parseEase('power2.inOut');
+
+/**
+ * One year in four chapters, pinned on desktop.
+ *  1. Hand-off: the phone in the hero glides down into the pinned stage as the page
+ *     scrolls, so the same device carries the story (no cut).
+ *  2. Each chapter swaps the copy (blurred rise), wipes in its real screen and lifts the
+ *     part of the screen that matters out beside the phone.
+ *  3. The steps along the bottom fill as each chapter plays, and jump to it when pressed.
+ * Everything is scrubbed and reversible. On touch and with reduced motion the chapters
+ * are a plain list, each with its own screen, and the hero phone stays where it is.
  */
 export function Story({ t, lang }: { t: Dict; lang: Locale }) {
   const ref = useRef<HTMLElement>(null);
+  const pinRef = useRef<ScrollTrigger | null>(null);
   const chapters = t.story.chapters;
+  const total = chapters.length * STEP + 0.4;
 
   useGSAP(
     () => {
@@ -26,24 +51,102 @@ export function Story({ t, lang }: { t: Dict; lang: Locale }) {
         const root = ref.current!;
         if (full) {
           root.classList.add('is-pinned');
-          const cards = q('.chapter');
-          const months = q('.story-month');
-          gsap.set([...cards.slice(1), ...months.slice(1)], { yPercent: 60, opacity: 0 });
-          const tl = gsap.timeline({
-            defaults: { ease: 'power2.inOut', duration: 1 },
-            scrollTrigger: { trigger: q('.story-stage')[0], start: 'top top', end: `+=${chapters.length * 80}%`, scrub: 0.8, pin: true, anticipatePin: 1, invalidateOnRefresh: true },
-          });
+          const stage = q('.story-stage')[0];
+          const texts = q('.chapter');
           const shots = q('.story-shot');
+          const lifts = q('.story-lift');
+          const lines = q('.story-step-line');
+          const steps = q('.story-step');
+          const frame = q('.story-frame')[0];
+
+          // The first chapter's copy is already there while the phone travels in.
+          gsap.set(texts.slice(1), { autoAlpha: 0, y: 40, filter: 'blur(8px)' });
           gsap.set(shots.slice(1), { clipPath: 'inset(100% 0% 0% 0%)' });
-          tl.fromTo(q('.story-progress-fill'), { scaleX: 0.25 }, { scaleX: 1, ease: 'none', duration: chapters.length - 1 }, 0);
-          for (let i = 1; i < chapters.length; i++) {
-            const at = i - 1;
-            tl.to([cards[i - 1], months[i - 1]], { yPercent: -60, opacity: 0 }, at)
-              .to([cards[i], months[i]], { yPercent: 0, opacity: 1 }, at)
-              .to(shots[i], { clipPath: 'inset(0% 0% 0% 0%)' }, at)
-              .to(shots[i - 1], { scale: 0.94 }, at);
+          gsap.set(lifts, { autoAlpha: 0, xPercent: -40, scale: 0.72, transformOrigin: '0% 50%' });
+          gsap.set(lines, { scaleX: 0, transformOrigin: '0% 50%' });
+          gsap.set(steps, { opacity: 0.45 });
+
+          const tl = gsap.timeline({
+            defaults: { ease: 'power2.inOut', duration: 0.8 },
+            scrollTrigger: {
+              trigger: stage,
+              start: 'top top',
+              end: `+=${chapters.length * 90}%`,
+              scrub: 0.8,
+              pin: true,
+              anticipatePin: 1,
+              invalidateOnRefresh: true,
+            },
+          });
+          pinRef.current = tl.scrollTrigger ?? null;
+
+          chapters.forEach((_, i) => {
+            const at = i * STEP;
+            if (i > 0) {
+              tl.to(texts[i - 1], { autoAlpha: 0, y: -32, filter: 'blur(8px)', duration: 0.5 }, at)
+                .to(lifts[i - 1], { autoAlpha: 0, xPercent: -40, scale: 0.72, duration: 0.5 }, at)
+                .to(steps[i - 1], { opacity: 0.45, duration: 0.4 }, at);
+            }
+            tl.to(shots[i + 1], { clipPath: 'inset(0% 0% 0% 0%)', duration: 0.7 }, at);
+            if (i > 0) tl.to(texts[i], { autoAlpha: 1, y: 0, filter: 'blur(0px)', ease: 'power3.out' }, at + 0.25);
+            tl.to(lifts[i], { autoAlpha: 1, xPercent: 0, scale: 1, ease: 'power3.out' }, at + 0.4)
+              .to(steps[i], { opacity: 1, duration: 0.4 }, at)
+              .to(lines[i], { scaleX: 1, ease: 'none', duration: STEP }, at);
+          });
+          tl.to({}, { duration: total - tl.duration() });
+
+          // Hand-off from the hero phone to the pinned frame.
+          const travel = document.querySelector<HTMLElement>('[data-travel]');
+          if (travel && frame) {
+            gsap.set(frame, { autoAlpha: 0 });
+            gsap.set(travel, { transformOrigin: '0% 0%' });
+            let dx = 0;
+            let dy = 0;
+            let scale = 1;
+            const place = (p: number) => {
+              const e = easeTravel(p);
+              gsap.set(travel, { x: dx * e, y: dy * p, scale: 1 + (scale - 1) * e });
+            };
+            const measure = (end: number) => {
+              gsap.set(travel, { x: 0, y: 0, scale: 1 });
+              const a = travel.getBoundingClientRect();
+              const b = frame.getBoundingClientRect();
+              const s = stage.getBoundingClientRect();
+              const startTop = a.top + window.scrollY; // the hero starts at the top of the page
+              dx = b.left - a.left;
+              dy = b.top - s.top - (startTop - end);
+              scale = b.width / a.width;
+            };
+            const hand = ScrollTrigger.create({
+              start: 0,
+              end: () => pinRef.current?.start ?? 0,
+              onRefresh: (self) => {
+                measure(self.end);
+                place(self.progress);
+              },
+              onUpdate: (self) => place(self.progress),
+            });
+            // At the pin the hero phone and the frame are in the same place: swap them.
+            const swap = ScrollTrigger.create({
+              start: () => pinRef.current?.start ?? 0,
+              end: 'max',
+              onToggle: (self) => {
+                gsap.set(frame, { autoAlpha: self.isActive ? 1 : 0 });
+                gsap.set(travel, { autoAlpha: self.isActive ? 0 : 1 });
+              },
+            });
+            return () => {
+              hand.kill();
+              swap.kill();
+              gsap.set([travel, frame], { clearProps: 'all' });
+              root.classList.remove('is-pinned');
+              pinRef.current = null;
+            };
           }
-          return () => root.classList.remove('is-pinned');
+          return () => {
+            root.classList.remove('is-pinned');
+            pinRef.current = null;
+          };
         }
         if (light) {
           q('.chapter').forEach((el) => gsap.from(el, { y: 32, opacity: 0, duration: 0.8, scrollTrigger: { trigger: el, start: 'top 85%', once: true } }));
@@ -54,20 +157,19 @@ export function Story({ t, lang }: { t: Dict; lang: Locale }) {
     { scope: ref }
   );
 
+  const goTo = (i: number) => {
+    const st = pinRef.current;
+    if (!st) return;
+    scrollToY(st.start + (st.end - st.start) * ((i * STEP + 0.95) / total));
+  };
+
   return (
     <section ref={ref} id="how" className="story" aria-labelledby="story-title">
       <div className="story-stage">
         <div className="story-head">
-          <RevealText as="h2" id="story-title" className="display-2" text={t.story.title} />
+          <RevealText as="h2" id="story-title" className="display-3" text={t.story.title} />
         </div>
         <div className="story-body">
-          <div className="story-months" aria-hidden>
-            {chapters.map((c) => (
-              <span key={c.when} className="story-month">
-                {c.when}
-              </span>
-            ))}
-          </div>
           <ol className="story-chapters">
             {chapters.map((c, i) => (
               <li key={c.title} className="chapter">
@@ -81,7 +183,7 @@ export function Story({ t, lang }: { t: Dict; lang: Locale }) {
           <div className="story-phone" aria-hidden>
             <div className="phone story-frame">
               <div className="phone-screen">
-                {SCREENS.map((sc) => (
+                {(['home', ...SCREENS] as Screen[]).map((sc) => (
                   <div key={sc} className="story-shot">
                     <Phone t={t} lang={lang} screen={sc} bare decorative sizes="320px" />
                   </div>
@@ -90,10 +192,34 @@ export function Story({ t, lang }: { t: Dict; lang: Locale }) {
               <span className="phone-island" />
             </div>
           </div>
+          <div className="story-lifts" aria-hidden>
+            {LIFTS.map((l, i) => (
+              <div
+                key={SCREENS[i]}
+                className="story-lift"
+                style={{
+                  aspectRatio: `${l.w} / ${l.h}`,
+                  ['--lw' as string]: `${(780 / l.w) * 100}%`,
+                  ['--lx' as string]: `${(-l.x / l.w) * 100}%`,
+                  ['--ly' as string]: `${(-l.y / l.h) * 100}%`,
+                }}
+              >
+                <Image src={`/screens/${lang}/${SCREENS[i]}.jpg`} alt="" width={780} height={1688} sizes="900px" />
+              </div>
+            ))}
+          </div>
         </div>
-        <div className="story-progress" aria-hidden>
-          <span className="story-progress-fill" />
-        </div>
+        <ol className="story-steps">
+          {chapters.map((c, i) => (
+            <li key={c.when}>
+              <button type="button" className="story-step" onClick={() => goTo(i)}>
+                <span className="story-step-line" aria-hidden />
+                <span className="story-step-when">{c.when}</span>
+                <span className="story-step-title">{c.title}</span>
+              </button>
+            </li>
+          ))}
+        </ol>
       </div>
     </section>
   );

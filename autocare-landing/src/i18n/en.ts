@@ -42,7 +42,7 @@ const en = {
     eyebrow: 'A year with AutoCare',
     title: 'How one year looks',
     chapters: [
-      { when: 'January', title: 'Service logged', body: 'Oil and filter at 80,150 km. The next service is set for 85,150 km.' },
+      { when: 'January', title: 'Service logged', body: 'Oil and filter at 84,150 km. The next service is set for 89,150 km.' },
       { when: 'March', title: 'Licence reminder', body: 'Two weeks before the revenue licence expires, a reminder arrives.' },
       { when: 'June', title: 'Insurance renewed', body: 'The new certificate photo is saved with the car, ready to show.' },
       { when: 'December', title: 'The year in numbers', body: 'Fuel, parts and insurance add up to the real cost of the car.' },

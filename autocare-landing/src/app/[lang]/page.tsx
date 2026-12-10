@@ -19,8 +19,8 @@ export default async function Page({ params }: PageProps<'/[lang]'>) {
       <Header t={t} lang={lang} />
       <main id="main" tabIndex={-1}>
         <Hero t={t} lang={lang} />
-        <Expand t={t} lang={lang} />
         <Story t={t} lang={lang} />
+        <Expand t={t} lang={lang} />
         <Demo t={t} />
         <Gallery t={t} />
         <Features t={t} lang={lang} />

@@ -11,8 +11,8 @@ import { scrollToTarget } from '../SmoothScroll';
 /**
  * Hero entrance: the panel opens with a clip, the headline rises line by line from
  * behind masks, then the copy, buttons and two real app screens arrive in stages.
- * On desktop the panel, the back phone, the front phone move at three different
- * speeds as the page scrolls.
+ * On desktop the copy, panel and back phone fall away as the page scrolls, and the
+ * front phone carries on into the story section.
  * Everything is server-rendered in its final state; the inline script in the layout
  * hides [data-hold] elements until this timeline has set their start state.
  */
@@ -32,15 +32,15 @@ export function Hero({ t, lang }: { t: Dict; lang: Locale }) {
           .from(q('.hero-line > span'), { yPercent: 115, duration: 1.2, stagger: 0.12 }, full ? 0.35 : 0.2)
           .from(q('[data-stage="body"]'), { y: 24, opacity: 0, duration: 0.9 }, '-=0.75')
           .from(q('[data-stage="cta"] > *'), { y: 24, opacity: 0, duration: 0.9, stagger: 0.08 }, '-=0.7')
-          .from(q('.hero-phone-front'), { y: 140, opacity: 0, duration: 1.4 }, full ? 0.6 : 0.35)
+          .from(q('.hero-front-device'), { y: 140, opacity: 0, duration: 1.4 }, full ? 0.6 : 0.35)
           .from(q('.hero-phone-back'), { y: 180, rotate: 0, opacity: 0, duration: 1.5 }, full ? 0.75 : 0.45);
         if (full) {
-          // Three depths while leaving the hero: panel, back phone, front phone.
+          // Leaving the hero, the panel and the back phone stay behind while the front
+          // phone travels on into the story (see Story.tsx, which moves [data-travel]).
           const st = { trigger: ref.current, start: 'top top', end: 'bottom top', scrub: true };
-          gsap.to(q('.hero-panel'), { yPercent: 8, ease: 'none', scrollTrigger: st });
-          gsap.to(q('.hero-phone-back'), { y: -60, ease: 'none', scrollTrigger: st });
-          gsap.to(q('.hero-phone-front'), { y: -140, ease: 'none', scrollTrigger: st });
-          gsap.to(q('.hero-copy'), { yPercent: -14, opacity: 0.25, ease: 'none', scrollTrigger: st });
+          gsap.to(q('.hero-panel'), { yPercent: 10, opacity: 0, ease: 'none', scrollTrigger: st });
+          gsap.to(q('.hero-phone-back'), { y: -80, rotate: -12, opacity: 0, ease: 'none', scrollTrigger: st });
+          gsap.to(q('.hero-copy'), { yPercent: -14, opacity: 0, ease: 'none', scrollTrigger: st });
         }
       });
       return () => mm.revert();
@@ -86,7 +86,9 @@ export function Hero({ t, lang }: { t: Dict; lang: Locale }) {
       <div className="hero-stage" data-hold>
         <div className="hero-panel" aria-hidden />
         <Phone t={t} lang={lang} screen="reminders" className="hero-phone hero-phone-back" sizes="(max-width: 1023px) 46vw, 260px" />
-        <Phone t={t} lang={lang} screen="home" className="hero-phone hero-phone-front" priority sizes="(max-width: 1023px) 58vw, 320px" />
+        <div className="hero-phone hero-phone-front" data-travel>
+          <Phone t={t} lang={lang} screen="home" className="hero-front-device" priority sizes="(max-width: 1023px) 58vw, 320px" />
+        </div>
         <p className="hero-note">{t.screens.note}</p>
       </div>
     </section>
