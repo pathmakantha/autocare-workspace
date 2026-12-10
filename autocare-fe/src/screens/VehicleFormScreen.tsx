@@ -60,13 +60,16 @@ function VehicleForm() {
   const editId = route.params?.vehicleId;
   const existing = editId ? vehicles.find((v) => v.id === editId) : undefined;
 
-  const [category, setCategory] = useState<VehicleCategory>(existing ? vehicleCategory(existing) : 'CAR');
+  // A new vehicle can arrive prefilled from a link (the marketing site's set-up demo).
+  const pre = existing ? undefined : route.params;
+  const preKm = pre?.mileage && /^\d{1,7}$/.test(pre.mileage) ? pre.mileage : '';
+  const [category, setCategory] = useState<VehicleCategory>(existing ? vehicleCategory(existing) : pre?.type ? vehicleCategory({ vehicleType: pre.type }) : 'CAR');
   const [registration, setRegistration] = useState(existing?.registrationNumber ?? '');
-  const [make, setMake] = useState(existing?.brand ?? '');
-  const [model, setModel] = useState(existing?.model ?? '');
+  const [make, setMake] = useState(existing?.brand ?? (pre?.brand ?? '').slice(0, 60));
+  const [model, setModel] = useState(existing?.model ?? (pre?.model ?? '').slice(0, 60));
   const [year, setYear] = useState(existing?.year ? String(existing.year) : '');
   const [fuel, setFuel] = useState<FuelType | null>((existing?.fuelType as FuelType) ?? null);
-  const [mileage, setMileage] = useState(existing ? String(existing.mileage) : '');
+  const [mileage, setMileage] = useState(existing ? String(existing.mileage) : preKm);
   const [nickname, setNickname] = useState(() => {
     if (!existing) return '';
     const auto = [existing.brand, existing.model].filter(Boolean).join(' ');

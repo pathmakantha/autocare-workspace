@@ -14,7 +14,7 @@ import { radius, space } from '@/design/tokens';
 import { glass } from '@/design/glass';
 import { LANG_LABELS, Lang } from '@/i18n/translations';
 import { RootStackParamList } from '@/navigation/types';
-import { hasAuthIntent, setAuthIntent } from '@/utils/authIntent';
+import { hasAuthIntent, setAuthIntent, takeStartRedirect } from '@/utils/authIntent';
 import { BrandMark } from '@/components/shell/BrandMark';
 import { AppText } from '@/components/ui/AppText';
 import { Button } from '@/components/ui/Button';
@@ -47,6 +47,14 @@ export default function LandingScreen() {
   useEffect(() => {
     if (onboarded && hasAuthIntent()) navigation.navigate('Auth');
   }, [onboarded, navigation]);
+
+  // Opened at an in-app link (such as the marketing site's prefilled add-vehicle form)
+  // while signed out: go to sign-up; the link opens once the account is ready.
+  useEffect(() => {
+    const start = takeStartRedirect();
+    if (start && !hasAuthIntent()) go(start);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const go = (mode: 'signin' | 'signup') => {
     setAuthIntent(mode);
