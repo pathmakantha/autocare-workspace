@@ -12,6 +12,20 @@ import {
   verifyPassword,
 } from '../utils/password';
 import { boundedString, emailSchema } from '../utils/validation';
+import { sendMail } from '../utils/mailer';
+import { buildWelcomeEmail } from '../notifications/emails';
+
+/**
+ * Awaited rather than fired and forgotten: a serverless function can be frozen the
+ * moment the response is sent. A mail failure is logged and never fails the sign-up.
+ */
+async function sendWelcome(user: { name: string; email: string }) {
+  try {
+    await sendMail({ to: user.email, ...buildWelcomeEmail(user.name) });
+  } catch (err) {
+    console.error('[auth] welcome email failed:', err);
+  }
+}
 
 const registerSchema = z.object({
   name: boundedString(80),
@@ -59,6 +73,7 @@ export async function register(req: Request, res: Response) {
   // two simultaneous registrations for one address both pass the existence check.
   try {
     const user = await prisma.user.create({ data: { name, email, password: hashed } });
+    await sendWelcome(user);
     const token = signToken({ userId: user.id, tokenVersion: user.tokenVersion });
     return res.status(201).json({ token, user: toUserDto(user) });
   } catch (err: any) {
@@ -130,6 +145,7 @@ export async function googleAuth(req: Request, res: Response) {
       user = await prisma.user.create({
         data: { name: (name || email.split('@')[0]).slice(0, 80), email, firebaseUid: uid },
       });
+      await sendWelcome(user);
     }
   }
 

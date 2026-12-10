@@ -6,6 +6,9 @@ import authRoutes from './routes/auth.routes';
 import vehicleRoutes from './routes/vehicle.routes';
 import overviewRoutes from './routes/overview.routes';
 import walletRoutes from './routes/wallet.routes';
+import notificationRoutes from './routes/notification.routes';
+import { reminderCron } from './controllers/notification.controller';
+import { asyncHandler } from './middleware/asyncHandler';
 import { errorHandler, notFoundHandler } from './middleware/error.middleware';
 import { globalLimiter } from './middleware/rateLimit.middleware';
 
@@ -86,6 +89,9 @@ export function createApp() {
   app.use('/api/auth', authRoutes);
   app.use('/api/vehicles', vehicleRoutes);
   app.use('/api/wallet', walletRoutes);
+  app.use('/api/notifications', notificationRoutes);
+  // Vercel Cron calls this daily (vercel.json); it authenticates with CRON_SECRET, not a user session.
+  app.get('/api/cron/reminders', asyncHandler(reminderCron));
   app.use('/api', overviewRoutes);
 
   app.use(notFoundHandler);

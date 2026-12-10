@@ -47,3 +47,6 @@ export const uploadLimiter = limiter(60_000, 20);
 
 /** Wallet pass creation: signing is CPU work, and nobody needs more than a few passes. */
 export const walletLimiter = limiter(15 * 60_000, 30);
+
+/** "Send me a test email": each call is a real email out of a small free quota. */
+export const testEmailLimiter = limiter(60 * 60_000, 5);

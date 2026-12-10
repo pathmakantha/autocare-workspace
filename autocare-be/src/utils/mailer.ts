@@ -4,14 +4,37 @@ const SMTP_HOST = process.env.SMTP_HOST;
 const SMTP_PORT = Number(process.env.SMTP_PORT) || 587;
 const SMTP_USER = process.env.SMTP_USER;
 const SMTP_PASS = process.env.SMTP_PASS;
-const SMTP_FROM = process.env.SMTP_FROM || SMTP_USER;
 
 /**
- * Mail only goes out when SMTP credentials are actually present. Without them we log
+ * Resend (resend.com) is the preferred provider: a plain HTTPS API with a free tier,
+ * which suits a serverless host better than holding an SMTP connection open. SMTP stays
+ * as the fallback so an existing Gmail App Password setup keeps working unchanged.
+ */
+const RESEND_API_KEY = process.env.RESEND_API_KEY;
+
+/** `MAIL_FROM` wins; `SMTP_FROM` is still honoured for older deployments. */
+const MAIL_FROM =
+  process.env.MAIL_FROM ||
+  process.env.SMTP_FROM ||
+  SMTP_USER ||
+  // Resend's shared sandbox sender: works with no domain set up, but only delivers to
+  // the address the Resend account was created with.
+  'AutoCare <onboarding@resend.dev>';
+
+export type MailProvider = 'resend' | 'smtp' | 'none';
+
+export const mailProvider: MailProvider = RESEND_API_KEY
+  ? 'resend'
+  : SMTP_HOST && SMTP_USER && SMTP_PASS
+    ? 'smtp'
+    : 'none';
+
+/**
+ * Mail only goes out when a provider is actually configured. Without one we log
  * loudly and report `delivered: false` rather than quietly pretending — a reset flow
  * that silently swallows its emails is worse than one that visibly isn't wired up yet.
  */
-export const isMailConfigured = Boolean(SMTP_HOST && SMTP_USER && SMTP_PASS);
+export const isMailConfigured = mailProvider !== 'none';
 
 let cachedTransporter: Transporter | null = null;
 
@@ -33,33 +56,70 @@ export interface MailMessage {
   subject: string;
   text: string;
   html?: string;
+  /** Extra headers, e.g. List-Unsubscribe on notification emails. */
+  headers?: Record<string, string>;
 }
 
 export interface MailResult {
   delivered: boolean;
 }
 
+async function sendWithResend(message: MailMessage): Promise<void> {
+  const response = await fetch('https://api.resend.com/emails', {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${RESEND_API_KEY}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({
+      from: MAIL_FROM,
+      to: [message.to],
+      subject: message.subject,
+      text: message.text,
+      html: message.html,
+      headers: message.headers,
+    }),
+  });
+  if (!response.ok) {
+    // Resend explains the problem (unverified domain, sandbox recipient, rate limit) in
+    // the body; keep it for the logs but never the recipient address.
+    const detail = await response.text().catch(() => '');
+    throw new Error(`Resend rejected the email (${response.status}): ${detail.slice(0, 300)}`);
+  }
+}
+
 export async function sendMail(message: MailMessage): Promise<MailResult> {
   if (!isMailConfigured) {
     console.warn(
-      '[mailer] SMTP is not configured (SMTP_HOST / SMTP_USER / SMTP_PASS) — NOT sending. ' +
-        'Set them in .env to enable real delivery.'
+      '[mailer] No mail provider is configured (RESEND_API_KEY, or SMTP_HOST / SMTP_USER / ' +
+        'SMTP_PASS) — NOT sending. Set one in .env to enable real delivery.'
     );
-    console.warn(`[mailer] would have sent to ${message.to}: ${message.subject}\n${message.text}`);
+    // The body (which can hold a reset code) is only echoed on a local dev server, never
+    // into a hosted deployment's logs.
+    if (process.env.NODE_ENV === 'production') {
+      console.warn(`[mailer] would have sent: ${message.subject}`);
+    } else {
+      console.warn(`[mailer] would have sent to ${message.to}: ${message.subject}\n${message.text}`);
+    }
     return { delivered: false };
   }
 
-  await getTransporter().sendMail({
-    from: SMTP_FROM,
-    to: message.to,
-    subject: message.subject,
-    text: message.text,
-    html: message.html,
-  });
+  if (mailProvider === 'resend') {
+    await sendWithResend(message);
+  } else {
+    await getTransporter().sendMail({
+      from: MAIL_FROM,
+      to: message.to,
+      subject: message.subject,
+      text: message.text,
+      html: message.html,
+      headers: message.headers,
+    });
+  }
   return { delivered: true };
 }
 
-/** The one email this app sends today: a short-lived numeric password-reset code. */
+/** A short-lived numeric password-reset code. Other emails live in src/notifications/emails.ts. */
 export function buildResetCodeEmail(code: string, ttlMinutes: number): Omit<MailMessage, 'to'> {
   const text = [
     'Your AutoCare password reset code is:',

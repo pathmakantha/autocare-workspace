@@ -36,5 +36,18 @@ Server listens on `PORT` (default 4000). Health check: `GET /health`.
 - `POST /api/vehicles/:vehicleId/records` — `{ serviceType, serviceDate, mileage, cost, notes }`
 - `DELETE /api/vehicles/:vehicleId/records/:recordId`
 
+### Email notifications
+- `GET /api/notifications/preferences` → `{ emailReminders, mailConfigured }`
+- `PATCH /api/notifications/preferences` — `{ emailReminders: boolean }`
+- `POST /api/notifications/test` — emails the caller what is due now (rate limited)
+- `GET|POST /api/notifications/unsubscribe?token=…` — link in every reminder email; POST also serves mail apps' one-click unsubscribe
+- `GET /api/cron/reminders` — daily job, called by Vercel Cron with `Authorization: Bearer $CRON_SECRET`
+
+The job emails one digest per user when a revenue licence, insurance or emission test is
+30 / 7 / 1 / 0 days away or overdue, when the service date is 7 / 1 / 0 days away, and when a
+custom reminder reaches its own warning window (days, or km against the vehicle's odometer).
+Each alert is sent once per stage (`NotificationLog`). Welcome and password-changed emails
+go out on sign-up and password reset. Provider: Resend (`RESEND_API_KEY`), SMTP as fallback.
+
 ## Data model
 See `prisma/schema.prisma` — `User` 1—N `Vehicle` 1—N `MaintenanceRecord`.

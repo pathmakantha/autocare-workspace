@@ -56,6 +56,14 @@ const corsOrigins = (process.env.CORS_ORIGINS ?? '')
   .map((o) => o.trim())
   .filter(Boolean);
 
+/** Strips a trailing slash and adds https:// to a bare host (Vercel's system vars have none). */
+function baseUrl(value: string | undefined): string | null {
+  if (!value) return null;
+  const trimmed = value.trim().replace(/\/+$/, '');
+  if (!trimmed) return null;
+  return /^https?:\/\//.test(trimmed) ? trimmed : `https://${trimmed}`;
+}
+
 export const env = {
   isProduction,
   port: intFromEnv('PORT', 4000, 1, 65535),
@@ -77,6 +85,20 @@ export const env = {
   corsOrigins,
   /** Vercel and most PaaS hosts sit behind a proxy; without this every request looks like it comes from the proxy IP and rate limiting collapses into one bucket. */
   trustProxy: process.env.TRUST_PROXY !== 'false',
+
+  /**
+   * Vercel Cron sends `Authorization: Bearer <CRON_SECRET>` when this is set in the
+   * project. The reminder job refuses to run without it, so nobody on the internet can
+   * trigger a mass mailing.
+   */
+  cronSecret: process.env.CRON_SECRET || null,
+  /** Where "Open AutoCare" links in emails point. */
+  appUrl: baseUrl(process.env.APP_URL) ?? 'https://autocare-web-ashen.vercel.app',
+  /** This API's public address, for unsubscribe links. Falls back to Vercel's own production URL. */
+  apiUrl:
+    baseUrl(process.env.API_URL) ??
+    baseUrl(process.env.VERCEL_PROJECT_PRODUCTION_URL) ??
+    `http://localhost:${process.env.PORT || 4000}`,
 } as const;
 
 export default env;

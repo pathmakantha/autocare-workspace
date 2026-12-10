@@ -5,6 +5,7 @@ import { z } from 'zod';
 import prisma from '../prisma';
 import { signResetToken, signToken, verifyResetToken } from '../utils/jwt';
 import { buildResetCodeEmail, sendMail } from '../utils/mailer';
+import { buildPasswordChangedEmail } from '../notifications/emails';
 import { toUserDto } from '../utils/userDto';
 import { hashPassword, isDerivedFromEmail, passwordSchema } from '../utils/password';
 import { emailSchema } from '../utils/validation';
@@ -170,6 +171,13 @@ export async function resetPassword(req: Request, res: Response) {
       where: { userId: payload.userId, id: { not: record.id } },
     }),
   ]);
+
+  // Tell the owner, so a reset they didn't make doesn't go unnoticed.
+  try {
+    await sendMail({ to: user.email, ...buildPasswordChangedEmail(user.name) });
+  } catch (err) {
+    console.error('[password] password-changed email failed:', err);
+  }
 
   // Freshly signed against the *new* tokenVersion, so the user stays logged in on this
   // device while every other session is revoked.

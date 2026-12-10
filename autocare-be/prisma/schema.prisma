@@ -19,6 +19,9 @@ model User {
   /// value they were signed with, so raising it instantly invalidates every token
   /// issued earlier — stateless JWTs with a working revocation switch.
   tokenVersion Int     @default(0)
+  /// Daily email about renewals and reminders that are coming due. On by default;
+  /// every such email carries a one-click unsubscribe link that turns this off.
+  emailReminders Boolean @default(true)
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
@@ -27,6 +30,7 @@ model User {
   passwordResetCodes PasswordResetCode[]
   reminders          Reminder[]
   expenses           Expense[]
+  notificationLogs   NotificationLog[]
 }
 
 model Vehicle {
@@ -173,4 +177,20 @@ model Expense {
 
   @@index([vehicleId])
   @@index([userId, date])
+}
+
+// One row per alert already emailed, so the daily job never sends the same alert twice.
+// `key` names the item, the due value it was sent for and the stage (30 days, 7 days,
+// today, overdue...), e.g. "license:<vehicleId>:2026-12-31:d7". Changing a due date
+// produces new keys, so the cycle starts again for the new date.
+model NotificationLog {
+  id     String   @id @default(uuid())
+  key    String
+  sentAt DateTime @default(now())
+
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, key])
+  @@index([sentAt])
 }

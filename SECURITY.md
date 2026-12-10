@@ -171,9 +171,14 @@ API, not a cosmetic one.
 5. `prisma migrate deploy` — the two newest migrations are written idempotently
    (`IF NOT EXISTS`, guarded constraint adds) so they are safe on a database whose
    tables were created with `prisma db push`.
-6. Configure SMTP. Without it the reset flow still runs end to end but logs instead of
-   emailing, and says so — it never silently pretends to have sent mail.
-7. Never commit `.env`. Both projects ignore it; only `.env.example` is tracked.
+6. Configure email (`RESEND_API_KEY` + `MAIL_FROM`, or SMTP). Without it the reset flow
+   still runs end to end but logs instead of emailing, and says so — it never silently
+   pretends to have sent mail.
+7. `CRON_SECRET` — random (`openssl rand -hex 32`). The daily reminder job at
+   `/api/cron/reminders` refuses to run without it, so nobody else can trigger a mailing.
+   Unsubscribe links carry an HMAC of the user id (keyed by `JWT_SECRET`) that can only
+   switch reminder emails off; rotating `JWT_SECRET` invalidates old links.
+8. Never commit `.env`. Both projects ignore it; only `.env.example` is tracked.
 
 ## Known gaps
 
