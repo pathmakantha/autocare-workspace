@@ -10,7 +10,7 @@ const en = {
     vehicles: 'Vehicles',
     demo: 'Try it',
     signIn: 'Sign in',
-    start: 'Get started',
+    start: 'Create your account',
     menu: 'Menu',
     close: 'Close menu',
     skip: 'Skip to content',
@@ -21,8 +21,8 @@ const en = {
   },
   hero: {
     kicker: 'Vehicle care for Sri Lankan drivers',
-    lines: ['Every service.', 'Every renewal.', 'One place.'],
-    body: 'AutoCare keeps your vehicle’s history, reminders and documents together, so the next service and the next licence renewal never catch you out.',
+    lines: ['Service records and', 'renewal reminders.'],
+    body: 'Log each service, get a reminder before the licence, insurance or emission test runs out, and keep documents with each vehicle.',
     primary: 'Create your account',
     secondary: 'See how it works',
     scroll: 'Scroll',
@@ -88,7 +88,7 @@ const en = {
   },
   features: {
     eyebrow: 'Features',
-    title: 'Six things AutoCare does for you',
+    title: 'What’s in the app',
     items: [
       { title: 'Service history', body: 'Every service, repair and part, with the mileage and the garage, in order.' },
       { title: 'Renewal reminders', body: 'Revenue licence, insurance, emission test and your next service, each reminded before it’s due.' },
@@ -111,8 +111,8 @@ const en = {
     },
   },
   cta: {
-    title: 'Your next service, already remembered.',
-    body: 'Create your account in a minute and add your first vehicle.',
+    title: 'Add your first vehicle.',
+    body: 'Works in English, Sinhala and Tamil, on your phone or your computer.',
     primary: 'Create your account',
     secondary: 'Sign in',
   },

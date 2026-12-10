@@ -120,10 +120,9 @@ export function Demo({ t }: { t: Dict }) {
   });
 
   return (
-    <section ref={ref} id="demo" className={`demo${pinned ? ' is-pinned' : ''}`} data-tone="mist" aria-labelledby="demo-title">
+    <section ref={ref} id="demo" className={`demo${pinned ? ' is-pinned' : ''}`} aria-labelledby="demo-title">
       <div className="demo-stage">
         <div className="demo-side">
-          <p className="eyebrow">{t.demo.eyebrow}</p>
           <RevealText as="h2" id="demo-title" className="display-3" text={t.demo.title} />
           <p className="muted">{t.demo.body}</p>
           <ol className="demo-steps">

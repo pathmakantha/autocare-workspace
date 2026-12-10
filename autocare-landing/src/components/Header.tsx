@@ -196,7 +196,7 @@ export function Header({ t, lang }: { t: Dict; lang: Locale }) {
             transition={{ duration: dur, ease: [0.22, 1, 0.36, 1] }}
           >
             <div className="mega-intro">
-              <p className="eyebrow">{t.nav.features}</p>
+              <p className="mega-label">{t.nav.features}</p>
               <p className="mega-title">{t.nav.megaTitle}</p>
               <p className="muted">{t.nav.megaBody}</p>
               <a className="btn btn-solid" href="#demo" onClick={go('demo')}>

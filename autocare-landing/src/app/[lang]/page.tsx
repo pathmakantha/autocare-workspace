@@ -1,7 +1,6 @@
 import { notFound } from 'next/navigation';
 import { getDictionary, hasLocale } from '@/i18n';
 import { Header } from '@/components/Header';
-import { Tones } from '@/components/Tones';
 import { Hero } from '@/components/sections/Hero';
 import { Expand } from '@/components/sections/Expand';
 import { Story } from '@/components/sections/Story';
@@ -17,7 +16,6 @@ export default async function Page({ params }: PageProps<'/[lang]'>) {
   const t = getDictionary(lang);
   return (
     <>
-      <Tones />
       <Header t={t} lang={lang} />
       <main id="main" tabIndex={-1}>
         <Hero t={t} lang={lang} />

@@ -55,10 +55,9 @@ export function Story({ t, lang }: { t: Dict; lang: Locale }) {
   );
 
   return (
-    <section ref={ref} id="how" className="story" data-tone="navy" aria-labelledby="story-title">
+    <section ref={ref} id="how" className="story" aria-labelledby="story-title">
       <div className="story-stage">
         <div className="story-head">
-          <p className="eyebrow">{t.story.eyebrow}</p>
           <RevealText as="h2" id="story-title" className="display-2" text={t.story.title} />
         </div>
         <div className="story-body">
@@ -72,9 +71,7 @@ export function Story({ t, lang }: { t: Dict; lang: Locale }) {
           <ol className="story-chapters">
             {chapters.map((c, i) => (
               <li key={c.title} className="chapter">
-                <span className="chapter-when">
-                  {String(i + 1).padStart(2, '0')} · {c.when}
-                </span>
+                <span className="chapter-when">{c.when}</span>
                 <h3 className="chapter-title">{c.title}</h3>
                 <p className="chapter-body">{c.body}</p>
                 <Phone t={t} lang={lang} screen={SCREENS[i]} className="chapter-phone" sizes="60vw" />

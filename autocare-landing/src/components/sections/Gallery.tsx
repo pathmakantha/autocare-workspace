@@ -64,10 +64,9 @@ export function Gallery({ t }: { t: Dict }) {
   };
 
   return (
-    <section ref={ref} id="vehicles" className="gallery" data-tone="paper" aria-labelledby="gallery-title">
+    <section ref={ref} id="vehicles" className="gallery" aria-labelledby="gallery-title">
       <div className="gallery-pin">
         <div className="gallery-head">
-          <p className="eyebrow">{t.gallery.eyebrow}</p>
           <RevealText as="h2" id="gallery-title" className="display-2" text={t.gallery.title} />
           <p className="muted gallery-body">{t.gallery.body}</p>
         </div>

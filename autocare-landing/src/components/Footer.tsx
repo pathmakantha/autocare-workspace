@@ -5,7 +5,7 @@ import { Logo } from './Logo';
 
 export function Footer({ t, lang }: { t: Dict; lang: Locale }) {
   return (
-    <footer className="footer" data-tone="paper">
+    <footer className="footer">
       <div className="footer-row">
         <span className="brand">
           <Logo size={28} />

@@ -35,7 +35,7 @@ export function FinalCta({ t, lang }: { t: Dict; lang: Locale }) {
   );
 
   return (
-    <section ref={ref} className="final" data-tone="paper" aria-labelledby="cta-title">
+    <section ref={ref} className="final" aria-labelledby="cta-title">
       <div className="cta-panel">
         <div className="cta-phone" aria-hidden>
           <Phone t={t} lang={lang} screen="vehicle" decorative sizes="(max-width: 1023px) 60vw, 320px" />

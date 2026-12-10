@@ -45,9 +45,8 @@ export function Expand({ t, lang }: { t: Dict; lang: Locale }) {
   );
 
   return (
-    <section ref={ref} className="expand" data-tone="mist" aria-labelledby="expand-title">
+    <section ref={ref} className="expand" aria-labelledby="expand-title">
       <div className="expand-head">
-        <p className="eyebrow">{t.expand.eyebrow}</p>
         <RevealText as="h2" id="expand-title" className="display-2" text={t.expand.title} />
       </div>
       <div className="expand-pin">

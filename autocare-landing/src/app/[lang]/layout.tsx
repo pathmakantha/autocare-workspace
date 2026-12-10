@@ -1,13 +1,13 @@
 import type { Metadata, Viewport } from 'next';
 import { notFound } from 'next/navigation';
-import { Inter, Noto_Sans_Sinhala, Noto_Sans_Tamil, Space_Grotesk } from 'next/font/google';
+import { Geist, Noto_Sans_Sinhala, Noto_Sans_Tamil } from 'next/font/google';
 import 'lenis/dist/lenis.css';
 import '../globals.css';
 import { LOCALES, getDictionary, hasLocale } from '@/i18n';
 import { SmoothScroll } from '@/components/SmoothScroll';
 
-const display = Space_Grotesk({ subsets: ['latin'], variable: '--font-display', weight: ['500', '600', '700'], display: 'swap' });
-const body = Inter({ subsets: ['latin'], variable: '--font-body', display: 'swap' });
+// One family for display and body: Geist, with Noto for Sinhala and Tamil.
+const geist = Geist({ subsets: ['latin'], variable: '--font-geist', display: 'swap' });
 const sinhala = Noto_Sans_Sinhala({ subsets: ['sinhala'], variable: '--font-si', weight: ['400', '500', '600', '700'], display: 'swap' });
 const tamil = Noto_Sans_Tamil({ subsets: ['tamil'], variable: '--font-ta', weight: ['400', '500', '600', '700'], display: 'swap' });
 
@@ -41,7 +41,7 @@ export default async function RootLayout({ children, params }: LayoutProps<'/[la
   const { lang } = await params;
   if (!hasLocale(lang)) notFound();
   return (
-    <html lang={lang} className={`${display.variable} ${body.variable} ${sinhala.variable} ${tamil.variable}`} suppressHydrationWarning>
+    <html lang={lang} className={`${geist.variable} ${sinhala.variable} ${tamil.variable}`} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: HOLD }} />
       </head>

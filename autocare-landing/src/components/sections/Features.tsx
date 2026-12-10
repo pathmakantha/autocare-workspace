@@ -40,16 +40,14 @@ export function Features({ t, lang }: { t: Dict; lang: Locale }) {
   );
 
   return (
-    <section ref={ref} id="features" className="features" data-tone="sand" aria-labelledby="features-title">
+    <section ref={ref} id="features" className="features" aria-labelledby="features-title">
       <div className="features-head">
-        <p className="eyebrow">{t.features.eyebrow}</p>
         <RevealText as="h2" id="features-title" className="display-2" text={t.features.title} />
       </div>
       <ol className="stack">
         {items.map((f, i) => (
           <li key={f.title} className="stack-card" style={{ top: `calc(var(--header-h) + 24px + ${i * 14}px)` }}>
             <div className={`stack-inner tone-${i % 3}`}>
-              <span className="stack-num">{String(i + 1).padStart(2, '0')}</span>
               <div>
                 <h3 className="stack-title">{f.title}</h3>
                 <p className="stack-body">{f.body}</p>
