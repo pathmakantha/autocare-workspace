@@ -164,10 +164,10 @@ export function Header({ t, lang }: { t: Dict; lang: Locale }) {
               </Link>
             ))}
           </div>
-          <a className="btn btn-ghost hide-sm" href={appLinks.signIn}>
+          <a className="btn btn-ghost hide-sm" href={appLinks.signIn(lang)}>
             {t.nav.signIn}
           </a>
-          <a className="btn btn-solid hide-sm" href={appLinks.signUp}>
+          <a className="btn btn-solid hide-sm" href={appLinks.signUp(lang)}>
             {t.nav.start}
           </a>
           <button
@@ -251,10 +251,10 @@ export function Header({ t, lang }: { t: Dict; lang: Locale }) {
               ))}
             </ul>
             <div className="mobile-actions">
-              <a className="btn btn-solid btn-lg" href={appLinks.signUp}>
+              <a className="btn btn-solid btn-lg" href={appLinks.signUp(lang)}>
                 {t.nav.start}
               </a>
-              <a className="btn btn-ghost btn-lg" href={appLinks.signIn}>
+              <a className="btn btn-ghost btn-lg" href={appLinks.signIn(lang)}>
                 {t.nav.signIn}
               </a>
               <div className="lang-switch" role="group" aria-label={t.nav.language}>

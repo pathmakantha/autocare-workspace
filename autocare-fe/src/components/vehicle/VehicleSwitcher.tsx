@@ -64,7 +64,7 @@ export function VehicleSwitcher({
               ];
             }}
           >
-            <View style={{ width: 52, height: 34, borderRadius: radius.pill, backgroundColor: c.heroStart, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
+            <View style={{ width: 52, height: 34, borderRadius: radius.pill, backgroundColor: v.photo ? c.heroStart : c.surfaceAlt, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
               <VehiclePicture vehicle={v} width={v.photo ? 56 : 46} radius={0} />
             </View>
             <View>

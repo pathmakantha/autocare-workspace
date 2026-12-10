@@ -66,7 +66,7 @@ export function Hero({ t, lang }: { t: Dict; lang: Locale }) {
         </p>
         <div className="hero-cta" data-stage="cta">
           <Magnetic>
-            <a className="btn btn-solid btn-lg" href={appLinks.signUp} data-hold>
+            <a className="btn btn-solid btn-lg" href={appLinks.signUp(lang)} data-hold>
               {t.hero.primary}
             </a>
           </Magnetic>

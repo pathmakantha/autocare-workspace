@@ -53,11 +53,11 @@ export function FinalCta({ t, lang }: { t: Dict; lang: Locale }) {
           <p className="lead">{t.cta.body}</p>
           <div className="cta-actions">
             <Magnetic>
-              <a className="btn btn-solid btn-lg" href={appLinks.signUp}>
+              <a className="btn btn-solid btn-lg" href={appLinks.signUp(lang)}>
                 {t.cta.primary}
               </a>
             </Magnetic>
-            <a className="btn btn-link btn-lg" href={appLinks.signIn}>
+            <a className="btn btn-link btn-lg" href={appLinks.signIn(lang)}>
               {t.cta.secondary}
             </a>
           </div>

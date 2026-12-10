@@ -125,12 +125,6 @@ export function VehicleHeroCard({
         ) : (
           <VehicleIllustration bodyStyle={vehicleBodyStyle(vehicle)} width={illoWidth} />
         )}
-        {/* Faint reflection on the studio floor (drawings only). */}
-        {!vehicle.photo && <View style={{ height: illoWidth * 0.1, overflow: 'hidden', opacity: 0.14, marginTop: -illoWidth * 0.035 }}>
-          <View style={{ transform: [{ scaleY: -1 }] }}>
-            <VehicleIllustration bodyStyle={vehicleBodyStyle(vehicle)} width={illoWidth} />
-          </View>
-        </View>}
       </View>
 
       <View style={{ flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', gap: space[3], flexWrap: 'wrap' }}>

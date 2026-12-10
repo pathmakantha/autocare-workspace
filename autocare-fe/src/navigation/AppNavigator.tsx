@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Platform } from 'react-native';
 import { NavigationContainer, DefaultTheme, DarkTheme, LinkingOptions, getStateFromPath } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
@@ -8,6 +8,7 @@ import { RootStackParamList } from './types';
 import { navigationRef } from './navigationRef';
 import { CurrentRouteProvider, RouteName } from '@/components/shell/RouteContext';
 import { AppShell } from '@/components/shell/AppShell';
+import { setAuthIntent, takeStartRedirect } from '@/utils/authIntent';
 
 import SplashScreen from '@/screens/SplashScreen';
 import CountryScreen from '@/screens/CountryScreen';
@@ -35,7 +36,6 @@ import PermissionsScreen from '@/screens/PermissionsScreen';
 import SubscriptionScreen from '@/screens/SubscriptionScreen';
 import EmergencyScreen from '@/screens/EmergencyScreen';
 import WelcomeScreen from '@/screens/WelcomeScreen';
-import LandingScreen from '@/screens/LandingScreen';
 import NotificationsScreen from '@/screens/NotificationsScreen';
 import HelpScreen from '@/screens/HelpScreen';
 import PrivacyScreen from '@/screens/PrivacyScreen';
@@ -47,7 +47,8 @@ const linking: LinkingOptions<RootStackParamList> = {
   prefixes: ['autocare://'],
   config: {
     screens: {
-      Home: '',
+      // The site's root is the public website (served next to the app); the app starts here.
+      Home: 'home',
       Vehicles: 'vehicles',
       VehicleForm: 'vehicles/edit/:vehicleId?',
       VehicleDetail: 'vehicles/:vehicleId',
@@ -80,10 +81,10 @@ const linking: LinkingOptions<RootStackParamList> = {
 function initialWebPath(): string | null {
   if (Platform.OS !== 'web' || typeof window === 'undefined') return null;
   const path = window.location.pathname + window.location.search;
-  return path === '/' ? null : path;
+  return path === '/' || path.startsWith('/home') ? null : path;
 }
 
-const PUBLIC_ROUTES = new Set(['Landing', 'Welcome', 'Auth', 'ForgotPassword', 'VerifyCode', 'ResetPassword', 'Splash', 'Country']);
+const PUBLIC_ROUTES = new Set(['Welcome', 'Auth', 'ForgotPassword', 'VerifyCode', 'ResetPassword', 'Splash', 'Country']);
 
 export default function AppNavigator() {
   const { screen, isAuthenticated, isGuest, mustSetPassword } = useAppSelector((s) => s.auth);
@@ -93,6 +94,13 @@ export default function AppNavigator() {
   const [route, setRoute] = useState<RouteName>(undefined);
   const pendingPath = useRef(initialWebPath());
   const appReady = onboarded && loggedIn && !mustSetPassword;
+  // Arriving from the website's sign-up / sign-in buttons (?start=) or at an in-app link
+  // while signed out: open the sign-in screen on the right tab once it shows.
+  useState(() => {
+    const start = takeStartRedirect();
+    if (start) setAuthIntent(start);
+    return null;
+  });
 
   // The signed-in screens only exist once the session is restored, so the URL opened on
   // a reload cannot be resolved up front. Replay it, with Home underneath, once they mount.
@@ -117,14 +125,6 @@ export default function AppNavigator() {
     return () => clearTimeout(timer);
   }, [appReady]);
 
-  // The public landing page and Home share the root address; only one exists at a time,
-  // so the root maps to whichever is mounted.
-  const linkingNow = useMemo<LinkingOptions<RootStackParamList>>(() => {
-    if (loggedIn) return linking;
-    const { Home: _home, ...rest } = linking.config!.screens as Record<string, string>;
-    return { ...linking, config: { screens: { ...rest, Landing: '' } as never } };
-  }, [loggedIn]);
-
   const navTheme = {
     ...(dark ? DarkTheme : DefaultTheme),
     colors: { ...(dark ? DarkTheme : DefaultTheme).colors, background: c.bg, card: c.surface, text: c.text, border: c.border, primary: c.accent },
@@ -134,7 +134,7 @@ export default function AppNavigator() {
     <NavigationContainer
       ref={navigationRef}
       theme={navTheme}
-      linking={linkingNow}
+      linking={linking}
       documentTitle={{ formatter: () => 'AutoCare' }}
       onReady={() => setRoute(navigationRef.getCurrentRoute()?.name as RouteName)}
       onStateChange={() => setRoute(navigationRef.getCurrentRoute()?.name as RouteName)}
@@ -145,8 +145,6 @@ export default function AppNavigator() {
             {screen === 'splash' && <Stack.Screen name="Splash" component={SplashScreen} />}
             {/* The country answer shapes emergency numbers, units and which features exist,
                 so it is asked before anything else — signed in or not. */}
-            {/* On the web, signed-out visitors land on the public page first. */}
-            {screen !== 'splash' && !loggedIn && Platform.OS === 'web' && <Stack.Screen name="Landing" component={LandingScreen} />}
             {screen !== 'splash' && !onboarded && (
               <>
                 <Stack.Screen name="Welcome" component={WelcomeScreen} />

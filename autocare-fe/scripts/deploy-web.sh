@@ -1,12 +1,18 @@
 #!/usr/bin/env bash
-# Builds the web app and deploys it to the Vercel project "autocare-web" (production).
-# Usage: scripts/deploy-web.sh [output-dir]
+# Builds the web app and the public website, and deploys both to the Vercel project
+# "autocare-web" (https://autocare-lk.vercel.app).
+#   /            the website in English (/en, /si, /ta for each language)
+#   everything else the app (app.html, a single-page app)
+# Usage: scripts/deploy-web.sh [--preview] [output-dir]
 # The API URL comes from .env (EXPO_PUBLIC_API_URL), like every other Expo build.
 set -euo pipefail
 cd "$(dirname "$0")/.."
+PROD="--prod"
+if [ "${1:-}" = "--preview" ]; then PROD=""; shift; fi
 OUT="${1:-$(mktemp -d)/autocare-web}"
+LANDING="$(cd ../autocare-landing && pwd)"
 
-npx expo export -p web --output-dir "$OUT"
+node node_modules/expo/bin/cli export -p web --output-dir "$OUT"
 cp scripts/web-vercel.json "$OUT/vercel.json"
 
 # Vercel never serves files under a path containing "node_modules", and Expo puts the
@@ -22,7 +28,16 @@ if [ -d "$OUT/assets/node_modules" ]; then
   done
 fi
 
+# The app's page moves aside (vercel.json sends every app address to it) so the website
+# can take the root.
+mv "$OUT/index.html" "$OUT/app.html"
+
+# The website: a static Next.js export, links into the app on the same address.
+(cd "$LANDING" && rm -rf out && NEXT_PUBLIC_APP_URL= node node_modules/next/dist/bin/next build)
+rsync -a --exclude '404.html' --exclude '_not-found*' "$LANDING/out/" "$OUT/"
+cp "$OUT/en.html" "$OUT/index.html"
+
 # Link the output folder to the existing project, then deploy.
 mkdir -p "$OUT/.vercel"
 [ -f .vercel-web/project.json ] && cp .vercel-web/project.json "$OUT/.vercel/project.json"
-(cd "$OUT" && vercel deploy --prod --yes)
+[ "${SKIP_DEPLOY:-}" = 1 ] || (cd "$OUT" && vercel deploy $PROD --yes)

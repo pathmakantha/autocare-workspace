@@ -3,7 +3,6 @@ export type RootStackParamList = {
   Welcome: undefined;
   /** keepLanguage: the person already picked a language on the welcome screen. */
   Country: { keepLanguage?: boolean } | undefined;
-  Landing: undefined;
   Auth: undefined;
   ForgotPassword: undefined;
   VerifyCode: { email: string };

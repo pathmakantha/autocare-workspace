@@ -24,8 +24,8 @@ export function Footer({ t, lang }: { t: Dict; lang: Locale }) {
           © {new Date().getFullYear()} {t.footer.rights}. {t.footer.note}
         </span>
         <span className="footer-links">
-          <a href={appLinks.signIn}>{t.nav.signIn}</a>
-          <a href={appLinks.signUp}>{t.nav.start}</a>
+          <a href={appLinks.signIn(lang)}>{t.nav.signIn}</a>
+          <a href={appLinks.signUp(lang)}>{t.nav.start}</a>
         </span>
       </div>
     </footer>

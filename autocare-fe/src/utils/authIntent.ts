@@ -1,6 +1,6 @@
 /**
- * Which tab the sign-in screen opens on. The landing page sets it before the visitor
- * goes through the country question, which swaps navigators and drops route params.
+ * Which tab the sign-in screen opens on. Set at startup from the website's links, before
+ * the visitor goes through the country question, which swaps navigators and drops route params.
  */
 let pending: 'signin' | 'signup' | null = null;
 
@@ -20,17 +20,23 @@ export function hasAuthIntent(): boolean {
 
 // Read once at startup: the navigator rewrites the address as soon as it mounts.
 const startPath = typeof window !== 'undefined' && window.location ? window.location.pathname : '/';
+const startSearch = typeof window !== 'undefined' && window.location ? window.location.search : '';
 
 /** True when the page was opened at an in-app address (not the root), e.g. a prefilled form link. */
 export function openedAtDeepLink(): boolean {
-  return startPath !== '/' && !/^\/(sign-in|forgot-password|country|welcome)\b/.test(startPath);
+  return startPath !== '/' && !/^\/(home|sign-in|forgot-password|country|welcome)\b/.test(startPath);
 }
 
 /** ?start=signup or ?start=signin on the app's address (links from the marketing site). */
 export function startParam(): 'signin' | 'signup' | null {
-  if (typeof window === 'undefined' || !window.location) return null;
-  const v = new URLSearchParams(window.location.search).get('start');
+  const v = new URLSearchParams(startSearch).get('start');
   return v === 'signup' || v === 'signin' ? v : null;
+}
+
+/** ?lang=en|si|ta on a link from the website: the language the visitor was reading. */
+export function startLang(): 'en' | 'si' | 'ta' | null {
+  const v = new URLSearchParams(startSearch).get('lang');
+  return v === 'en' || v === 'si' || v === 'ta' ? v : null;
 }
 
 let startHandled = false;

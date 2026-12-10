@@ -17,4 +17,4 @@ export type MotionMode = { full: boolean; light: boolean; reduce: boolean };
 /** Magnetic buttons and Lenis are only for a real mouse or trackpad. */
 export const FINE_POINTER = '(hover: hover) and (pointer: fine)';
 
-export const APP_URL = (process.env.NEXT_PUBLIC_APP_URL || 'https://autocare-lk.vercel.app').replace(/\/$/, '');
+export const APP_URL = (process.env.NEXT_PUBLIC_APP_URL ?? '').replace(/\/$/, '');

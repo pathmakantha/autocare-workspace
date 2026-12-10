@@ -37,7 +37,7 @@ function VehicleRowCard({ vehicle, onPress }: { vehicle: Vehicle; onPress: () =>
   return (
     <Card onPress={onPress} accessibilityLabel={`${name}, ${vehicle.registrationNumber}, ${health.label}`}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: space[4] }}>
-        <View style={{ width: 92, height: 56, borderRadius: radius.input, backgroundColor: c.heroStart, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
+        <View style={{ width: 92, height: 56, borderRadius: radius.input, backgroundColor: vehicle.photo ? c.heroStart : c.surfaceAlt, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
           {vehicle.photo ? <VehiclePicture vehicle={vehicle} width={92} radius={0} /> : <VehicleIllustration bodyStyle={vehicleBodyStyle(vehicle)} width={84} />}
         </View>
         <View style={{ flex: 1, minWidth: 0 }}>

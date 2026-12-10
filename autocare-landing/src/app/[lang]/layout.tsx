@@ -27,7 +27,7 @@ export async function generateMetadata({ params }: LayoutProps<'/[lang]'>): Prom
   };
 }
 
-export const viewport: Viewport = { themeColor: '#F5F4EF', width: 'device-width', initialScale: 1 };
+export const viewport: Viewport = { themeColor: '#EEF4FB', width: 'device-width', initialScale: 1 };
 
 /**
  * Before first paint: if motion is allowed, hold the hero's [data-hold] elements hidden
@@ -37,12 +37,20 @@ export const viewport: Viewport = { themeColor: '#F5F4EF', width: 'device-width'
  */
 const HOLD = `(function(){try{var d=document.documentElement;if(!matchMedia('(prefers-reduced-motion: reduce)').matches){d.classList.add('motion-hold');setTimeout(function(){d.classList.remove('motion-hold')},2600)}}catch(e){}})();`;
 
+/**
+ * The site's root address is also the app's: someone already signed in (or using the app
+ * as a guest) on this device goes straight to the app instead of the website. The keys
+ * are the app's own storage keys.
+ */
+const SIGNED_IN = `(function(){try{if(location.pathname==='/'&&(localStorage.getItem('authToken')||localStorage.getItem('autocare:guestData'))){location.replace('/home')}}catch(e){}})();`;
+
 export default async function RootLayout({ children, params }: LayoutProps<'/[lang]'>) {
   const { lang } = await params;
   if (!hasLocale(lang)) notFound();
   return (
     <html lang={lang} className={`${sans.variable} ${sinhala.variable} ${tamil.variable}`} suppressHydrationWarning>
       <head>
+        <script dangerouslySetInnerHTML={{ __html: SIGNED_IN }} />
         <script dangerouslySetInnerHTML={{ __html: HOLD }} />
       </head>
       <body>

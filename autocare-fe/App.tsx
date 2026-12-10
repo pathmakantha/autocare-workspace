@@ -1,11 +1,16 @@
 import React, { useCallback, useEffect } from 'react';
-import { SpaceGrotesk_400Regular, SpaceGrotesk_500Medium, SpaceGrotesk_600SemiBold, SpaceGrotesk_700Bold } from '@expo-google-fonts/space-grotesk';
 import { Provider } from 'react-redux';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import * as SplashScreenExpo from 'expo-splash-screen';
 import { useFonts } from 'expo-font';
-import { Inter_400Regular, Inter_500Medium, Inter_600SemiBold, Inter_700Bold, Inter_800ExtraBold } from '@expo-google-fonts/inter';
+import {
+  PlusJakartaSans_400Regular,
+  PlusJakartaSans_500Medium,
+  PlusJakartaSans_600SemiBold,
+  PlusJakartaSans_700Bold,
+  PlusJakartaSans_800ExtraBold,
+} from '@expo-google-fonts/plus-jakarta-sans';
 import {
   NotoSansSinhala_400Regular,
   NotoSansSinhala_500Medium,
@@ -43,10 +48,11 @@ function AppRoot() {
 
 export default function App() {
   const [fontsLoaded] = useFonts({
-    Inter_400Regular,
-    Inter_500Medium,
-    Inter_600SemiBold,
-    Inter_700Bold,
+    PlusJakartaSans_400Regular,
+    PlusJakartaSans_500Medium,
+    PlusJakartaSans_600SemiBold,
+    PlusJakartaSans_700Bold,
+    PlusJakartaSans_800ExtraBold,
     NotoSansSinhala_400Regular,
     NotoSansSinhala_500Medium,
     NotoSansSinhala_600SemiBold,
@@ -55,15 +61,11 @@ export default function App() {
     NotoSansTamil_500Medium,
     NotoSansTamil_600SemiBold,
     NotoSansTamil_700Bold,
-    SpaceGrotesk_400Regular,
-    SpaceGrotesk_500Medium,
-    SpaceGrotesk_600SemiBold,
-    SpaceGrotesk_700Bold,
-    // Screens from before the redesign reference Manrope by name. Registering the Inter
+    // Screens from before the redesign reference Manrope by name. Registering the same
     // files under those names gives the whole app one typeface without touching them.
-    Manrope_600SemiBold: Inter_600SemiBold,
-    Manrope_700Bold: Inter_700Bold,
-    Manrope_800ExtraBold: Inter_800ExtraBold,
+    Manrope_600SemiBold: PlusJakartaSans_600SemiBold,
+    Manrope_700Bold: PlusJakartaSans_700Bold,
+    Manrope_800ExtraBold: PlusJakartaSans_800ExtraBold,
   });
 
   const onLayout = useCallback(async () => {
