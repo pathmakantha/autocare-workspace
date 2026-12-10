@@ -1,6 +1,6 @@
 'use client';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { gsap, ScrollTrigger, useGSAP } from '@/lib/motion';
+import { gsap, useGSAP } from '@/lib/motion';
 import { MQ, MQ_CONDITIONS } from '@/lib/media';
 import { catalogBrands, catalogModels, type BodyStyle, type VehicleCategory } from '@/lib/catalog';
 import { groupKm, servicePlan } from '@/lib/service';
@@ -9,12 +9,11 @@ import { fmt, type Dict } from '@/i18n';
 import { VehicleArt } from '../art/VehicleArt';
 import { Magnetic } from '../Magnetic';
 import { RevealText } from '../RevealText';
-import { scrollToY } from '../SmoothScroll';
 
 const CATS: VehicleCategory[] = ['CAR', 'VAN', 'MOTORCYCLE', 'THREE_WHEELER'];
 const CAT_STYLE: Record<VehicleCategory, BodyStyle> = { CAR: 'sedan', VAN: 'van', MOTORCYCLE: 'motorcycle', THREE_WHEELER: 'threeWheeler' };
 const PREFERRED: Record<VehicleCategory, string> = { CAR: 'Toyota', VAN: 'Toyota', MOTORCYCLE: 'Honda', THREE_WHEELER: 'Bajaj' };
-const STEPS = 5;
+const clampKm = (v: string) => Math.max(0, Math.min(2000000, Number(v) || 0));
 
 function firstBrand(cat: VehicleCategory) {
   const list = catalogBrands(cat);
@@ -22,26 +21,25 @@ function firstBrand(cat: VehicleCategory) {
 }
 
 /**
- * The signature interaction. On desktop the section pins and scroll walks through five
- * steps: type → make → model → mileage → plan. Every choice comes from the app's own
- * catalogue and the plan from its service rule, and the final button opens the real app's
- * add-vehicle form with the choices filled in. On touch the steps are a plain list.
+ * The signature interaction: five fields in one card (type, make, model, mileage, last
+ * service). The makes and models come from the app's own catalogue and the result from
+ * its 5,000 km service rule. The button opens the real app's add-vehicle form with these
+ * choices filled in. Motion: the rows rise in order, the drawing drives in when the body
+ * style changes, and the result counts to its new value.
  */
 export function Demo({ t }: { t: Dict }) {
   const ref = useRef<HTMLElement>(null);
-  const stRef = useRef<ScrollTrigger | null>(null);
-  const [pinned, setPinned] = useState(false);
-  const [step, setStep] = useState(0);
+  const kmRef = useRef<HTMLSpanElement>(null);
+  const shown = useRef<number | null>(null);
   const [cat, setCat] = useState<VehicleCategory>('CAR');
   const [brand, setBrand] = useState('Toyota');
   const [model, setModel] = useState('Aqua');
   const [km, setKm] = useState(84150);
-  const [lastKm, setLastKm] = useState<number | null>(80150);
+  const [last, setLast] = useState(80150);
 
   const brands = useMemo(() => catalogBrands(cat), [cat]);
   const models = useMemo(() => catalogModels(cat, brand), [cat, brand]);
   const style: BodyStyle = models.find((m) => m.name === model)?.style ?? CAT_STYLE[cat];
-  const last = lastKm ?? km;
   const plan = servicePlan(km, last);
 
   const chooseCat = (c: VehicleCategory) => {
@@ -57,211 +55,148 @@ export function Demo({ t }: { t: Dict }) {
 
   useGSAP(
     () => {
+      const q = gsap.utils.selector(ref);
       const mm = gsap.matchMedia();
       mm.add(MQ_CONDITIONS, (ctx) => {
-        const { full } = ctx.conditions as Record<string, boolean>;
-        if (!full) return;
-        setPinned(true);
-        stRef.current = ScrollTrigger.create({
-          trigger: ref.current!.querySelector('.demo-stage'),
-          start: 'top top',
-          end: `+=${STEPS * 70}%`,
-          pin: true,
-          anticipatePin: 1,
-          onUpdate(self) {
-            setStep(Math.min(STEPS - 1, Math.floor(self.progress * STEPS)));
-            gsap.set(ref.current!.querySelector('.demo-rail-fill'), { scaleY: self.progress });
-          },
-        });
-        return () => {
-          stRef.current = null;
-          setPinned(false);
-          setStep(0);
-        };
+        const { reduce } = ctx.conditions as Record<string, boolean>;
+        if (reduce) return;
+        const st = { trigger: q('.demo-card')[0], start: 'top 80%', once: true };
+        gsap.from(q('.demo-card'), { y: 60, opacity: 0, duration: 1, ease: 'expo.out', scrollTrigger: st });
+        gsap.from(q('.demo-row'), { x: -24, opacity: 0, duration: 0.8, stagger: 0.08, delay: 0.2, scrollTrigger: st });
+        gsap.from(q('.demo-result'), { y: 40, opacity: 0, duration: 0.9, delay: 0.45, ease: 'expo.out', scrollTrigger: st });
       });
       return () => mm.revert();
     },
     { scope: ref }
   );
 
-  // Each new step's panel rises in; each new body style drives in.
-  useEffect(() => {
-    const panels = gsap.utils.toArray<HTMLElement>('[data-panel]', ref.current);
-    if (!pinned) {
-      gsap.set(panels, { clearProps: 'opacity,transform,clipPath' });
-      return;
-    }
-    const panel = panels[step];
-    gsap.set(panels.filter((p) => p !== panel), { opacity: 0, overwrite: true });
-    if (matchMedia(MQ.reduce).matches) {
-      gsap.set(panel, { opacity: 1 });
-      return;
-    }
-    if (panel) gsap.fromTo(panel, { y: 28, opacity: 0, clipPath: 'inset(0 0 30% 0)' }, { y: 0, opacity: 1, clipPath: 'inset(0 0 0% 0)', duration: 0.6, ease: 'expo.out' });
-  }, [step, pinned]);
+  // A new body style drives in from the left.
   useEffect(() => {
     if (matchMedia(MQ.reduce).matches) return;
     const car = ref.current?.querySelector('.demo-car');
-    if (car) gsap.fromTo(car, { xPercent: -18, opacity: 0 }, { xPercent: 0, opacity: 1, duration: 0.8, ease: 'expo.out' });
+    if (car) gsap.fromTo(car, { xPercent: -24, opacity: 0 }, { xPercent: 0, opacity: 1, duration: 0.9, ease: 'expo.out' });
   }, [style]);
 
-  /** Step buttons (and keyboard focus) scroll the pinned section to that step. */
-  const goTo = (i: number) => {
-    const st = stRef.current;
-    if (!st) return;
-    scrollToY(st.start + ((i + 0.5) / STEPS) * (st.end - st.start));
-  };
+  // The result counts from its last value to the new one.
+  useEffect(() => {
+    const el = kmRef.current;
+    if (!el) return;
+    const from = shown.current ?? plan.dueKm;
+    shown.current = plan.dueKm;
+    if (from === plan.dueKm || matchMedia(MQ.reduce).matches) {
+      el.textContent = groupKm(plan.dueKm);
+      return;
+    }
+    const o = { v: from };
+    const tween = gsap.to(o, { v: plan.dueKm, duration: 0.7, ease: 'power3.out', onUpdate: () => (el.textContent = groupKm(Math.round(o.v))) });
+    return () => {
+      tween.kill();
+    };
+  }, [plan.dueKm]);
 
-  const panelProps = (i: number) => ({
-    'data-panel': i,
-    className: `demo-panel${pinned && i !== step ? ' is-off' : ''}`,
-    inert: pinned && i !== step ? true : undefined,
-    'aria-labelledby': `demo-step-${i}`,
-  });
+  const rows = [
+    {
+      id: 'demo-type',
+      label: t.demo.steps[0],
+      control: (
+        <select id="demo-type" value={cat} onChange={(e) => chooseCat(e.target.value as VehicleCategory)}>
+          {CATS.map((c) => (
+            <option key={c} value={c}>
+              {t.demo.categories[c]}
+            </option>
+          ))}
+        </select>
+      ),
+    },
+    {
+      id: 'demo-make',
+      label: t.demo.steps[1],
+      control: (
+        <select id="demo-make" value={brand} onChange={(e) => chooseBrand(e.target.value)}>
+          {brands.map((b) => (
+            <option key={b}>{b}</option>
+          ))}
+        </select>
+      ),
+    },
+    {
+      id: 'demo-model',
+      label: t.demo.steps[2],
+      control: (
+        <select id="demo-model" value={model} onChange={(e) => setModel(e.target.value)}>
+          {models.map((m) => (
+            <option key={m.name}>{m.name}</option>
+          ))}
+        </select>
+      ),
+    },
+    {
+      id: 'demo-km',
+      label: t.demo.mileage,
+      control: (
+        <span className="input-wrap">
+          <input id="demo-km" type="number" inputMode="numeric" min={0} max={2000000} step={50} value={km} onChange={(e) => setKm(clampKm(e.target.value))} />
+          <span>{t.demo.km}</span>
+        </span>
+      ),
+    },
+    {
+      id: 'demo-last',
+      label: t.demo.lastService,
+      control: (
+        <span className="input-wrap">
+          <input id="demo-last" type="number" inputMode="numeric" min={0} max={2000000} step={50} value={last} onChange={(e) => setLast(clampKm(e.target.value))} />
+          <span>{t.demo.km}</span>
+        </span>
+      ),
+    },
+  ];
 
   return (
-    <section ref={ref} id="demo" className={`demo${pinned ? ' is-pinned' : ''}`} aria-labelledby="demo-title">
-      <div className="demo-stage">
-        <div className="demo-side">
-          <RevealText as="h2" id="demo-title" className="display-3" text={t.demo.title} />
-          <p className="muted">{t.demo.body}</p>
-          <ol className="demo-steps">
-            <span className="demo-rail" aria-hidden>
-              <span className="demo-rail-fill" />
-            </span>
-            {t.demo.steps.map((s, i) => (
-              <li key={s}>
-                <button
-                  type="button"
-                  id={`demo-step-${i}`}
-                  className={i === step && pinned ? 'is-on' : undefined}
-                  aria-current={pinned && i === step ? 'step' : undefined}
-                  onClick={() => goTo(i)}
-                  onFocus={() => pinned && i !== step && goTo(i)}
-                  tabIndex={pinned ? 0 : -1}
-                >
-                  <span className="num">{i + 1}</span>
-                  {s}
-                </button>
+    <section ref={ref} id="demo" className="demo" aria-labelledby="demo-title">
+      <div className="demo-head">
+        <RevealText as="h2" id="demo-title" className="display-1" text={t.demo.title} />
+        <p className="lead">{t.demo.body}</p>
+      </div>
+      <div className="demo-card">
+        <form className="demo-form" onSubmit={(e) => e.preventDefault()}>
+          <ol>
+            {rows.map((r, i) => (
+              <li key={r.id} className="demo-row">
+                <span className="demo-num" aria-hidden>
+                  {i + 1}
+                </span>
+                <label htmlFor={r.id}>{r.label}</label>
+                {r.control}
               </li>
             ))}
           </ol>
-          <p className="sr-only" aria-live="polite">
-            {pinned ? `${fmt(t.demo.stepOf, { n: step + 1, total: STEPS })}: ${t.demo.steps[step]}` : ''}
-          </p>
-        </div>
+          <p className="muted small demo-hint">{t.demo.lastServiceHint}</p>
+        </form>
 
-        <div className="demo-main">
+        <div className="demo-out">
           <div className="demo-visual" aria-hidden>
+            <span className="demo-orb" />
             <div className="demo-car">
               <VehicleArt bodyStyle={style} className="demo-svg" />
             </div>
-            <div className="demo-readout">
-              <span className="demo-name">
-                {brand} {model}
-              </span>
-              <span className="demo-km">
-                {groupKm(km)} <small>{t.demo.km}</small>
-              </span>
-              <span className="demo-gauge">
-                <span style={{ transform: `scaleX(${plan.pct / 100})` }} className={plan.remainingKm < 0 ? 'over' : undefined} />
-              </span>
-            </div>
           </div>
-
-          <div className="demo-panels">
-            <fieldset {...panelProps(0)}>
-              <legend className="panel-title">{t.demo.steps[0]}</legend>
-              <div className="choice-grid cats" role="radiogroup">
-                {CATS.map((c) => (
-                  <label key={c} className={`choice${cat === c ? ' is-on' : ''}`}>
-                    <input type="radio" name="demo-cat" checked={cat === c} onChange={() => chooseCat(c)} />
-                    <VehicleArt bodyStyle={CAT_STYLE[c]} className="choice-svg" />
-                    <span>{t.demo.categories[c]}</span>
-                  </label>
-                ))}
-              </div>
-            </fieldset>
-
-            <fieldset {...panelProps(1)}>
-              <legend className="panel-title">{t.demo.pickMake}</legend>
-              <div className="choice-grid chips">
-                {brands.map((b) => (
-                  <label key={b} className={`chip${brand === b ? ' is-on' : ''}`}>
-                    <input type="radio" name="demo-brand" checked={brand === b} onChange={() => chooseBrand(b)} />
-                    {b}
-                  </label>
-                ))}
-              </div>
-            </fieldset>
-
-            <fieldset {...panelProps(2)}>
-              <legend className="panel-title">{t.demo.pickModel}</legend>
-              <div className="choice-grid chips">
-                {models.map((m) => (
-                  <label key={m.name} className={`chip${model === m.name ? ' is-on' : ''}`}>
-                    <input type="radio" name="demo-model" checked={model === m.name} onChange={() => setModel(m.name)} />
-                    {m.name}
-                  </label>
-                ))}
-              </div>
-            </fieldset>
-
-            <fieldset {...panelProps(3)}>
-              <legend className="panel-title">{t.demo.steps[3]}</legend>
-              <div className="fields">
-                <label className="field">
-                  <span>{t.demo.mileage}</span>
-                  <span className="input-wrap">
-                    <input
-                      type="number"
-                      inputMode="numeric"
-                      min={0}
-                      max={2000000}
-                      step={50}
-                      value={km}
-                      onChange={(e) => setKm(Math.max(0, Math.min(2000000, Number(e.target.value) || 0)))}
-                    />
-                    <span>{t.demo.km}</span>
-                  </span>
-                </label>
-                <label className="field">
-                  <span>{t.demo.lastService}</span>
-                  <span className="input-wrap">
-                    <input
-                      type="number"
-                      inputMode="numeric"
-                      min={0}
-                      max={2000000}
-                      step={50}
-                      value={last}
-                      onChange={(e) => setLastKm(Math.max(0, Math.min(2000000, Number(e.target.value) || 0)))}
-                    />
-                    <span>{t.demo.km}</span>
-                  </span>
-                  <small className="muted">{t.demo.lastServiceHint}</small>
-                </label>
-              </div>
-            </fieldset>
-
-            <div {...panelProps(4)} role="group">
-              <p className="panel-title" id="demo-result-title">
-                {t.demo.steps[4]}
-              </p>
-              <p className="result-big">{fmt(t.demo.dueAt, { km: groupKm(plan.dueKm) })}</p>
-              <p className={`result-sub${plan.remainingKm < 0 ? ' over' : ''}`}>
-                {plan.remainingKm < 0 ? fmt(t.demo.overdue, { km: groupKm(-plan.remainingKm) }) : fmt(t.demo.toGo, { km: groupKm(plan.remainingKm) })}
-              </p>
-              <p className="muted small">{t.demo.rule}</p>
-              <p className="muted small">{t.demo.renewals}</p>
-              <Magnetic>
-                <a className="btn btn-solid btn-lg" href={appLinks.addVehicle({ type: cat, brand, model, mileage: km })}>
-                  {t.demo.cta}
-                </a>
-              </Magnetic>
-              <p className="muted small">{t.demo.ctaNote}</p>
-            </div>
+          <div className="demo-result" aria-live="polite">
+            <span className="demo-result-label">{t.demo.nextAt}</span>
+            <span className="demo-result-km">
+              <span ref={kmRef}>{groupKm(plan.dueKm)}</span> {t.demo.km}
+            </span>
+            <span className={`demo-result-sub${plan.remainingKm < 0 ? ' over' : ''}`}>
+              {plan.remainingKm < 0 ? fmt(t.demo.overdue, { km: groupKm(-plan.remainingKm) }) : fmt(t.demo.toGo, { km: groupKm(plan.remainingKm) })}
+            </span>
           </div>
+          <p className="muted small">{t.demo.rule}</p>
+          <Magnetic>
+            <a className="btn btn-solid btn-lg" href={appLinks.addVehicle({ type: cat, brand, model, mileage: km })}>
+              {t.demo.cta}
+            </a>
+          </Magnetic>
+          <p className="muted small">{t.demo.ctaNote}</p>
         </div>
       </div>
     </section>

@@ -1,11 +1,11 @@
 'use client';
 import { useRef } from 'react';
-import Image from 'next/image';
 import { gsap, ScrollTrigger, useGSAP } from '@/lib/motion';
 import { MQ_CONDITIONS } from '@/lib/media';
 import type { Dict, Locale } from '@/i18n';
 import { RevealText } from '../RevealText';
 import { Phone, type Screen } from '../Phone';
+import { ScreenCrop, type Crop } from '../ScreenCrop';
 import { scrollToY } from '../SmoothScroll';
 
 /** The screen for each chapter. The frame starts on Home, the screen the hero shows. */
@@ -16,13 +16,15 @@ const SCREENS: Screen[] = ['service-new', 'reminders', 'documents', 'expenses'];
  * 780 × 1688 capture: the mileage field, the licence reminder, the insurance policy and
  * the month's total. They are crops of the real screens, not redrawn UI.
  */
-const LIFTS: { x: number; y: number; w: number; h: number }[] = [
+const LIFTS: Crop[] = [
   { x: 20, y: 712, w: 740, h: 178 },
   { x: 20, y: 615, w: 740, h: 198 },
   { x: 20, y: 903, w: 740, h: 184 },
   { x: 20, y: 318, w: 740, h: 404 },
 ];
 
+/** Where each chapter sits on the January to December axis. */
+const AT_MONTH = [0, 2, 5, 11];
 const STEP = 1.2; // timeline units per chapter
 const easeTravel = gsap.parseEase('power2.inOut');
 
@@ -32,7 +34,8 @@ const easeTravel = gsap.parseEase('power2.inOut');
  *     scrolls, so the same device carries the story (no cut).
  *  2. Each chapter swaps the copy (blurred rise), wipes in its real screen and lifts the
  *     part of the screen that matters out beside the phone.
- *  3. The steps along the bottom fill as each chapter plays, and jump to it when pressed.
+ *  3. A January to December axis fills up to each chapter's month; the four marked
+ *     months are buttons that jump to their chapter.
  * Everything is scrubbed and reversible. On touch and with reduced motion the chapters
  * are a plain list, each with its own screen, and the hero phone stays where it is.
  */
@@ -55,16 +58,16 @@ export function Story({ t, lang }: { t: Dict; lang: Locale }) {
           const texts = q('.chapter');
           const shots = q('.story-shot');
           const lifts = q('.story-lift');
-          const lines = q('.story-step-line');
-          const steps = q('.story-step');
+          const fill = q('.story-axis-fill');
+          const steps = q('.story-mark');
           const frame = q('.story-frame')[0];
 
           // The first chapter's copy is already there while the phone travels in.
           gsap.set(texts.slice(1), { autoAlpha: 0, y: 40, filter: 'blur(8px)' });
           gsap.set(shots.slice(1), { clipPath: 'inset(100% 0% 0% 0%)' });
           gsap.set(lifts, { autoAlpha: 0, xPercent: -40, scale: 0.72, transformOrigin: '0% 50%' });
-          gsap.set(lines, { scaleX: 0, transformOrigin: '0% 50%' });
-          gsap.set(steps, { opacity: 0.45 });
+          gsap.set(fill, { scaleX: 0, transformOrigin: '0% 50%' });
+          gsap.set(steps, { opacity: 0.5 });
 
           const tl = gsap.timeline({
             defaults: { ease: 'power2.inOut', duration: 0.8 },
@@ -85,13 +88,13 @@ export function Story({ t, lang }: { t: Dict; lang: Locale }) {
             if (i > 0) {
               tl.to(texts[i - 1], { autoAlpha: 0, y: -32, filter: 'blur(8px)', duration: 0.5 }, at)
                 .to(lifts[i - 1], { autoAlpha: 0, xPercent: -40, scale: 0.72, duration: 0.5 }, at)
-                .to(steps[i - 1], { opacity: 0.45, duration: 0.4 }, at);
+                .to(steps[i - 1], { opacity: 0.5, duration: 0.4 }, at);
             }
             tl.to(shots[i + 1], { clipPath: 'inset(0% 0% 0% 0%)', duration: 0.7 }, at);
             if (i > 0) tl.to(texts[i], { autoAlpha: 1, y: 0, filter: 'blur(0px)', ease: 'power3.out' }, at + 0.25);
             tl.to(lifts[i], { autoAlpha: 1, xPercent: 0, scale: 1, ease: 'power3.out' }, at + 0.4)
               .to(steps[i], { opacity: 1, duration: 0.4 }, at)
-              .to(lines[i], { scaleX: 1, ease: 'none', duration: STEP }, at);
+              .to(fill, { scaleX: AT_MONTH[i] / 11, duration: 0.9 }, at);
           });
           tl.to({}, { duration: total - tl.duration() });
 
@@ -167,7 +170,32 @@ export function Story({ t, lang }: { t: Dict; lang: Locale }) {
     <section ref={ref} id="how" className="story" aria-labelledby="story-title">
       <div className="story-stage">
         <div className="story-head">
-          <RevealText as="h2" id="story-title" className="display-3" text={t.story.title} />
+          <RevealText as="h2" id="story-title" className="display-2" text={t.story.title} />
+          <p className="lead">{t.story.subtitle}</p>
+        </div>
+        <div className="story-axis">
+          <span className="story-axis-line" aria-hidden>
+            <span className="story-axis-fill" />
+          </span>
+          <ol className="story-axis-months">
+            {t.story.months.map((m, mi) => {
+              const ci = AT_MONTH.indexOf(mi);
+              return (
+                <li key={m}>
+                  {ci < 0 ? (
+                    <span className="story-axis-label" aria-hidden>
+                      {m}
+                    </span>
+                  ) : (
+                    <button type="button" className="story-mark" onClick={() => goTo(ci)} aria-label={`${chapters[ci].when}: ${chapters[ci].title}`}>
+                      <span className="story-dot" aria-hidden />
+                      {m}
+                    </button>
+                  )}
+                </li>
+              );
+            })}
+          </ol>
         </div>
         <div className="story-body">
           <ol className="story-chapters">
@@ -194,32 +222,10 @@ export function Story({ t, lang }: { t: Dict; lang: Locale }) {
           </div>
           <div className="story-lifts" aria-hidden>
             {LIFTS.map((l, i) => (
-              <div
-                key={SCREENS[i]}
-                className="story-lift"
-                style={{
-                  aspectRatio: `${l.w} / ${l.h}`,
-                  ['--lw' as string]: `${(780 / l.w) * 100}%`,
-                  ['--lx' as string]: `${(-l.x / l.w) * 100}%`,
-                  ['--ly' as string]: `${(-l.y / l.h) * 100}%`,
-                }}
-              >
-                <Image src={`/screens/${lang}/${SCREENS[i]}.jpg`} alt="" width={780} height={1688} sizes="900px" />
-              </div>
+              <ScreenCrop key={SCREENS[i]} lang={lang} screen={SCREENS[i]} crop={l} className="story-lift" sizes="900px" />
             ))}
           </div>
         </div>
-        <ol className="story-steps">
-          {chapters.map((c, i) => (
-            <li key={c.when}>
-              <button type="button" className="story-step" onClick={() => goTo(i)}>
-                <span className="story-step-line" aria-hidden />
-                <span className="story-step-when">{c.when}</span>
-                <span className="story-step-title">{c.title}</span>
-              </button>
-            </li>
-          ))}
-        </ol>
       </div>
     </section>
   );

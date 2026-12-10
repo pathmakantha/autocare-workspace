@@ -2,7 +2,6 @@ import { notFound } from 'next/navigation';
 import { getDictionary, hasLocale } from '@/i18n';
 import { Header } from '@/components/Header';
 import { Hero } from '@/components/sections/Hero';
-import { Expand } from '@/components/sections/Expand';
 import { Story } from '@/components/sections/Story';
 import { Demo } from '@/components/sections/Demo';
 import { Gallery } from '@/components/sections/Gallery';
@@ -20,7 +19,6 @@ export default async function Page({ params }: PageProps<'/[lang]'>) {
       <main id="main" tabIndex={-1}>
         <Hero t={t} lang={lang} />
         <Story t={t} lang={lang} />
-        <Expand t={t} lang={lang} />
         <Demo t={t} />
         <Gallery t={t} />
         <Features t={t} lang={lang} />

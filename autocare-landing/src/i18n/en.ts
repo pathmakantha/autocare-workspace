@@ -39,8 +39,10 @@ const en = {
     notices: ['Revenue licence due in 14 days', 'Oil and filter logged at 80,150 km', 'Emission test next month'],
   },
   story: {
+    months: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
+    subtitle: 'Your vehicle’s year, organised in one place.',
     eyebrow: 'A year with AutoCare',
-    title: 'How one year looks',
+    title: 'A year with AutoCare',
     chapters: [
       { when: 'January', title: 'Service logged', body: 'Oil and filter at 84,150 km. The next service is set for 89,150 km.' },
       { when: 'March', title: 'Licence reminder', body: 'Two weeks before the revenue licence expires, a reminder arrives.' },
@@ -49,9 +51,10 @@ const en = {
     ],
   },
   demo: {
+    nextAt: 'Next service at',
     eyebrow: 'Try it',
-    title: 'Set up your vehicle in five steps',
-    body: 'The same makes, models and service rule the app uses. Change anything as you go.',
+    title: 'Try it',
+    body: 'Set up your vehicle in a few steps and see when the next service is due.',
     steps: ['Type', 'Make', 'Model', 'Mileage', 'Your plan'],
     categories: { CAR: 'Car', VAN: 'Van', MOTORCYCLE: 'Motorcycle', THREE_WHEELER: 'Three-wheeler' },
     pickMake: 'Choose the make',
@@ -71,8 +74,8 @@ const en = {
   },
   gallery: {
     eyebrow: 'Vehicles',
-    title: 'Whatever you drive',
-    body: 'Pick the make and model and AutoCare draws the right shape. Or add a photo of your own.',
+    title: 'Works with your vehicle',
+    body: 'Cars, vans, motorcycles and three-wheelers. Keep the service records, documents and costs for each one.',
     styles: {
       sedan: 'Sedan',
       hatchback: 'Hatchback',
@@ -88,7 +91,7 @@ const en = {
   },
   features: {
     eyebrow: 'Features',
-    title: 'What’s in the app',
+    title: 'Everything for your vehicle, in one place',
     items: [
       { title: 'Service history', body: 'Every service, repair and part, with the mileage and the garage, in order.' },
       { title: 'Renewal reminders', body: 'Revenue licence, insurance, emission test and your next service, each reminded before it’s due.' },

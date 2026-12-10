@@ -6,9 +6,14 @@ import { appLinks } from '@/lib/links';
 import type { Dict, Locale } from '@/i18n';
 import { Magnetic } from '../Magnetic';
 import { RevealText } from '../RevealText';
-import { Phone } from '../Phone';
+import { VehicleArt } from '../art/VehicleArt';
+import { ScreenCrop } from '../ScreenCrop';
 
-/** Final call to action: the panel opens from a small window to the full width, then the copy rises. */
+/**
+ * Closing call to action. Beside the copy, the documents list from the app (licence,
+ * emission certificate, insurance) stands behind a car; on desktop the list rises and
+ * the car drives in as the section scrolls into view.
+ */
 export function FinalCta({ t, lang }: { t: Dict; lang: Locale }) {
   const ref = useRef<HTMLElement>(null);
   useGSAP(
@@ -18,12 +23,10 @@ export function FinalCta({ t, lang }: { t: Dict; lang: Locale }) {
       mm.add(MQ_CONDITIONS, (ctx) => {
         const { full, light } = ctx.conditions as Record<string, boolean>;
         if (full) {
-          gsap.fromTo(
-            q('.cta-panel'),
-            { clipPath: 'inset(22% 30% 22% 30% round 40px)' },
-            { clipPath: 'inset(0% 0% 0% 0% round 28px)', ease: 'none', scrollTrigger: { trigger: ref.current, start: 'top 85%', end: 'top 15%', scrub: 0.6 } }
-          );
-          gsap.fromTo(q('.cta-phone'), { yPercent: 30 }, { yPercent: 6, ease: 'none', scrollTrigger: { trigger: ref.current, start: 'top bottom', end: 'bottom top', scrub: true } });
+          const tl = gsap.timeline({ scrollTrigger: { trigger: ref.current, start: 'top 85%', end: 'top 25%', scrub: 0.8 } });
+          tl.from(q('.cta-panel'), { clipPath: 'inset(10% 8% 10% 8% round 48px)', ease: 'none', duration: 1 }, 0)
+            .from(q('.cta-card'), { y: 120, rotate: 4, opacity: 0, ease: 'power3.out', duration: 0.8 }, 0.15)
+            .from(q('.cta-car'), { xPercent: -70, opacity: 0, ease: 'power3.out', duration: 0.8 }, 0.35);
         }
         if (full || light) {
           gsap.from(q('.cta-actions > *'), { y: 24, opacity: 0, stagger: 0.08, duration: 0.8, scrollTrigger: { trigger: q('.cta-actions')[0], start: 'top 90%', once: true } });
@@ -37,20 +40,25 @@ export function FinalCta({ t, lang }: { t: Dict; lang: Locale }) {
   return (
     <section ref={ref} className="final" aria-labelledby="cta-title">
       <div className="cta-panel">
-        <div className="cta-phone" aria-hidden>
-          <Phone t={t} lang={lang} screen="vehicle" decorative sizes="(max-width: 1023px) 60vw, 320px" />
-        </div>
-        <RevealText as="h2" id="cta-title" className="display-1 cta-title" text={t.cta.title} by="words" />
-        <p className="cta-body">{t.cta.body}</p>
-        <div className="cta-actions">
-          <Magnetic>
-            <a className="btn btn-light btn-lg" href={appLinks.signUp}>
-              {t.cta.primary}
+        <div className="cta-copy">
+          <RevealText as="h2" id="cta-title" className="display-1 cta-title" text={t.cta.title} by="words" />
+          <p className="lead">{t.cta.body}</p>
+          <div className="cta-actions">
+            <Magnetic>
+              <a className="btn btn-solid btn-lg" href={appLinks.signUp}>
+                {t.cta.primary}
+              </a>
+            </Magnetic>
+            <a className="btn btn-link btn-lg" href={appLinks.signIn}>
+              {t.cta.secondary}
             </a>
-          </Magnetic>
-          <a className="btn btn-outline-light btn-lg" href={appLinks.signIn}>
-            {t.cta.secondary}
-          </a>
+          </div>
+        </div>
+        <div className="cta-art" aria-hidden>
+          <ScreenCrop lang={lang} screen="documents" crop={{ x: 20, y: 540, w: 740, h: 536 }} className="cta-card" sizes="520px" />
+          <div className="cta-car">
+            <VehicleArt bodyStyle="hatchback" className="cta-svg" />
+          </div>
         </div>
       </div>
     </section>
