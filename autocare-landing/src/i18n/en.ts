@@ -122,6 +122,7 @@ const en = {
   footer: {
     rights: 'AutoCare',
     note: 'Made for drivers in Sri Lanka.',
+    privacy: 'Privacy',
   },
 };
 

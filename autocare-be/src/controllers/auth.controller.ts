@@ -173,3 +173,42 @@ export async function logoutAll(req: Request, res: Response) {
   });
   return res.json({ ok: true, user: toUserDto(user) });
 }
+
+const deleteAccountSchema = z.object({
+  // Accounts with a password confirm with it; Google-only accounts retype their email.
+  password: z.string().min(1).max(200).optional(),
+  email: z.string().trim().max(320).optional(),
+});
+
+/**
+ * Permanently deletes the account and everything stored with it (vehicles, records,
+ * documents, reminders, expenses, reset codes all cascade from User). A stolen session
+ * alone must not be enough, so the caller proves it again: the password, or for an
+ * account that only signs in with Google, its email address typed out.
+ */
+export async function deleteAccount(req: Request, res: Response) {
+  const parsed = deleteAccountSchema.safeParse(req.body ?? {});
+  if (!parsed.success) return res.status(400).json({ message: firstIssue(parsed.error) });
+  const user = await prisma.user.findUnique({ where: { id: req.userId } });
+  if (!user) return res.status(404).json({ message: 'Account not found' });
+
+  if (user.password) {
+    const ok = parsed.data.password ? await verifyPassword(parsed.data.password, user.password) : false;
+    if (!ok) return res.status(401).json({ message: 'Password is incorrect' });
+  } else if ((parsed.data.email ?? '').toLowerCase() !== user.email.toLowerCase()) {
+    return res.status(401).json({ message: 'Type your email address to confirm' });
+  }
+
+  await prisma.user.delete({ where: { id: user.id } });
+
+  // Also remove the sign-in record Google sign-in created in our Firebase project. The
+  // AutoCare data is already gone, so a failure here is logged, not reported as one.
+  if (user.firebaseUid) {
+    try {
+      await (await getFirebaseAuth()).deleteUser(user.firebaseUid);
+    } catch (err) {
+      console.warn('Account deleted but its Firebase sign-in record was not:', (err as Error).message);
+    }
+  }
+  return res.json({ ok: true });
+}

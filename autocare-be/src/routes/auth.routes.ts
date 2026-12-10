@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { asyncHandler } from '../middleware/asyncHandler';
 import {
+  deleteAccount,
   googleAuth,
   login,
   logoutAll,
@@ -32,6 +33,8 @@ router.post('/login', loginLimiter, asyncHandler(login));
 router.post('/google', loginLimiter, asyncHandler(googleAuth));
 router.get('/me', requireAuth, asyncHandler(me));
 router.patch('/me', requireAuth, asyncHandler(updateMe));
+// Permanent account deletion. Rate limited like login because it checks a password.
+router.delete('/me', requireAuth, loginLimiter, asyncHandler(deleteAccount));
 
 // Password reset: request a code, trade the code for a short-lived token, then use that
 // token (not the code) to set the new password.

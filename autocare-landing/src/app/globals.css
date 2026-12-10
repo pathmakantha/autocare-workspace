@@ -1363,3 +1363,60 @@ html[lang='ta'] .chapter-title {
     scroll-behavior: auto !important;
   }
 }
+
+/* Privacy policy: a plain reading page. */
+.legal-bar {
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 24px var(--pad) 0;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+}
+.legal-back {
+  color: var(--blue);
+  font-weight: 600;
+  text-decoration: none;
+}
+.legal-back:hover {
+  text-decoration: underline;
+}
+.legal {
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 40px var(--pad) 64px;
+  color: var(--ink);
+  font-family: var(--f-body);
+  line-height: 1.65;
+}
+.legal h1 {
+  font-family: var(--f-display);
+  font-size: clamp(2rem, 5vw, 2.75rem);
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  margin: 0;
+}
+.legal-date {
+  color: var(--muted);
+  margin: 8px 0 32px;
+}
+.legal h2 {
+  font-size: 1.2rem;
+  line-height: 1.35;
+  margin: 36px 0 8px;
+}
+.legal p,
+.legal li {
+  max-width: 68ch;
+}
+.legal ul {
+  padding-left: 1.2em;
+  margin: 8px 0 12px;
+}
+.legal li + li {
+  margin-top: 6px;
+}
+.legal a {
+  color: var(--blue);
+}

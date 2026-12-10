@@ -124,6 +124,7 @@ const ta: Dict = {
   footer: {
     rights: 'AutoCare',
     note: 'இலங்கை ஓட்டுநர்களுக்காக உருவாக்கப்பட்டது.',
+    privacy: 'தனியுரிமை',
   },
 };
 

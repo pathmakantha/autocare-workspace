@@ -1,9 +1,9 @@
 import { useVehicles } from '@/hooks/useVehicles';
 import React, { useState } from 'react';
-import { Switch, View } from 'react-native';
+import { Linking, Switch, View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { Download, EyeOff, IdCard, Lock, SlidersHorizontal } from 'lucide-react-native';
+import { Download, EyeOff, FileText, IdCard, Lock, SlidersHorizontal, Trash2 } from 'lucide-react-native';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import { toggleSetting } from '@/redux/slices/settingsSlice';
 import { useTheme } from '@/hooks/useTheme';
@@ -20,6 +20,10 @@ import { useConfirm } from '@/components/ui/ConfirmDialog';
 import { ListGroup, ListRow } from '@/components/ui/ListRow';
 import { SectionHeader } from '@/components/ui/SectionHeader';
 import { useToast } from '@/components/ui/Toast';
+import { Sheet } from '@/components/ui/Sheet';
+import { TextField } from '@/components/ui/TextField';
+import { Button } from '@/components/ui/Button';
+import { PRIVACY_POLICY_URL } from '@/utils/links';
 
 type Nav = NativeStackNavigationProp<RootStackParamList>;
 
@@ -34,6 +38,12 @@ export default function PrivacyScreen() {
   const session = useSessionActions();
   const [busy, setBusy] = useState(false);
   const isGuest = useAppSelector((s) => s.auth.isGuest);
+  const user = useAppSelector((s) => s.auth.user);
+  const lang = useAppSelector((s) => s.settings.language);
+  const usesPassword = user?.hasPassword !== false;
+  const [deleteOpen, setDeleteOpen] = useState(false);
+  const [deleteInput, setDeleteInput] = useState('');
+  const [deleteError, setDeleteError] = useState('');
   const privacyMode = useAppSelector((s) => s.settings.privacyMode);
   const vehicles = useVehicles();
   const serviceRecords = useAppSelector((s) => s.maintenance.records);
@@ -66,6 +76,27 @@ export default function PrivacyScreen() {
     } finally {
       setBusy(false);
     }
+  };
+
+  const deleteAccount = async () => {
+    if (!deleteInput.trim()) return;
+    setBusy(true);
+    setDeleteError('');
+    try {
+      await session.deleteAccount(usesPassword ? { password: deleteInput } : { email: deleteInput.trim() });
+      setDeleteOpen(false);
+      toast(t.deleteAccountDone);
+    } catch (err) {
+      const msg = (err as { response?: { data?: { message?: string } } })?.response?.data?.message;
+      setDeleteError(msg || t.deleteAccountConfirmPw);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const deleteGuestData = async () => {
+    if (!(await confirm({ title: t.deleteGuestData, body: t.deleteGuestBody, confirmLabel: t.deleteGuestData, destructive: true }))) return;
+    await session.resetGuest();
   };
 
   return (
@@ -106,6 +137,57 @@ export default function PrivacyScreen() {
           </ListGroup>
         </View>
       )}
+
+      <View style={{ marginTop: space[6] }}>
+        <ListGroup>
+          <ListRow
+            icon={FileText}
+            title={t.privacyPolicy}
+            subtitle={t.privacyPolicyBody}
+            chevron
+            onPress={() => Linking.openURL(`${PRIVACY_POLICY_URL}/${lang === 'si' || lang === 'ta' ? lang : 'en'}/privacy`)}
+          />
+          {isGuest ? (
+            <ListRow icon={Trash2} iconTone="danger" title={t.deleteGuestData} subtitle={t.deleteGuestBody} onPress={deleteGuestData} />
+          ) : (
+            <ListRow
+              icon={Trash2}
+              iconTone="danger"
+              title={t.deleteAccount}
+              subtitle={t.deleteAccountBody}
+              onPress={() => {
+                setDeleteInput('');
+                setDeleteError('');
+                setDeleteOpen(true);
+              }}
+            />
+          )}
+        </ListGroup>
+      </View>
+
+      <Sheet
+        visible={deleteOpen}
+        onClose={() => setDeleteOpen(false)}
+        title={t.deleteAccount}
+        footer={
+          <View style={{ flexDirection: 'row', gap: space[3] }}>
+            <Button label={legacy.cancel} variant="secondary" onPress={() => setDeleteOpen(false)} style={{ flex: 1 }} />
+            <Button label={t.deleteAccount} variant="danger" onPress={busy ? undefined : deleteAccount} disabled={busy || !deleteInput.trim()} style={{ flex: 1 }} />
+          </View>
+        }
+      >
+        <AppText variant="body" color="textMuted" style={{ marginBottom: space[4] }}>
+          {usesPassword ? t.deleteAccountConfirmPw : t.deleteAccountConfirmEmail}
+        </AppText>
+        <TextField
+          label={usesPassword ? t.passwordLabel : t.emailAddress}
+          value={deleteInput}
+          onChangeText={setDeleteInput}
+          secureTextEntry={usesPassword}
+          autoCapitalize="none"
+          error={deleteError || undefined}
+        />
+      </Sheet>
 
       <View style={{ flexDirection: 'row', gap: space[2], marginTop: space[6] }}>
         <Lock size={16} color={c.textMuted} style={{ marginTop: 2 }} />

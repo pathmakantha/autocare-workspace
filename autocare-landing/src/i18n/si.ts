@@ -124,6 +124,7 @@ const si: Dict = {
   footer: {
     rights: 'AutoCare',
     note: 'ශ්‍රී ලංකාවේ රියදුරන් සඳහා නිර්මාණය කළා.',
+    privacy: 'රහස්‍යතාව',
   },
 };
 
