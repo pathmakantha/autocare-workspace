@@ -4,7 +4,6 @@ import { Header } from '@/components/Header';
 import { Tones } from '@/components/Tones';
 import { Hero } from '@/components/sections/Hero';
 import { Expand } from '@/components/sections/Expand';
-import { Layers } from '@/components/sections/Layers';
 import { Story } from '@/components/sections/Story';
 import { Demo } from '@/components/sections/Demo';
 import { Gallery } from '@/components/sections/Gallery';
@@ -21,14 +20,13 @@ export default async function Page({ params }: PageProps<'/[lang]'>) {
       <Tones />
       <Header t={t} lang={lang} />
       <main id="main" tabIndex={-1}>
-        <Hero t={t} />
-        <Expand t={t} />
-        <Layers t={t} />
-        <Story t={t} />
+        <Hero t={t} lang={lang} />
+        <Expand t={t} lang={lang} />
+        <Story t={t} lang={lang} />
         <Demo t={t} />
         <Gallery t={t} />
-        <Features t={t} />
-        <FinalCta t={t} />
+        <Features t={t} lang={lang} />
+        <FinalCta t={t} lang={lang} />
       </main>
       <Footer t={t} lang={lang} />
     </>

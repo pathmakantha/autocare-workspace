@@ -98,6 +98,18 @@ const en = {
       { title: 'Three languages', body: 'Use it in Sinhala, Tamil or English, on your phone or your computer.' },
     ],
   },
+  screens: {
+    note: 'App screens shown with example data.',
+    alt: {
+      home: 'The AutoCare home screen: the primary vehicle, a Toyota Aqua at 84,150 km, with a switcher for a second vehicle.',
+      vehicle: 'A vehicle’s page: the current mileage and the next service, 4,250 km away.',
+      reminders: 'The reminders list: the revenue licence due in 14 days, then the emission test, services and insurance.',
+      expenses: 'Expenses for December, with a month-by-month spending chart.',
+      'service-new': 'The form for adding a service record, with the date, mileage and work done.',
+      'fuel-pass': 'The Fuel Pass screen, ready to import the official QR.',
+      documents: 'The documents wallet: revenue licence, emission certificate, insurance policy and registration.',
+    },
+  },
   cta: {
     title: 'Your next service, already remembered.',
     body: 'Create your account in a minute and add your first vehicle.',

@@ -3,18 +3,20 @@ import { useRef } from 'react';
 import { gsap, useGSAP } from '@/lib/motion';
 import { MQ_CONDITIONS } from '@/lib/media';
 import { appLinks } from '@/lib/links';
-import type { Dict } from '@/i18n';
+import type { Dict, Locale } from '@/i18n';
 import { Magnetic } from '../Magnetic';
-import { Studio } from '../Studio';
+import { Phone } from '../Phone';
 import { scrollToTarget } from '../SmoothScroll';
 
 /**
- * Hero entrance: the picture frame opens with a clip, the headline rises line by line
- * from behind masks, then the supporting text, buttons and car arrive in stages.
+ * Hero entrance: the panel opens with a clip, the headline rises line by line from
+ * behind masks, then the copy, buttons and two real app screens arrive in stages.
+ * On desktop the panel, the back phone, the front phone and the notes move at four
+ * different speeds as the page scrolls.
  * Everything is server-rendered in its final state; the inline script in the layout
  * hides [data-hold] elements until this timeline has set their start state.
  */
-export function Hero({ t }: { t: Dict }) {
+export function Hero({ t, lang }: { t: Dict; lang: Locale }) {
   const ref = useRef<HTMLElement>(null);
 
   useGSAP(
@@ -26,17 +28,23 @@ export function Hero({ t }: { t: Dict }) {
         document.documentElement.classList.remove('motion-hold');
         if (reduce) return;
         const tl = gsap.timeline({ defaults: { ease: 'expo.out' } });
-        tl.from(q('[data-frame]'), { clipPath: 'inset(18% 12% 18% 12% round 40px)', scale: 1.08, duration: full ? 1.6 : 1.1, ease: 'expo.inOut' }, 0)
+        tl.from(q('.hero-panel'), { clipPath: 'inset(30% 20% 30% 20% round 40px)', duration: full ? 1.5 : 1.1, ease: 'expo.inOut' }, 0)
           .from(q('.hero-line > span'), { yPercent: 115, duration: 1.2, stagger: 0.12 }, full ? 0.35 : 0.2)
           .from(q('[data-stage="kicker"]'), { y: 16, opacity: 0, duration: 0.8 }, 0.3)
           .from(q('[data-stage="body"]'), { y: 24, opacity: 0, duration: 0.9 }, '-=0.75')
           .from(q('[data-stage="cta"] > *'), { y: 24, opacity: 0, duration: 0.9, stagger: 0.08 }, '-=0.7')
-          .from(q('[data-studio-car]'), { xPercent: full ? -28 : -14, opacity: 0, duration: 1.6 }, full ? 0.7 : 0.4)
+          .from(q('.hero-phone-front'), { y: 140, opacity: 0, duration: 1.4 }, full ? 0.6 : 0.35)
+          .from(q('.hero-phone-back'), { y: 180, rotate: 0, opacity: 0, duration: 1.5 }, full ? 0.75 : 0.45)
+          .from(q('.hero-chip'), { y: 24, scale: 0.92, opacity: 0, duration: 0.9, stagger: 0.12 }, '-=0.9')
           .from(q('[data-stage="scroll"]'), { opacity: 0, duration: 0.6 }, '-=0.6');
         if (full) {
-          // Leaving the hero: the picture drifts slower than the page, the copy faster.
-          gsap.to(q('[data-frame-inner]'), { yPercent: 12, ease: 'none', scrollTrigger: { trigger: ref.current, start: 'top top', end: 'bottom top', scrub: true } });
-          gsap.to(q('.hero-copy'), { yPercent: -18, opacity: 0.2, ease: 'none', scrollTrigger: { trigger: ref.current, start: 'top top', end: 'bottom top', scrub: true } });
+          // Four depths while leaving the hero: panel, back phone, front phone, notes.
+          const st = { trigger: ref.current, start: 'top top', end: 'bottom top', scrub: true };
+          gsap.to(q('.hero-panel'), { yPercent: 8, ease: 'none', scrollTrigger: st });
+          gsap.to(q('.hero-phone-back'), { y: -60, ease: 'none', scrollTrigger: st });
+          gsap.to(q('.hero-phone-front'), { y: -140, ease: 'none', scrollTrigger: st });
+          gsap.to(q('.hero-chips'), { y: -240, ease: 'none', scrollTrigger: st });
+          gsap.to(q('.hero-copy'), { yPercent: -14, opacity: 0.25, ease: 'none', scrollTrigger: st });
         }
       });
       return () => mm.revert();
@@ -82,10 +90,21 @@ export function Hero({ t }: { t: Dict }) {
           </a>
         </div>
       </div>
-      <div className="hero-frame" data-frame data-hold>
-        <div className="hero-frame-inner" data-frame-inner>
-          <Studio slot="hero" style="hatchback" label={t.hero.artLabel} />
-        </div>
+      <div className="hero-stage" data-hold>
+        <div className="hero-panel" aria-hidden />
+        <Phone t={t} lang={lang} screen="reminders" className="hero-phone hero-phone-back" sizes="(max-width: 1023px) 46vw, 260px" />
+        <Phone t={t} lang={lang} screen="home" className="hero-phone hero-phone-front" priority sizes="(max-width: 1023px) 58vw, 320px" />
+        <ul className="hero-chips" aria-hidden>
+          <li className="hero-chip chip-a">
+            <span className="dot warn" />
+            {t.layers.notices[0]}
+          </li>
+          <li className="hero-chip chip-b">
+            <span className="dot ok" />
+            {t.layers.notices[1]}
+          </li>
+        </ul>
+        <p className="hero-note">{t.screens.note}</p>
       </div>
       <p className="hero-scroll" data-stage="scroll" aria-hidden>
         {t.hero.scroll}

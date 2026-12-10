@@ -2,7 +2,12 @@
 import { useRef } from 'react';
 import { gsap, useGSAP } from '@/lib/motion';
 import { MQ_CONDITIONS } from '@/lib/media';
-import type { Dict } from '@/i18n';
+import type { Dict, Locale } from '@/i18n';
+import { Phone, type Screen } from '../Phone';
+
+const SHOTS: Screen[] = ['service-new', 'reminders', 'documents', 'fuel-pass', 'expenses', 'home'];
+/** The languages card shows the app in another language than the page. */
+const OTHER: Record<Locale, Locale> = { en: 'si', si: 'ta', ta: 'si' };
 import { RevealText } from '../RevealText';
 
 /**
@@ -10,7 +15,7 @@ import { RevealText } from '../RevealText';
  * slides over, the one beneath recedes (scale and a shade, scrubbed). Touch gets the
  * sticky stack without the scrub; reduced motion gets a plain list.
  */
-export function Features({ t }: { t: Dict }) {
+export function Features({ t, lang }: { t: Dict; lang: Locale }) {
   const ref = useRef<HTMLElement>(null);
   const items = t.features.items;
 
@@ -48,6 +53,9 @@ export function Features({ t }: { t: Dict }) {
               <div>
                 <h3 className="stack-title">{f.title}</h3>
                 <p className="stack-body">{f.body}</p>
+              </div>
+              <div className="stack-shot">
+                <Phone t={t} lang={i === SHOTS.length - 1 ? OTHER[lang] : lang} screen={SHOTS[i]} sizes="(max-width: 1023px) 52vw, 300px" />
               </div>
               <span className="stack-shade" aria-hidden />
             </div>
