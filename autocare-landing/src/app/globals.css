@@ -462,6 +462,11 @@ html[lang='si'] .hero-title {
   background: #fff;
   color: var(--navy);
 }
+/* The header slides away on scroll with a transform, and a transform turns it into the
+   box a fixed child is placed in. Drop it while the menu is open so the menu fills the screen. */
+.site-header:has(.mobile-menu) {
+  transform: none !important;
+}
 .site-header:has(.mobile-menu) .brand {
   color: #fff;
   position: relative;
