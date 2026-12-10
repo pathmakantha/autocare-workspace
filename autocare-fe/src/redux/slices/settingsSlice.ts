@@ -2,7 +2,9 @@ import { createSlice, PayloadAction } from '@reduxjs/toolkit';
 import { Lang } from '@/i18n/translations';
 
 export type PermissionKey = 'notifications' | 'location' | 'camera' | 'storage';
-export type Plan = 'free' | 'pro' | 'fleet';
+export type Plan = 'free' | 'family' | 'business';
+/** How many vehicles each plan holds. */
+export const PLAN_LIMITS: Record<Plan, number> = { free: 1, family: 3, business: 10 };
 export type DistanceUnit = 'km' | 'mi';
 export type Currency = 'LKR' | 'INR' | 'RUB' | 'USD' | 'EUR';
 export type Region = 'LK' | 'IN' | 'RU' | 'OTHER';
@@ -105,7 +107,10 @@ const settingsSlice = createSlice({
       const saved = action.payload;
       // Builds before themeMode existed only stored the darkMode boolean.
       const themeMode: ThemeMode = saved.themeMode ?? (saved.darkMode ? 'dark' : 'system');
-      return { ...initialState, ...saved, themeMode };
+      // Plans were renamed: Pro became Family and Fleet became Business.
+      const legacyPlan = saved.plan as string | undefined;
+      const plan: Plan = legacyPlan === 'pro' ? 'family' : legacyPlan === 'fleet' ? 'business' : legacyPlan === 'family' || legacyPlan === 'business' ? legacyPlan : 'free';
+      return { ...initialState, ...saved, themeMode, plan };
     },
   },
 });

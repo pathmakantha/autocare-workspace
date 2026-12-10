@@ -44,8 +44,8 @@ export interface Strings {
   permCamera: string; permCameraDesc: string; permStorage: string;
   permStorageDesc: string; allowed: string; denied: string;
   ofFour: string; currentPlan: string; planFree: string;
-  planPro: string; planFleet: string; freeDesc: string;
-  proDesc: string; fleetDesc: string; perMonth: string;
+  planFamily: string; planBusiness: string; freeDesc: string;
+  familyDesc: string; businessDesc: string; priceSoon: string; perMonth: string;
   forever: string; currentLabel: string; planChanged: string;
   vehiclesUsed: string; documents: string; filterAll: string;
   auto: string; docTypeInsurance: string; docTypeLicense: string;
@@ -149,9 +149,9 @@ export const STRINGS: Record<Lang, Strings> = {
     permLocationDesc: 'Find nearby service centres', permCamera: 'Camera',
     permCameraDesc: 'Scan documents and plates', permStorage: 'Storage', permStorageDesc: 'Save receipts and photos',
     allowed: 'Allowed', denied: 'Denied', ofFour: 'of 4', currentPlan: 'Current Plan', planFree: 'Free',
-    planPro: 'Pro', planFleet: 'Fleet', freeDesc: '1 vehicle, manual reminders',
-    proDesc: '5 vehicles, auto reminders, receipt storage',
-    fleetDesc: 'Unlimited vehicles, team access, data export', perMonth: '/ month', forever: 'forever',
+    planFamily: 'Family', planBusiness: 'Business', freeDesc: '1 vehicle',
+    familyDesc: 'Up to 3 vehicles',
+    businessDesc: 'Up to 10 vehicles', priceSoon: 'Price soon', perMonth: '/ month', forever: 'forever',
     currentLabel: 'Current', planChanged: 'Plan updated', vehiclesUsed: 'vehicles in use', documents: 'Documents',
     filterAll: 'All', auto: 'Auto', docTypeInsurance: 'Insurance Policy', docTypeLicense: 'Vehicle License',
     docTypeRegistration: 'Certificate of Registration', docTypeEmission: 'Emission Test',
@@ -273,9 +273,9 @@ export const STRINGS: Record<Lang, Strings> = {
     permLocationDesc: 'අවට සේවා මධ්‍යස්ථාන සොයන්න', permCamera: 'කැමරාව',
     permCameraDesc: 'ලේඛන සහ අංක තැටි ස්කෑන් කරන්න', permStorage: 'ගබඩාව',
     permStorageDesc: 'රිසිට්පත් සහ ඡායාරූප සුරකින්න', allowed: 'අවසර ඇත', denied: 'අවසර නැත', ofFour: '/ 4',
-    currentPlan: 'වත්මන් සැලසුම', planFree: 'නොමිලේ', planPro: 'ප්‍රෝ', planFleet: 'සමූහය',
-    freeDesc: 'වාහන 1, අතින් සිහිකැඳවීම්', proDesc: 'වාහන 5, ස්වයං සිහිකැඳවීම්, රිසිට්පත්',
-    fleetDesc: 'අසීමිත වාහන, කණ්ඩායම් ප්‍රවේශය, දත්ත නිර්යාත', perMonth: '/ මසකට', forever: 'සදාකාලික',
+    currentPlan: 'වත්මන් සැලසුම', planFree: 'නොමිලේ', planFamily: 'පවුල', planBusiness: 'ව්‍යාපාර',
+    freeDesc: 'වාහන 1', familyDesc: 'වාහන 3ක් දක්වා',
+    businessDesc: 'වාහන 10ක් දක්වා', priceSoon: 'මිල ඉක්මනින්', perMonth: '/ මසකට', forever: 'සදාකාලික',
     currentLabel: 'වත්මන්', planChanged: 'සැලසුම යාවත්කාලීන විය', vehiclesUsed: 'වාහන භාවිතයේ', documents: 'ලේඛන',
     filterAll: 'සියල්ල', auto: 'ස්වයංක්‍රීය', docTypeInsurance: 'රක්ෂණ ඔප්පුව', docTypeLicense: 'වාහන බලපත්‍රය',
     docTypeRegistration: 'ලියාපදිංචි සහතිකය', docTypeEmission: 'විමෝචන පරීක්ෂණය', docTypeOther: 'වෙනත් ලේඛන',
@@ -400,9 +400,9 @@ export const STRINGS: Record<Lang, Strings> = {
     permLocationDesc: 'அருகிலுள்ள சேவை மையங்கள்', permCamera: 'கேமரா',
     permCameraDesc: 'ஆவணங்கள் மற்றும் எண் தகடுகளை ஸ்கேன்', permStorage: 'சேமிப்பு',
     permStorageDesc: 'ரசீதுகள் மற்றும் புகைப்படங்கள்', allowed: 'அனுமதி', denied: 'மறுக்கப்பட்டது', ofFour: '/ 4',
-    currentPlan: 'தற்போதைய திட்டம்', planFree: 'இலவசம்', planPro: 'ப்ரோ', planFleet: 'ஃபிளீட்',
-    freeDesc: '1 வாகனம், கைமுறை நினைவூட்டல்கள்', proDesc: '5 வாகனங்கள், தானியங்கி நினைவூட்டல்கள்',
-    fleetDesc: 'வரம்பற்ற வாகனங்கள், குழு அணுகல், தரவு ஏற்றுமதி', perMonth: '/ மாதம்', forever: 'எப்போதும்',
+    currentPlan: 'தற்போதைய திட்டம்', planFree: 'இலவசம்', planFamily: 'குடும்பம்', planBusiness: 'வணிகம்',
+    freeDesc: '1 வாகனம்', familyDesc: '3 வாகனங்கள் வரை',
+    businessDesc: '10 வாகனங்கள் வரை', priceSoon: 'விலை விரைவில்', perMonth: '/ மாதம்', forever: 'எப்போதும்',
     currentLabel: 'தற்போது', planChanged: 'திட்டம் புதுப்பிக்கப்பட்டது', vehiclesUsed: 'வாகனங்கள் பயன்பாட்டில்',
     documents: 'ஆவணங்கள்', filterAll: 'அனைத்தும்', auto: 'தானியங்கி', docTypeInsurance: 'காப்பீட்டு ஆவணம்',
     docTypeLicense: 'வாகன உரிமம்', docTypeRegistration: 'பதிவுச் சான்றிதழ்', docTypeEmission: 'புகை சோதனை',
@@ -526,9 +526,9 @@ export const STRINGS: Record<Lang, Strings> = {
     permNotifDesc: 'समाप्ति और सर्विस अलर्ट', permLocation: 'स्थान', permLocationDesc: 'नज़दीकी सर्विस सेंटर खोजें',
     permCamera: 'कैमरा', permCameraDesc: 'दस्तावेज़ और प्लेट स्कैन करें', permStorage: 'स्टोरेज',
     permStorageDesc: 'रसीदें और फ़ोटो सहेजें', allowed: 'अनुमति', denied: 'अस्वीकृत', ofFour: '/ 4',
-    currentPlan: 'वर्तमान प्लान', planFree: 'मुफ़्त', planPro: 'प्रो', planFleet: 'फ़्लीट',
-    freeDesc: '1 वाहन, मैनुअल रिमाइंडर', proDesc: '5 वाहन, ऑटो रिमाइंडर, रसीद स्टोरेज',
-    fleetDesc: 'असीमित वाहन, टीम एक्सेस, डेटा एक्सपोर्ट', perMonth: '/ माह', forever: 'हमेशा',
+    currentPlan: 'वर्तमान प्लान', planFree: 'मुफ़्त', planFamily: 'फ़ैमिली', planBusiness: 'बिज़नेस',
+    freeDesc: '1 वाहन', familyDesc: '3 वाहन तक',
+    businessDesc: '10 वाहन तक', priceSoon: 'मूल्य जल्द', perMonth: '/ माह', forever: 'हमेशा',
     currentLabel: 'वर्तमान', planChanged: 'प्लान अपडेट हुआ', vehiclesUsed: 'वाहन उपयोग में', documents: 'दस्तावेज़',
     filterAll: 'सभी', auto: 'स्वतः', docTypeInsurance: 'बीमा पॉलिसी', docTypeLicense: 'वाहन लाइसेंस',
     docTypeRegistration: 'रजिस्ट्रेशन प्रमाणपत्र', docTypeEmission: 'उत्सर्जन जांच', docTypeOther: 'अन्य दस्तावेज़',
@@ -648,9 +648,9 @@ export const STRINGS: Record<Lang, Strings> = {
     permNotifDesc: 'Оповещения о сроках и ТО', permLocation: 'Геолокация', permLocationDesc: 'Поиск сервисов рядом',
     permCamera: 'Камера', permCameraDesc: 'Сканирование документов и номеров', permStorage: 'Память',
     permStorageDesc: 'Хранение чеков и фото', allowed: 'Разрешено', denied: 'Запрещено', ofFour: 'из 4',
-    currentPlan: 'Текущий план', planFree: 'Бесплатно', planPro: 'Pro', planFleet: 'Автопарк',
-    freeDesc: '1 автомобиль, ручные напоминания', proDesc: '5 авто, авто-напоминания, чеки',
-    fleetDesc: 'Без лимита, доступ команды, экспорт', perMonth: '/ месяц', forever: 'навсегда',
+    currentPlan: 'Текущий план', planFree: 'Бесплатно', planFamily: 'Семья', planBusiness: 'Бизнес',
+    freeDesc: '1 автомобиль', familyDesc: 'До 3 автомобилей',
+    businessDesc: 'До 10 автомобилей', priceSoon: 'Цена скоро', perMonth: '/ месяц', forever: 'навсегда',
     currentLabel: 'Текущий', planChanged: 'План обновлён', vehiclesUsed: 'авто используется', documents: 'Документы',
     filterAll: 'Все', auto: 'Авто', docTypeInsurance: 'Страховой полис', docTypeLicense: 'Права на авто',
     docTypeRegistration: 'Свидетельство о регистрации', docTypeEmission: 'Техосмотр',

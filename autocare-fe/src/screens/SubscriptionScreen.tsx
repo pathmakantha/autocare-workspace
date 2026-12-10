@@ -2,7 +2,7 @@ import React from 'react';
 import { Pressable, View } from 'react-native';
 import { Check } from 'lucide-react-native';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
-import { Plan, setPlan } from '@/redux/slices/settingsSlice';
+import { Plan, PLAN_LIMITS, setPlan } from '@/redux/slices/settingsSlice';
 import { useTheme } from '@/hooks/useTheme';
 import { useTranslation } from '@/hooks/useTranslation';
 import { useUi } from '@/hooks/useUi';
@@ -15,8 +15,6 @@ import { ProgressBar } from '@/components/ui/ProgressBar';
 import { useToast } from '@/components/ui/Toast';
 import { focusRing, InteractionState, webCursor } from '@/components/ui/interaction';
 
-const PLAN_LIMITS: Record<Plan, number> = { free: 1, pro: 5, fleet: Infinity };
-
 export default function SubscriptionScreen() {
   const dispatch = useAppDispatch();
   const { c } = useTheme();
@@ -27,9 +25,10 @@ export default function SubscriptionScreen() {
   const vehicleCount = useAppSelector((s) => s.vehicles.vehicles.length);
 
   const plans: { key: Plan; name: string; desc: string; price: string; priceNote: string }[] = [
-    { key: 'free', name: t.planFree, desc: t.freeDesc, price: '$0', priceNote: t.forever },
-    { key: 'pro', name: t.planPro, desc: t.proDesc, price: '$4.99', priceNote: t.perMonth },
-    { key: 'fleet', name: t.planFleet, desc: t.fleetDesc, price: '$12.99', priceNote: t.perMonth },
+    // Paid plans have no price yet: say so rather than show a made-up one.
+    { key: 'free', name: t.planFree, desc: t.freeDesc, price: t.planFree, priceNote: t.forever },
+    { key: 'family', name: t.planFamily, desc: t.familyDesc, price: t.priceSoon, priceNote: '' },
+    { key: 'business', name: t.planBusiness, desc: t.businessDesc, price: t.priceSoon, priceNote: '' },
   ];
   const current = plans.find((p) => p.key === plan) || plans[0];
   const limit = PLAN_LIMITS[plan];

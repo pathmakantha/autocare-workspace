@@ -71,7 +71,7 @@ export default function ProfileScreen() {
   const [sheet, setSheet] = useState<'language' | 'notifications' | 'country' | null>(null);
   const [busy, setBusy] = useState(false);
 
-  const planName = { free: legacy.planFree, pro: legacy.planPro, fleet: legacy.planFleet }[settings.plan];
+  const planName = { free: legacy.planFree, family: legacy.planFamily, business: legacy.planBusiness }[settings.plan];
   const timingLabel: Record<TimingKey, string> = { thirtyDays: legacy.days30, fourteenDays: legacy.days14, sevenDays: legacy.days7, oneDay: legacy.day1 };
   const region = REGIONS[settings.region];
   const name = user?.name || legacy.guestUser;
