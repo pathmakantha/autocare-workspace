@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Platform } from 'react-native';
 import { NavigationContainer, DefaultTheme, DarkTheme, LinkingOptions, getStateFromPath } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
@@ -35,6 +35,7 @@ import PermissionsScreen from '@/screens/PermissionsScreen';
 import SubscriptionScreen from '@/screens/SubscriptionScreen';
 import EmergencyScreen from '@/screens/EmergencyScreen';
 import WelcomeScreen from '@/screens/WelcomeScreen';
+import LandingScreen from '@/screens/LandingScreen';
 import NotificationsScreen from '@/screens/NotificationsScreen';
 import HelpScreen from '@/screens/HelpScreen';
 import PrivacyScreen from '@/screens/PrivacyScreen';
@@ -66,6 +67,7 @@ const linking: LinkingOptions<RootStackParamList> = {
       Help: 'help',
       Privacy: 'profile/privacy',
       Welcome: 'welcome',
+      Country: 'country',
       FuelPass: 'fuel-pass',
       InsuranceCard: 'insurance-card/:vehicleId',
       Auth: 'sign-in',
@@ -81,7 +83,7 @@ function initialWebPath(): string | null {
   return path === '/' ? null : path;
 }
 
-const PUBLIC_ROUTES = new Set(['Welcome', 'Auth', 'ForgotPassword', 'VerifyCode', 'ResetPassword', 'Splash', 'Country']);
+const PUBLIC_ROUTES = new Set(['Landing', 'Welcome', 'Auth', 'ForgotPassword', 'VerifyCode', 'ResetPassword', 'Splash', 'Country']);
 
 export default function AppNavigator() {
   const { screen, isAuthenticated, isGuest, mustSetPassword } = useAppSelector((s) => s.auth);
@@ -115,6 +117,14 @@ export default function AppNavigator() {
     return () => clearTimeout(timer);
   }, [appReady]);
 
+  // The public landing page and Home share the root address; only one exists at a time,
+  // so the root maps to whichever is mounted.
+  const linkingNow = useMemo<LinkingOptions<RootStackParamList>>(() => {
+    if (loggedIn) return linking;
+    const { Home: _home, ...rest } = linking.config!.screens as Record<string, string>;
+    return { ...linking, config: { screens: { ...rest, Landing: '' } as never } };
+  }, [loggedIn]);
+
   const navTheme = {
     ...(dark ? DarkTheme : DefaultTheme),
     colors: { ...(dark ? DarkTheme : DefaultTheme).colors, background: c.bg, card: c.surface, text: c.text, border: c.border, primary: c.accent },
@@ -124,7 +134,7 @@ export default function AppNavigator() {
     <NavigationContainer
       ref={navigationRef}
       theme={navTheme}
-      linking={linking}
+      linking={linkingNow}
       documentTitle={{ formatter: () => 'AutoCare' }}
       onReady={() => setRoute(navigationRef.getCurrentRoute()?.name as RouteName)}
       onStateChange={() => setRoute(navigationRef.getCurrentRoute()?.name as RouteName)}
@@ -135,6 +145,8 @@ export default function AppNavigator() {
             {screen === 'splash' && <Stack.Screen name="Splash" component={SplashScreen} />}
             {/* The country answer shapes emergency numbers, units and which features exist,
                 so it is asked before anything else — signed in or not. */}
+            {/* On the web, signed-out visitors land on the public page first. */}
+            {screen !== 'splash' && !loggedIn && Platform.OS === 'web' && <Stack.Screen name="Landing" component={LandingScreen} />}
             {screen !== 'splash' && !onboarded && (
               <>
                 <Stack.Screen name="Welcome" component={WelcomeScreen} />
