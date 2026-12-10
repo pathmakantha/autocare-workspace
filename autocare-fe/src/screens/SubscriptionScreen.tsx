@@ -54,7 +54,7 @@ export default function SubscriptionScreen() {
         <AppText variant="label" color={c.onHero} style={{ marginTop: space[2] }} tabular>
           {`${vehicleCount} / ${limit === Infinity ? '∞' : limit} ${t.vehiclesUsed}`}
         </AppText>
-        {limit !== Infinity && <ProgressBar value={Math.min(100, (vehicleCount / limit) * 100)} color={c.onHero} label={t.vehiclesUsed} />}
+        {limit !== Infinity && <ProgressBar value={Math.min(100, (vehicleCount / limit) * 100)} color={c.onHero} trackColor="rgba(255,255,255,0.22)" label={t.vehiclesUsed} />}
       </HeroSurface>
 
       <View style={{ gap: space[3], marginTop: space[5] }} accessibilityRole="radiogroup">

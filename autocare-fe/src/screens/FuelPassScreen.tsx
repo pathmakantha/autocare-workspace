@@ -21,6 +21,7 @@ import { Card } from '@/components/ui/Card';
 import { ChipGroup } from '@/components/ui/ChipGroup';
 import { EmptyState } from '@/components/ui/Feedback';
 import { HeroSurface } from '@/components/ui/HeroSurface';
+import { ProgressBar } from '@/components/ui/ProgressBar';
 import { ListGroup, ListRow } from '@/components/ui/ListRow';
 import { SectionHeader } from '@/components/ui/SectionHeader';
 import { Sheet } from '@/components/ui/Sheet';
@@ -28,6 +29,8 @@ import { TextField } from '@/components/ui/TextField';
 import { useToast } from '@/components/ui/Toast';
 import { FuelPassWalletCard } from '@/components/fuel/FuelPassWalletCard';
 import { useFuelPrices } from '@/hooks/useFuelPrices';
+import { useFuelQuotas } from '@/hooks/useFuelQuotas';
+import { quotaClass, quotaWeekStart } from '@/api/fuelQuotas';
 
 /**
  * Fuel log: fills, cost per km, efficiency and monthly spend, kept on the device.
@@ -95,7 +98,15 @@ export default function FuelPassScreen() {
     return vehicleFuelLogs.filter((f) => new Date(f.date) >= monthStart).reduce((sum, f) => sum + f.litres * f.pricePerLitre, 0);
   }, [vehicleFuelLogs]);
 
-  const quotaLabel = regionInfo.fuelQuota ? `${regionInfo.fuelQuota.litres} L · ${regionInfo.fuelQuota.period === 'week' ? t.quotaPerWeek : t.quotaPerMonth}` : null;
+  // Weekly Fuel Pass quota for this vehicle's class, and how much of it the fills logged in
+  // AutoCare this week add up to (the official balance is only in the government app).
+  const quotas = useFuelQuotas(hasFuelPass);
+  const quotaLitres = hasFuelPass && fuelVehicle ? quotas.litresPerWeek[quotaClass(fuelVehicle)] : null;
+  const loggedThisWeek = useMemo(() => {
+    const start = quotaWeekStart(quotas.weekStartsOn);
+    return vehicleFuelLogs.filter((f) => new Date(`${f.date}T00:00:00`) >= start).reduce((sum, f) => sum + f.litres, 0);
+  }, [vehicleFuelLogs, quotas.weekStartsOn]);
+  const quotaLabel = quotaLitres != null ? ui.quotaPerWeekN.replace('{n}', String(quotaLitres)) : null;
 
   const openSheet = () => {
     setFFuelType(defaultFuelName);
@@ -180,13 +191,21 @@ export default function FuelPassScreen() {
             </View>
             <View style={{ alignItems: 'flex-end' }}>
               <AppText variant="caption" color={c.onHeroMuted}>
-                {t.lastFill}
+                {ui.loggedThisWeek}
               </AppText>
               <AppText variant="bodyStrong" color={c.onHero} tabular>
-                {vehicleFuelLogs[0] ? `${vehicleFuelLogs[0].litres} L` : '—'}
+                {quotaLitres != null ? `${+loggedThisWeek.toFixed(1)} / ${quotaLitres} L` : '—'}
               </AppText>
             </View>
           </View>
+          {quotaLitres != null && (
+            <View style={{ marginTop: space[3], gap: space[2] }}>
+              <ProgressBar value={quotaLitres ? Math.min(100, (loggedThisWeek / quotaLitres) * 100) : 0} color={c.onHero} trackColor="rgba(255,255,255,0.22)" label={ui.loggedThisWeek} />
+              <AppText variant="caption" color={c.onHeroMuted}>
+                {ui.quotaAsOf.replace('{date}', formatDate(quotas.asOf, ui, { year: true }))}
+              </AppText>
+            </View>
+          )}
         </HeroSurface>
       )}
 

@@ -37,7 +37,6 @@ export interface RegionInfo {
    * prices (api/fuelPrices.ts) as soon as they load; these are CEYPETCO's of 30 Nov 2026.
    */
   fuelPrices: [name: string, pricePerLitre: number][] | null;
-  fuelQuota: { litres: number; period: 'week' | 'month' } | null;
 }
 
 /** The order countries are offered in during onboarding. */
@@ -66,7 +65,6 @@ export const REGIONS: Record<Region, RegionInfo> = {
       ['Auto Diesel', 397],
       ['Super Diesel', 543],
     ],
-    fuelQuota: { litres: 20, period: 'week' },
   },
   IN: {
     label: 'India',
@@ -83,7 +81,6 @@ export const REGIONS: Record<Region, RegionInfo> = {
     emergencyNote: false,
     features: { fuelPass: false, insuranceVerification: false },
     fuelPrices: null,
-    fuelQuota: null,
   },
   RU: {
     label: 'Russia',
@@ -100,7 +97,6 @@ export const REGIONS: Record<Region, RegionInfo> = {
     emergencyNote: false,
     features: { fuelPass: false, insuranceVerification: false },
     fuelPrices: null,
-    fuelQuota: null,
   },
   // The catch-all, so someone outside the three supported countries is never forced to
   // claim one of them. 112 reaches emergency services on most mobile networks but is
@@ -118,7 +114,6 @@ export const REGIONS: Record<Region, RegionInfo> = {
     emergencyNote: true,
     features: { fuelPass: false, insuranceVerification: false },
     fuelPrices: null,
-    fuelQuota: null,
   },
 };
 
