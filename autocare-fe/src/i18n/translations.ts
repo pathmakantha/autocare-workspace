@@ -68,7 +68,7 @@ export interface Strings {
   googleSheetDesc: string; addPass: string; done: string;
   addedApple: string; addedGoogle: string; walletAddedNote: string;
   step1: string; step2: string; step3: string;
-  fuelPrices: string; indicative: string; recentFills: string;
+  fuelPrices: string; indicative: string; pricesFromCpc: string; pricesOffline: string; priceSince: string; recentFills: string;
   addFill: string; noFills: string; addFillTitle: string;
   fuelType: string; litres: string; totalCost: string;
   costPerKm: string; efficiency: string; thisMonth: string;
@@ -181,7 +181,7 @@ export const STRINGS: Record<Lang, Strings> = {
     step1: 'The pass carries your plate, vehicle and current quota.',
     step2: 'Nothing leaves your phone — the QR is generated on-device.',
     step3: 'Quota changes sync to the pass automatically.', fuelPrices: 'Fuel Prices',
-    indicative: 'Indicative · today', recentFills: 'Recent Fills', addFill: '+ Add Fill',
+    indicative: 'Indicative · today', pricesFromCpc: 'Live · CEYPETCO', pricesOffline: 'Last saved · CEYPETCO', priceSince: 'Since {date}', recentFills: 'Recent Fills', addFill: '+ Add Fill',
     noFills: 'No fill-ups logged yet.', addFillTitle: 'Log a Fill-up', fuelType: 'Fuel Type', litres: 'Litres',
     totalCost: 'Total', costPerKm: 'Cost / km', efficiency: 'Efficiency', thisMonth: 'This Month',
     costAnalytics: 'Cost Analytics', totalCostOwnership: 'Total Cost of Ownership', perMonthLabel: 'Per month',
@@ -304,7 +304,7 @@ export const STRINGS: Record<Lang, Strings> = {
     done: 'හරි', addedApple: 'Apple Wallet එකට එකතු විය', addedGoogle: 'Google Wallet එකට එකතු විය',
     walletAddedNote: 'පොම්පයේ පෙන්වීමට පැති බොත්තම දෙවරක් ඔබන්න.', step1: 'පාස් එකේ ඔබේ අංකය, වාහනය සහ කෝටාව ඇත.',
     step2: 'කිසිවක් දුරකථනයෙන් පිටතට නොයයි — QR උපාංගයේම සෑදේ.',
-    step3: 'කෝටා වෙනස්කම් ස්වයංක්‍රීයව පාස් එකට යාවත්කාලීන වේ.', fuelPrices: 'ඉන්ධන මිල', indicative: 'දර්ශක · අද',
+    step3: 'කෝටා වෙනස්කම් ස්වයංක්‍රීයව පාස් එකට යාවත්කාලීන වේ.', fuelPrices: 'ඉන්ධන මිල', indicative: 'දර්ශක · අද', pricesFromCpc: 'සජීවී · CEYPETCO', pricesOffline: 'අවසන් වරට සුරැකි · CEYPETCO', priceSince: '{date} සිට',
     recentFills: 'මෑත පිරවීම්', addFill: '+ පිරවීම එකතු', noFills: 'තවම පිරවීම් නැත.',
     addFillTitle: 'පිරවීමක් සටහන් කරන්න', fuelType: 'ඉන්ධන වර්ගය', litres: 'ලීටර්', totalCost: 'මුළු',
     costPerKm: 'කි.මී. පිරිවැය', efficiency: 'කාර්යක්ෂමතාව', thisMonth: 'මෙම මාසය',
@@ -434,7 +434,7 @@ export const STRINGS: Record<Lang, Strings> = {
     step1: 'பாஸில் உங்கள் எண், வாகனம் மற்றும் ஒதுக்கீடு உள்ளது.',
     step2: 'எதுவும் தொலைபேசியை விட்டு வெளியேறாது — QR சாதனத்திலே உருவாகும்.',
     step3: 'ஒதுக்கீடு மாற்றங்கள் தானாக பாஸில் புதுப்பிக்கும்.', fuelPrices: 'எரிபொருள் விலை',
-    indicative: 'சுட்டிக்காட்டு · இன்று', recentFills: 'சமீபத்திய நிரப்புதல்கள்', addFill: '+ சேர்',
+    indicative: 'சுட்டிக்காட்டு · இன்று', pricesFromCpc: 'நேரலை · CEYPETCO', pricesOffline: 'கடைசியாக சேமித்தது · CEYPETCO', priceSince: '{date} முதல்', recentFills: 'சமீபத்திய நிரப்புதல்கள்', addFill: '+ சேர்',
     noFills: 'நிரப்புதல்கள் இல்லை.', addFillTitle: 'நிரப்புதலைப் பதிவு செய்', fuelType: 'எரிபொருள் வகை',
     litres: 'லிட்டர்', totalCost: 'மொத்தம்', costPerKm: 'கி.மீ. செலவு', efficiency: 'செயல்திறன்',
     thisMonth: 'இந்த மாதம்', costAnalytics: 'செலவு பகுப்பாய்வு', totalCostOwnership: 'மொத்த உரிமை செலவு',
@@ -558,7 +558,7 @@ export const STRINGS: Record<Lang, Strings> = {
     walletAddedNote: 'पंप पर दिखाने के लिए साइड बटन दो बार दबाएं।',
     step1: 'पास में आपका नंबर, वाहन और कोटा होता है।',
     step2: 'कुछ भी फ़ोन से बाहर नहीं जाता — QR डिवाइस पर बनता है।',
-    step3: 'कोटा बदलाव स्वतः पास में अपडेट होते हैं।', fuelPrices: 'ईंधन मूल्य', indicative: 'संकेतक · आज',
+    step3: 'कोटा बदलाव स्वतः पास में अपडेट होते हैं।', fuelPrices: 'ईंधन मूल्य', indicative: 'संकेतक · आज', pricesFromCpc: 'लाइव · CEYPETCO', pricesOffline: 'अंतिम सहेजा · CEYPETCO', priceSince: '{date} से',
     recentFills: 'हाल की फ़िलिंग', addFill: '+ जोड़ें', noFills: 'कोई फ़िल दर्ज नहीं।',
     addFillTitle: 'फ़िल-अप दर्ज करें', fuelType: 'ईंधन प्रकार', litres: 'लीटर', totalCost: 'कुल',
     costPerKm: 'लागत / कि.मी.', efficiency: 'दक्षता', thisMonth: 'इस माह', costAnalytics: 'लागत विश्लेषण',
@@ -681,7 +681,7 @@ export const STRINGS: Record<Lang, Strings> = {
     step1: 'В пропуске — номер, автомобиль и текущая квота.',
     step2: 'Ничего не покидает телефон — QR создаётся на устройстве.',
     step3: 'Изменения квоты синхронизируются с пропуском автоматически.', fuelPrices: 'Цены на топливо',
-    indicative: 'Ориентировочно · сегодня', recentFills: 'Заправки', addFill: '+ Добавить',
+    indicative: 'Ориентировочно · сегодня', pricesFromCpc: 'Онлайн · CEYPETCO', pricesOffline: 'Последние сохранённые · CEYPETCO', priceSince: 'с {date}', recentFills: 'Заправки', addFill: '+ Добавить',
     noFills: 'Заправок пока нет.', addFillTitle: 'Записать заправку', fuelType: 'Тип топлива', litres: 'Литры',
     totalCost: 'Итого', costPerKm: 'Стоимость / км', efficiency: 'Расход', thisMonth: 'Этот месяц',
     costAnalytics: 'Анализ расходов', totalCostOwnership: 'Полная стоимость владения', perMonthLabel: 'В месяц',

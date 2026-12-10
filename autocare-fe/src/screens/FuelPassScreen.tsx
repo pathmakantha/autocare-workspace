@@ -27,10 +27,12 @@ import { Sheet } from '@/components/ui/Sheet';
 import { TextField } from '@/components/ui/TextField';
 import { useToast } from '@/components/ui/Toast';
 import { FuelPassWalletCard } from '@/components/fuel/FuelPassWalletCard';
+import { useFuelPrices } from '@/hooks/useFuelPrices';
 
 /**
  * Fuel log: fills, cost per km, efficiency and monthly spend, kept on the device.
- * In Sri Lanka it also shows the National Fuel Pass quota and indicative pump prices.
+ * In Sri Lanka it also shows the National Fuel Pass quota and CEYPETCO's current pump
+ * prices (read from its price feed; the built-in list is only used until that first loads).
  * The official pass QR is issued by the government app. AutoCare never makes one up: the
  * user imports their own (FuelPassWalletCard), and only that decoded QR is shown or put in a wallet.
  */
@@ -49,7 +51,9 @@ export default function FuelPassScreen() {
 
   const regionInfo = REGIONS[settings.region] || REGIONS.OTHER;
   const hasFuelPass = regionInfo.features.fuelPass;
-  const fuelPrices = regionInfo.fuelPrices ?? [];
+  const live = useFuelPrices(settings.region === 'LK');
+  const fuelPrices: [string, number][] = live.prices.length ? live.prices.map((p) => [p.name, p.pricePerLitre]) : (regionInfo.fuelPrices ?? []);
+  const priceSince = (name: string) => live.prices.find((p) => p.name === name)?.since;
   const fuelTypeOptions: [string, number | null][] = fuelPrices.length ? fuelPrices.map(([n, p]) => [n, p] as [string, number | null]) : [['Petrol', null], ['Diesel', null]];
   const shortName = (name: string) => name.replace(' Octane', '');
   const defaultFuelName = shortName(fuelTypeOptions[0][0]);
@@ -198,12 +202,23 @@ export default function FuelPassScreen() {
         <View style={{ marginTop: space[6] }}>
           <SectionHeader title={t.fuelPrices} />
           <ListGroup>
-            {fuelPrices.map(([name, price]) => (
-              <ListRow key={name} title={name} right={<AppText variant="bodyStrong" tabular>{`${fmtMoney(price, settings.currency)} / L`}</AppText>} />
-            ))}
+            {fuelPrices.map(([name, price]) => {
+              const since = priceSince(name);
+              return (
+                <ListRow
+                  key={name}
+                  title={name}
+                  subtitle={since ? t.priceSince.replace('{date}', formatDate(since, ui, { year: true })) : undefined}
+                  right={<AppText variant="bodyStrong" tabular>{`${fmtMoney(price, settings.currency)} / L`}</AppText>}
+                />
+              );
+            })}
           </ListGroup>
           <View style={{ marginTop: space[2] }}>
-            <Badge label={t.indicative} tone="neutral" />
+            <Badge
+              label={live.source === 'live' ? t.pricesFromCpc : live.source === 'saved' ? t.pricesOffline : t.indicative}
+              tone={live.source === 'live' ? 'success' : 'neutral'}
+            />
           </View>
         </View>
       )}

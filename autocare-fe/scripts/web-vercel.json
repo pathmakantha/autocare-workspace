@@ -2,6 +2,10 @@
   "cleanUrls": true,
   "rewrites": [
     {
+      "source": "/cpc/fuel-prices",
+      "destination": "https://api.ceypetco.gov.lk/api/admin/fuel-prices/active?limit=100"
+    },
+    {
       "source": "/(.*)",
       "destination": "/app"
     }
