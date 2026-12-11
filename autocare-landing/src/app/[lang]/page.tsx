@@ -9,6 +9,7 @@ import { Story } from '@/components/sections/Story';
 import { Demo } from '@/components/sections/Demo';
 import { Gallery } from '@/components/sections/Gallery';
 import { Features } from '@/components/sections/Features';
+import { Pricing } from '@/components/sections/Pricing';
 import { FinalCta } from '@/components/sections/FinalCta';
 import { Footer } from '@/components/Footer';
 
@@ -69,6 +70,7 @@ export default async function Page({ params }: PageProps<'/[lang]'>) {
         <Demo t={t} />
         <Gallery t={t} />
         <Features t={t} lang={lang} />
+        <Pricing t={t} lang={lang} />
         <FinalCta t={t} lang={lang} />
       </main>
       <Footer t={t} lang={lang} />

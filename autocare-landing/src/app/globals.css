@@ -1415,3 +1415,92 @@ html[lang='ta'] .chapter-title {
 .legal a {
   color: var(--accent-strong);
 }
+
+.pricing {
+  max-width: var(--max);
+  margin-inline: auto;
+  padding: clamp(64px, 9vw, 128px) var(--pad);
+  scroll-margin-top: var(--header-h);
+}
+.pricing-intro {
+  max-width: 42rem;
+  margin-bottom: 32px;
+}
+.pricing-intro h2 {
+  font-size: clamp(2rem, 4.5vw, 3.6rem);
+  line-height: 1.18;
+}
+.pricing-intro p {
+  color: var(--muted);
+}
+.pricing-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+.pricing-plan {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: clamp(20px, 4vw, 38px);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: #fff;
+}
+.pricing-pro {
+  background: var(--navy);
+  color: #fff;
+}
+.pricing-plan h3 {
+  font-size: 1.15rem;
+  line-height: 1.4;
+}
+.pricing-amount {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+  margin: 8px 0 0;
+}
+.pricing-amount strong {
+  font-size: clamp(2.5rem, 5vw, 3.75rem);
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+}
+.pricing-summary {
+  margin: 8px 0 0;
+  color: var(--muted);
+}
+.pricing-pro .pricing-summary {
+  color: #c9dcf5;
+}
+.pricing-features {
+  width: 100%;
+  margin: 24px 0;
+  padding: 16px 0 0 1.2em;
+  border-top: 1px solid var(--line);
+}
+.pricing-pro .pricing-features {
+  border-color: #496580;
+}
+.pricing-features li + li {
+  margin-top: 8px;
+}
+.pricing-features li::marker {
+  color: var(--accent);
+}
+.pricing-pro .pricing-features li::marker {
+  color: #9dc0ff;
+}
+.pricing-plan .btn {
+  margin-top: auto;
+  max-width: 100%;
+  min-height: 44px;
+  white-space: normal;
+  text-align: center;
+}
+@media (max-width: 720px) {
+  .pricing-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

@@ -25,6 +25,7 @@ export function Footer({ t, lang }: { t: Dict; lang: Locale }) {
           © {new Date().getFullYear()} {t.footer.rights}. {t.footer.note}
         </span>
         <span className="footer-links">
+          <Link href={`${homePath(lang)}#plans`}>{t.pricing.label}</Link>
           <Link href={`/${lang}/privacy`}>{t.footer.privacy}</Link>
           <a href={appLinks.signIn(lang)}>{t.nav.signIn}</a>
           <a href={appLinks.signUp(lang)}>{t.nav.start}</a>

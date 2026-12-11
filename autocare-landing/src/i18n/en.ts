@@ -4,6 +4,23 @@ const en = {
     description:
       'Track vehicle services, fuel costs and Fuel Pass in Sri Lanka. Get revenue licence, insurance and emission test reminders in English, Sinhala or Tamil.',
   },
+  pricing: {
+    label: 'Plans',
+    title: 'A plan for every garage',
+    description: 'Start with one vehicle. Choose Pro when you need room for more or want to share access.',
+    free: 'Free',
+    freeSummary: 'For your everyday vehicle.',
+    proSummary: 'For households with more than one vehicle.',
+    monthly: 'per month',
+    freeAction: 'Start free',
+    proAction: 'View Pro in RiyaLog',
+    freeFeatures: ['Manage 1 vehicle',
+    'Log services, fuel and expenses',
+    'Track renewals and get email reminders'],
+    proFeatures: ['Manage up to 3 vehicles',
+    'Share a vehicle with view or edit access',
+    'Get email reminders for all your vehicles'],
+  },
   nav: {
     features: 'Features',
     how: 'How it works',

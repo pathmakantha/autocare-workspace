@@ -33,6 +33,7 @@ export function Header({ t, lang }: { t: Dict; lang: Locale }) {
     { id: 'how', label: t.nav.how },
     { id: 'demo', label: t.nav.demo },
     { id: 'vehicles', label: t.nav.vehicles },
+    { id: 'plans', label: t.pricing.label },
   ];
 
   useGSAP(
