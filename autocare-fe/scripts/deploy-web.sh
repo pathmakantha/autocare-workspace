@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Builds the web app and the public website, and deploys both to the Vercel project
-# "autocare-web" (https://autocare-lk.vercel.app).
+# "riyalog" (https://riyalog.vercel.app).
 #   /            the website in English (/en, /si, /ta for each language)
 #   everything else the app (app.html, a single-page app)
 # Usage: scripts/deploy-web.sh [--preview] [output-dir]
@@ -30,9 +30,11 @@ fi
 
 # The app's page moves aside (vercel.json sends every app address to /app, which cleanUrls serves from app.html) so the website
 # can take the root.
-mv "$OUT/index.html" "$OUT/app.html"
+# The shared Expo shell serves auth and account screens. Keep those URLs out of search.
+sed 's#</head>#<meta name="robots" content="noindex, follow"></head>#' "$OUT/index.html" > "$OUT/app.html"
+rm "$OUT/index.html"
 
-# The website: a static Next.js export, links into the app on the same address.
+# Serve marketing and app routes together on the RiyaLog domain.
 (cd "$LANDING" && rm -rf out && NEXT_PUBLIC_APP_URL= node node_modules/next/dist/bin/next build)
 rsync -a --exclude '404.html' --exclude '_not-found*' "$LANDING/out/" "$OUT/"
 cp "$OUT/en.html" "$OUT/index.html"

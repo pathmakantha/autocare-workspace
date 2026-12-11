@@ -4,7 +4,7 @@ import type { Dict, Locale } from '@/i18n';
 export type Screen = keyof Dict['screens']['alt'];
 
 /**
- * A real AutoCare screen (captured from the app with example data) in a phone frame.
+ * A RiyaLog app preview with example data, shown inside a phone frame.
  * Images live in public/screens/<lang>/<screen>.jpg, at 780×1688 (a 390 pt phone at 2×).
  */
 export function Phone({
@@ -44,7 +44,6 @@ export function Phone({
       <div className="phone-screen">
         {img}
       </div>
-      <span className="phone-island" aria-hidden />
     </div>
   );
 }

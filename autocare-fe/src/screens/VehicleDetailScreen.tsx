@@ -1,3 +1,5 @@
+import { VehicleShareButton } from '@/components/vehicle/VehicleSharing';
+import { UpgradeNotice } from '@/components/vehicle/UpgradeNotice';
 import { selectVehicles } from '@/hooks/useVehicles';
 import React, { useMemo, useState } from 'react';
 import { View } from 'react-native';
@@ -72,9 +74,11 @@ export default function VehicleDetailScreen() {
     return pts;
   }, [records, vehicle]);
   const mileagePoints = mileageSeries.map((p) => p.km);
-  const vehicleCount = useAppSelector((s) => s.vehicles.vehicles.length);
+  const vehicleCount = useAppSelector((s) => selectVehicles(s).length);
+  const pro = useAppSelector((s) => s.vehicles.accountPlan === 'family');
   const isPrimary = useAppSelector((s) => selectVehicles(s)[0]?.id === vehicleId);
 
+  if (vehicle?.locked) return <UpgradeNotice locked />;
   if (!vehicle) {
     return (
       <Screen back title={t.vehicleDetails}>
@@ -271,7 +275,8 @@ export default function VehicleDetailScreen() {
         actionLabel={t.editVehicle}
         onPress={() => navigation.navigate('VehicleForm', { vehicleId })}
       />
-      {!isPrimary && vehicleCount > 1 && (
+      {pro && <VehicleShareButton vehicleId={vehicleId} />}
+      {pro && !isPrimary && vehicleCount > 1 && (
         <Button
           label={t.setAsPrimary}
           icon={Star}

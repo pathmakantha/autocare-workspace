@@ -1,3 +1,5 @@
+import type { Vehicle } from '@/types/vehicle';
+
 export type RootStackParamList = {
   Splash: undefined;
   Welcome: undefined;
@@ -18,7 +20,7 @@ export type RootStackParamList = {
 
   VehicleDetail: { vehicleId: string };
   /** type/brand/model/mileage prefill a new vehicle, e.g. from the marketing site's demo. */
-  VehicleForm: { vehicleId?: string; type?: string; brand?: string; model?: string; mileage?: string } | undefined;
+  VehicleForm: { vehicleId?: string; sharedVehicle?: Vehicle; type?: string; brand?: string; model?: string; mileage?: string } | undefined;
   ServiceForm: { vehicleId?: string; recordId?: string } | undefined;
   ReminderForm: { vehicleId?: string } | undefined;
   ExpenseForm: { vehicleId?: string } | undefined;

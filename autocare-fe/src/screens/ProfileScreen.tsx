@@ -1,3 +1,4 @@
+import { usePlanCopy } from '@/hooks/usePlanCopy';
 import React, { useState } from 'react';
 import { Switch, View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
@@ -71,7 +72,9 @@ export default function ProfileScreen() {
   const [sheet, setSheet] = useState<'language' | 'notifications' | 'country' | null>(null);
   const [busy, setBusy] = useState(false);
 
-  const planName = { free: legacy.planFree, family: legacy.planFamily, business: legacy.planBusiness }[settings.plan];
+  const plan = useAppSelector((s) => s.vehicles.accountPlan);
+  const planCopy = usePlanCopy();
+  const planName = plan === 'family' ? planCopy.pro : legacy.planFree;
   const timingLabel: Record<TimingKey, string> = { thirtyDays: legacy.days30, fourteenDays: legacy.days14, sevenDays: legacy.days7, oneDay: legacy.day1 };
   const region = REGIONS[settings.region];
   const name = user?.name || legacy.guestUser;
@@ -232,6 +235,21 @@ export default function ProfileScreen() {
             accessibilityLabel={t.pushNotifications}
           />
         </View>
+        {!isGuest && settings.emailRemindersAvailable && (
+          <View style={{ flexDirection: 'row', alignItems: 'center', minHeight: 44, gap: space[3], marginBottom: space[4] }}>
+            <View style={{ flex: 1 }}>
+              <AppText variant="bodyStrong">{t.emailReminders}</AppText>
+              <AppText variant="small" color="textMuted">{t.emailRemindersHint}</AppText>
+            </View>
+            <Switch
+              value={settings.emailReminders}
+              onValueChange={() => { dispatch(toggleSetting('emailReminders')); }}
+              trackColor={{ true: c.accent, false: c.borderStrong }}
+              thumbColor={c.surface}
+              accessibilityLabel={t.emailReminders}
+            />
+          </View>
+        )}
         <AppText variant="label" color="textMuted" style={{ marginBottom: space[2] }}>
           {t.notificationTimings}
         </AppText>

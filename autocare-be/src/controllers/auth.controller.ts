@@ -1,3 +1,4 @@
+import { sendAccountEmail } from '../utils/mailer';
 import { Request, Response } from 'express';
 import { z } from 'zod';
 import prisma from '../prisma';
@@ -42,6 +43,9 @@ function firstIssue(error: z.ZodError): string {
   return error.issues[0]?.message || 'Invalid input';
 }
 
+const welcomeEmail = (email: string) =>
+  sendAccountEmail(email, 'Welcome to RiyaLog', 'Your RiyaLog account is ready. Open https://riyalog.com/app to add a vehicle, track its maintenance and set reminders.');
+
 export async function register(req: Request, res: Response) {
   const parsed = registerSchema.safeParse(req.body);
   if (!parsed.success) {
@@ -59,6 +63,7 @@ export async function register(req: Request, res: Response) {
   // two simultaneous registrations for one address both pass the existence check.
   try {
     const user = await prisma.user.create({ data: { name, email, password: hashed } });
+    await welcomeEmail(user.email);
     const token = signToken({ userId: user.id, tokenVersion: user.tokenVersion });
     return res.status(201).json({ token, user: toUserDto(user) });
   } catch (err: any) {
@@ -130,6 +135,7 @@ export async function googleAuth(req: Request, res: Response) {
       user = await prisma.user.create({
         data: { name: (name || email.split('@')[0]).slice(0, 80), email, firebaseUid: uid },
       });
+      await welcomeEmail(user.email);
     }
   }
 
@@ -199,7 +205,17 @@ export async function deleteAccount(req: Request, res: Response) {
     return res.status(401).json({ message: 'Type your email address to confirm' });
   }
 
-  await prisma.user.delete({ where: { id: user.id } });
+  const deletable = await prisma.$transaction(async (db) => {
+    await db.$queryRaw`SELECT id FROM "User" WHERE id = ${user.id} FOR UPDATE`;
+    const billing = await db.proCheckout.findFirst({
+      where: { userId: user.id, OR: [{ status: 'ACTIVE' }, { status: 'PENDING', createdAt: { gt: new Date(Date.now() - 45 * 60_000) } }] },
+      select: { id: true },
+    });
+    if (billing) return false;
+    await db.user.delete({ where: { id: user.id } });
+    return true;
+  });
+  if (!deletable) return res.status(409).json({ message: 'Cancel Pro billing or wait for the pending checkout to expire before deleting your account' });
 
   // Also remove the sign-in record Google sign-in created in our Firebase project. The
   // AutoCare data is already gone, so a failure here is logged, not reported as one.

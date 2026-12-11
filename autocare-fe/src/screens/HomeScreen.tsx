@@ -105,7 +105,7 @@ export default function HomeScreen() {
         actionLabel={t.viewVehicle}
         onPress={() => navigation.navigate('VehicleDetail', { vehicleId: primary.id })}
       />
-      <FuelPassQuickCard key={primary.id} vehicles={[primary]} onOpenFuel={() => navigation.navigate('FuelPass')} />
+      {primary.fuelType !== 'ELECTRIC' && <FuelPassQuickCard key={primary.id} vehicles={[primary]} onOpenFuel={() => navigation.navigate('FuelPass')} />}
       {recordsStatus === 'loading' ? (
         <Skeleton height={180} rounded={16} style={{ marginTop: space[4] }} />
       ) : (

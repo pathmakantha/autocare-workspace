@@ -1,5 +1,43 @@
 {
   "cleanUrls": true,
+  "redirects": [
+    {
+      "source": "/",
+      "has": [{"type": "host", "value": "autocare-lk.vercel.app"}],
+      "destination": "https://riyalog.vercel.app/",
+      "permanent": true
+    },
+    {
+      "source": "/en",
+      "has": [{"type": "host", "value": "autocare-lk.vercel.app"}],
+      "destination": "https://riyalog.vercel.app/",
+      "permanent": true
+    },
+    {
+      "source": "/:lang(si|ta)",
+      "has": [{"type": "host", "value": "autocare-lk.vercel.app"}],
+      "destination": "https://riyalog.vercel.app/:lang",
+      "permanent": true
+    },
+    {
+      "source": "/:lang(en|si|ta)/privacy",
+      "has": [{"type": "host", "value": "autocare-lk.vercel.app"}],
+      "destination": "https://riyalog.vercel.app/:lang/privacy",
+      "permanent": true
+    },
+    {
+      "source": "/sitemap.xml",
+      "has": [{"type": "host", "value": "autocare-lk.vercel.app"}],
+      "destination": "https://riyalog.vercel.app/sitemap.xml",
+      "permanent": true
+    },
+    {
+      "source": "/robots.txt",
+      "has": [{"type": "host", "value": "autocare-lk.vercel.app"}],
+      "destination": "https://riyalog.vercel.app/robots.txt",
+      "permanent": true
+    }
+  ],
   "rewrites": [
     {
       "source": "/cpc/fuel-prices",
@@ -36,7 +74,7 @@
         },
         {
           "key": "Content-Security-Policy",
-          "value": "frame-ancestors 'none'; object-src 'none'; base-uri 'self'; form-action 'self'"
+          "value": "frame-ancestors 'none'; object-src 'none'; base-uri 'self'; form-action 'self' https://sandbox.payhere.lk https://www.payhere.lk"
         },
         {
           "key": "Cross-Origin-Opener-Policy",

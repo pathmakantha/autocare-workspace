@@ -22,6 +22,9 @@ model User {
   /// Choices that should follow the account to every device (primary vehicle, country,
   /// units, language, reminder timing, plan). Validated by preferences.controller.ts.
   preferences Json?
+  proUntil DateTime?
+  vehicleShares VehicleShare[]
+  proCheckouts  ProCheckout[]
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
@@ -32,6 +35,16 @@ model User {
   expenses           Expense[]
   fuelLogs           FuelLog[]
   fuelPasses         FuelPass[]
+  reminderEmails     ReminderEmailDelivery[]
+}
+
+model ReminderEmailDelivery {
+  userId String
+  day    String
+  user   User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, day])
+  @@index([day])
 }
 
 model Vehicle {
@@ -63,6 +76,7 @@ model Vehicle {
   expenses           Expense[]
   fuelLogs           FuelLog[]
   fuelPass           FuelPass?
+  shares             VehicleShare[]
 
   @@index([userId])
 }
@@ -219,4 +233,33 @@ model FuelPass {
   user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId])
+}
+
+model VehicleShare {
+  id          String   @id @default(uuid())
+  vehicleId   String
+  email       String
+  canEdit     Boolean  @default(false)
+  tokenHash   String?  @unique
+  expiresAt   DateTime?
+  recipientId String?
+  vehicle     Vehicle  @relation(fields: [vehicleId], references: [id], onDelete: Cascade)
+  recipient   User?    @relation(fields: [recipientId], references: [id], onDelete: Cascade)
+
+  @@unique([vehicleId, email])
+  @@index([recipientId])
+}
+
+model ProCheckout {
+  id              String    @id @default(uuid())
+  userId          String
+  mode            String
+  subscriptionId  String?
+  status          String    @default("PENDING")
+  paidUntil       DateTime?
+  createdAt       DateTime  @default(now())
+  user            User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, mode, createdAt])
+  @@unique([mode, subscriptionId])
 }

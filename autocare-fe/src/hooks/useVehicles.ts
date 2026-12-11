@@ -9,7 +9,8 @@ import type { RootState } from '@/redux/store';
  */
 export const selectVehicles = createSelector(
   [(s: RootState) => s.vehicles.vehicles, (s: RootState) => s.settings.primaryVehicleId],
-  (vehicles, primaryId) => {
+  (allVehicles, primaryId) => {
+    const vehicles = allVehicles.filter((v) => !v.locked);
     const i = primaryId ? vehicles.findIndex((v) => v.id === primaryId) : -1;
     if (i <= 0) return vehicles;
     return [vehicles[i], ...vehicles.slice(0, i), ...vehicles.slice(i + 1)];

@@ -1,3 +1,5 @@
+import { UpgradeNotice } from '@/components/vehicle/UpgradeNotice';
+import { PLAN_LIMITS } from '@/redux/slices/settingsSlice';
 import { useVehicles } from '@/hooks/useVehicles';
 import React, { useMemo, useState } from 'react';
 import { View } from 'react-native';
@@ -58,7 +60,8 @@ function VehicleForm() {
   const vehicles = useVehicles();
   const isGuest = useAppSelector((s) => s.auth.isGuest);
   const editId = route.params?.vehicleId;
-  const existing = editId ? vehicles.find((v) => v.id === editId) : undefined;
+  const shared = route.params?.sharedVehicle;
+  const existing = shared ?? (editId ? vehicles.find((v) => v.id === editId) : undefined);
 
   // A new vehicle can arrive prefilled from a link (the marketing site's set-up demo).
   const pre = existing ? undefined : route.params;
@@ -79,6 +82,8 @@ function VehicleForm() {
   const [insurance, setInsurance] = useState(existing?.insuranceExpiry ?? '');
   const [emission, setEmission] = useState(existing?.emissionTestExpiry ?? '');
   const [serviceDate, setServiceDate] = useState(existing?.serviceReminderDate ?? '');
+  const [limitReached, setLimitReached] = useState(false);
+  const accountPlan = useAppSelector((s) => s.vehicles.accountPlan);
   const [photo, setPhoto] = useState<string | null>(existing?.photo ?? null);
   const [photoError, setPhotoError] = useState<string | null>(null);
   const [errors, setErrors] = useState<Errors>({});
@@ -144,7 +149,7 @@ function VehicleForm() {
     setSaving(true);
     try {
       let saved = await actions.saveVehicle({ ...result.payload, photo: existing?.photo ?? null }, existing?.id);
-      if (photo !== (existing?.photo ?? null)) {
+      if (!shared && photo !== (existing?.photo ?? null)) {
         try {
           saved = await actions.setVehiclePhoto(saved, photo);
         } catch {
@@ -156,11 +161,14 @@ function VehicleForm() {
       if (existing) navigation.goBack();
       else navigation.replace('VehicleDetail', { vehicleId: saved.id });
     } catch (e) {
-      setFormError(errorMessage(e, t.errorBody));
+      if ((e as { code?: string })?.code === 'VEHICLE_LIMIT') setLimitReached(true);
+      else setFormError(errorMessage(e, t.errorBody));
     } finally {
       setSaving(false);
     }
   };
+
+  if (limitReached) return <UpgradeNotice atProLimit={accountPlan !== 'free'} />;
 
   if (editId && !existing) {
     return (
@@ -193,7 +201,12 @@ function VehicleForm() {
         <AppText variant="label" style={{ marginBottom: space[2] }}>
           {t.vehicleCategory}
         </AppText>
-        <SegmentedControl segments={segments} value={category} onChange={setCategory} accessibilityLabel={t.vehicleCategory} />
+        <SegmentedControl segments={segments} value={category} onChange={(next) => {
+          if (next === category) return;
+          setCategory(next);
+          setMake('');
+          setModel('');
+        }} accessibilityLabel={t.vehicleCategory} />
         {/* The vehicle's photo, or a live drawing of the chosen make and model. */}
         <View style={{ marginTop: space[4], minHeight: 120, borderRadius: radius.card, backgroundColor: c.heroStart, alignItems: 'center', justifyContent: 'center', overflow: 'hidden', padding: photo ? space[3] : 0 }}>
           {photo ? (
@@ -202,6 +215,7 @@ function VehicleForm() {
             <VehicleIllustration bodyStyle={previewStyle} width={240} />
           )}
         </View>
+        {!shared && <>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space[2], marginTop: space[3] }}>
           <Button
             variant="secondary"
@@ -220,6 +234,7 @@ function VehicleForm() {
         <AppText variant="caption" color={photoError ? 'dangerText' : 'textMuted'} style={{ marginTop: space[2] }}>
           {photoError ?? t.vehiclePhotoHint}
         </AppText>
+        </>}
         <View style={{ height: space[5] }} />
         <TextField
           label={t.registrationNumber}
@@ -330,9 +345,14 @@ export default function VehicleFormScreen() {
   const route = useRoute<RouteProp<RootStackParamList, 'VehicleForm'>>();
   const t = useUi();
   const editId = route.params?.vehicleId;
-  const exists = useAppSelector((s) => !!editId && s.vehicles.vehicles.some((v) => v.id === editId));
+  const target = useAppSelector((s) => s.vehicles.vehicles.find((v) => v.id === editId));
+  const count = useAppSelector((s) => s.vehicles.vehicles.length);
+  const isGuest = useAppSelector((s) => s.auth.isGuest);
+  const plan = useAppSelector((s) => s.vehicles.accountPlan);
   const loading = useAppSelector((s) => !s.auth.isGuest && !s.vehicles.loaded);
-  if (editId && !exists && loading) {
+  if (target?.locked) return <UpgradeNotice locked />;
+  if (!editId && !isGuest && count >= PLAN_LIMITS[plan]) return <UpgradeNotice atProLimit={plan !== 'free'} />;
+  if (loading && !target) {
     return (
       <Screen back title={t.editVehicle} narrow>
         <ListSkeleton />

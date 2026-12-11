@@ -20,12 +20,12 @@ export interface PrivacyText {
 const en: PrivacyText = {
   title: 'Privacy policy',
   updated: 'Last updated {date}',
-  back: 'Back to AutoCare',
+  back: 'Back to RiyaLog',
   intro:
-    'AutoCare keeps your vehicle records: services, documents, reminders and costs. This page explains what we store, why, who else handles it, and how you can see or delete it. AutoCare is run by {operator}.',
+    'RiyaLog keeps your vehicle records: services, documents, reminders and costs. This page explains what we store, why, who else handles it, and how you can see or delete it. RiyaLog is run by {operator}.',
   sections: [
     {
-      h: 'Using AutoCare without an account',
+      h: 'Using RiyaLog without an account',
       body: ['In guest mode everything you enter stays on your device. Nothing is sent to us. Clearing the app’s data, or "Delete data on this device" in Privacy & security, removes it.'],
     },
     {
@@ -56,7 +56,7 @@ const en: PrivacyText = {
     {
       h: 'Who else handles it',
       body: [
-        'These companies run parts of AutoCare for us and only process data to provide that service:',
+        'These companies run parts of RiyaLog for us and only process data to provide that service:',
         [
           'Vercel: hosts the app and our servers. Our servers currently run in the United States.',
           'Neon: hosts the database your account data is kept in.',
@@ -94,7 +94,7 @@ const en: PrivacyText = {
     },
     {
       h: 'Children',
-      body: ['AutoCare is for drivers and vehicle owners. It is not meant for children under 16, and we do not knowingly hold their data.'],
+      body: ['RiyaLog is for drivers and vehicle owners. It is not meant for children under 16, and we do not knowingly hold their data.'],
     },
     {
       h: 'Changes',
@@ -112,12 +112,12 @@ const en: PrivacyText = {
 const si: PrivacyText = {
   title: 'රහස්‍යතා ප්‍රතිපත්තිය',
   updated: 'අවසන් වරට යාවත්කාලීන කළේ {date}',
-  back: 'AutoCare වෙත ආපසු',
+  back: 'RiyaLog වෙත ආපසු',
   intro:
-    'AutoCare ඔබගේ වාහන වාර්තා තබා ගනී: සේවා, ලේඛන, සිහිකැඳවීම් සහ වියදම්. අප ගබඩා කරන්නේ කුමක්ද, ඇයි, වෙනත් කවුරුන් එය හසුරුවන්නේද, සහ ඔබට එය බැලීමට හෝ මකා දැමීමට හැක්කේ කෙසේද යන්න මෙම පිටුව පැහැදිලි කරයි. AutoCare පවත්වාගෙන යන්නේ {operator}.',
+    'RiyaLog ඔබගේ වාහන වාර්තා තබා ගනී: සේවා, ලේඛන, සිහිකැඳවීම් සහ වියදම්. අප ගබඩා කරන්නේ කුමක්ද, ඇයි, වෙනත් කවුරුන් එය හසුරුවන්නේද, සහ ඔබට එය බැලීමට හෝ මකා දැමීමට හැක්කේ කෙසේද යන්න මෙම පිටුව පැහැදිලි කරයි. RiyaLog පවත්වාගෙන යන්නේ {operator}.',
   sections: [
     {
-      h: 'ගිණුමක් නොමැතිව AutoCare භාවිතය',
+      h: 'ගිණුමක් නොමැතිව RiyaLog භාවිතය',
       body: ['අමුත්තා ආකාරයේදී ඔබ ඇතුළත් කරන සියල්ල ඔබගේ උපාංගයේ පමණක් රැඳේ. කිසිවක් අප වෙත නොඑවේ. යෙදුමේ දත්ත මැකීමෙන් හෝ රහස්‍යතාව සහ ආරක්ෂාව තුළ "මෙම උපාංගයේ දත්ත මකන්න" මගින් එය ඉවත් වේ.'],
     },
     {
@@ -148,7 +148,7 @@ const si: PrivacyText = {
     {
       h: 'වෙනත් කවුරුන් එය හසුරුවන්නේද',
       body: [
-        'මෙම සමාගම් අප වෙනුවෙන් AutoCare හි කොටස් ක්‍රියාත්මක කරන අතර එම සේවාව සැපයීමට පමණක් දත්ත සකසයි:',
+        'මෙම සමාගම් අප වෙනුවෙන් RiyaLog හි කොටස් ක්‍රියාත්මක කරන අතර එම සේවාව සැපයීමට පමණක් දත්ත සකසයි:',
         [
           'Vercel: යෙදුම සහ අපගේ සේවාදායක සත්කාරකත්වය. අපගේ සේවාදායක දැනට එක්සත් ජනපදයේ ක්‍රියාත්මක වේ.',
           'Neon: ඔබගේ ගිණුම් දත්ත තබා ඇති දත්ත ගබඩාවේ සත්කාරකත්වය.',
@@ -186,7 +186,7 @@ const si: PrivacyText = {
     },
     {
       h: 'ළමයින්',
-      body: ['AutoCare රියදුරන් සහ වාහන හිමියන් සඳහා ය. එය වයස අවුරුදු 16ට අඩු ළමයින් සඳහා නොවන අතර, අපි දැනුවත්ව ඔවුන්ගේ දත්ත තබා නොගනිමු.'],
+      body: ['RiyaLog රියදුරන් සහ වාහන හිමියන් සඳහා ය. එය වයස අවුරුදු 16ට අඩු ළමයින් සඳහා නොවන අතර, අපි දැනුවත්ව ඔවුන්ගේ දත්ත තබා නොගනිමු.'],
     },
     {
       h: 'වෙනස්කම්',
@@ -204,12 +204,12 @@ const si: PrivacyText = {
 const ta: PrivacyText = {
   title: 'தனியுரிமைக் கொள்கை',
   updated: 'கடைசியாகப் புதுப்பிக்கப்பட்டது {date}',
-  back: 'AutoCare-க்குத் திரும்பு',
+  back: 'RiyaLog-க்குத் திரும்பு',
   intro:
-    'AutoCare உங்கள் வாகனப் பதிவுகளை வைத்திருக்கிறது: சேவைகள், ஆவணங்கள், நினைவூட்டல்கள் மற்றும் செலவுகள். நாங்கள் எதைச் சேமிக்கிறோம், ஏன், வேறு யார் அதைக் கையாளுகிறார்கள், அதை நீங்கள் எப்படிப் பார்க்கலாம் அல்லது நீக்கலாம் என்பதை இந்தப் பக்கம் விளக்குகிறது. AutoCare-ஐ நடத்துவது {operator}.',
+    'RiyaLog உங்கள் வாகனப் பதிவுகளை வைத்திருக்கிறது: சேவைகள், ஆவணங்கள், நினைவூட்டல்கள் மற்றும் செலவுகள். நாங்கள் எதைச் சேமிக்கிறோம், ஏன், வேறு யார் அதைக் கையாளுகிறார்கள், அதை நீங்கள் எப்படிப் பார்க்கலாம் அல்லது நீக்கலாம் என்பதை இந்தப் பக்கம் விளக்குகிறது. RiyaLog-ஐ நடத்துவது {operator}.',
   sections: [
     {
-      h: 'கணக்கு இல்லாமல் AutoCare-ஐப் பயன்படுத்துதல்',
+      h: 'கணக்கு இல்லாமல் RiyaLog-ஐப் பயன்படுத்துதல்',
       body: ['விருந்தினர் முறையில் நீங்கள் உள்ளிடும் அனைத்தும் உங்கள் சாதனத்திலேயே இருக்கும். எதுவும் எங்களுக்கு அனுப்பப்படாது. செயலியின் தரவை அழிப்பது, அல்லது தனியுரிமை & பாதுகாப்பில் "இந்தச் சாதனத்தின் தரவை நீக்கு" அதை நீக்கும்.'],
     },
     {
@@ -240,7 +240,7 @@ const ta: PrivacyText = {
     {
       h: 'வேறு யார் அதைக் கையாளுகிறார்கள்',
       body: [
-        'இந்த நிறுவனங்கள் எங்களுக்காக AutoCare-இன் பகுதிகளை இயக்குகின்றன, அந்தச் சேவையை வழங்க மட்டுமே தரவைச் செயலாக்குகின்றன:',
+        'இந்த நிறுவனங்கள் எங்களுக்காக RiyaLog-இன் பகுதிகளை இயக்குகின்றன, அந்தச் சேவையை வழங்க மட்டுமே தரவைச் செயலாக்குகின்றன:',
         [
           'Vercel: செயலி மற்றும் எங்கள் சேவையகங்களை வழங்குகிறது. எங்கள் சேவையகங்கள் தற்போது அமெரிக்காவில் இயங்குகின்றன.',
           'Neon: உங்கள் கணக்குத் தரவு வைக்கப்படும் தரவுத்தளத்தை வழங்குகிறது.',
@@ -278,7 +278,7 @@ const ta: PrivacyText = {
     },
     {
       h: 'சிறுவர்கள்',
-      body: ['AutoCare ஓட்டுநர்கள் மற்றும் வாகன உரிமையாளர்களுக்கானது. இது 16 வயதுக்குட்பட்ட சிறுவர்களுக்கானது அல்ல, அவர்களின் தரவை நாங்கள் தெரிந்து வைத்திருப்பதில்லை.'],
+      body: ['RiyaLog ஓட்டுநர்கள் மற்றும் வாகன உரிமையாளர்களுக்கானது. இது 16 வயதுக்குட்பட்ட சிறுவர்களுக்கானது அல்ல, அவர்களின் தரவை நாங்கள் தெரிந்து வைத்திருப்பதில்லை.'],
     },
     {
       h: 'மாற்றங்கள்',

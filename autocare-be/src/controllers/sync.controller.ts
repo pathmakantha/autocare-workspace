@@ -1,7 +1,8 @@
 import { Request, Response } from 'express';
 import { z } from 'zod';
 import prisma from '../prisma';
-import { findOwnedVehicle } from '../utils/ownership';
+import { isMailConfigured } from '../utils/mailer';
+import { vehiclePlan } from '../utils/vehiclePlan';
 import { isoDateSchema, toDate } from '../utils/validation';
 
 /*
@@ -17,6 +18,7 @@ const preferencesSchema = z
     currency: z.enum(['LKR', 'INR', 'RUB', 'USD', 'EUR']),
     distanceUnit: z.enum(['km', 'mi']),
     language: z.enum(['en', 'si', 'ta', 'hi', 'ru']),
+    emailReminders: z.boolean(),
     thirtyDays: z.boolean(),
     fourteenDays: z.boolean(),
     sevenDays: z.boolean(),
@@ -32,17 +34,26 @@ function firstIssue(error: z.ZodError) {
 /** GET /api/preferences — null until the account has saved any. */
 export async function getPreferences(req: Request, res: Response) {
   const user = await prisma.user.findUnique({ where: { id: req.userId }, select: { preferences: true } });
-  res.json({ preferences: user?.preferences ?? null });
+  const plan = await vehiclePlan(req.userId!);
+  res.json({ preferences: user?.preferences ? { ...(user.preferences as object), plan: plan.pro ? 'family' : 'free', primaryVehicleId: plan.primaryId ?? null } : null, emailRemindersAvailable: isMailConfigured && Boolean(process.env.CRON_SECRET) });
 }
 
 /** PUT /api/preferences — merges the given keys into what is stored. */
 export async function putPreferences(req: Request, res: Response) {
   const parsed = preferencesSchema.safeParse(req.body);
   if (!parsed.success) return res.status(400).json({ message: firstIssue(parsed.error) });
-  const user = await prisma.user.findUnique({ where: { id: req.userId }, select: { preferences: true } });
-  const current = (user?.preferences as Record<string, unknown> | null) ?? {};
-  const preferences = { ...current, ...parsed.data };
-  await prisma.user.update({ where: { id: req.userId }, data: { preferences } });
+  const userId = req.userId!;
+  const preferences = await prisma.$transaction(async (db) => {
+    await db.$queryRaw`SELECT id FROM "User" WHERE id = ${userId} FOR UPDATE`;
+    const user = await db.user.findUniqueOrThrow({ where: { id: userId }, select: { preferences: true } });
+    const current = (user.preferences as Record<string, unknown> | null) ?? {};
+    const { plan: ignoredPlan, primaryVehicleId, ...changes } = parsed.data;
+    const plan = await vehiclePlan(userId, db);
+    const chosenPrimary = plan.pro && primaryVehicleId && plan.ids.includes(primaryVehicleId) ? primaryVehicleId : plan.primaryId;
+    const merged = { ...current, ...changes, plan: plan.pro ? 'family' : 'free', primaryVehicleId: chosenPrimary ?? null };
+    await db.user.update({ where: { id: userId }, data: { preferences: merged } });
+    return merged;
+  });
   res.json({ preferences });
 }
 
@@ -71,7 +82,8 @@ function serializeLog(l: any) {
 
 /** GET /api/fuel-logs — every fill across the user's vehicles, newest first. */
 export async function listFuelLogs(req: Request, res: Response) {
-  const logs = await prisma.fuelLog.findMany({ where: { userId: req.userId }, orderBy: [{ date: 'desc' }, { createdAt: 'desc' }], take: 2000 });
+  const { unlocked } = await vehiclePlan(req.userId!);
+  const logs = await prisma.fuelLog.findMany({ where: { userId: req.userId, vehicleId: { in: unlocked } }, orderBy: [{ date: 'desc' }, { createdAt: 'desc' }], take: 2000 });
   res.json({ logs: logs.map(serializeLog) });
 }
 
@@ -80,7 +92,7 @@ export async function createFuelLog(req: Request, res: Response) {
   const parsed = fuelLogSchema.safeParse(req.body);
   if (!parsed.success) return res.status(400).json({ message: firstIssue(parsed.error) });
   const { clientId, vehicleId, date, ...rest } = parsed.data;
-  if (!(await findOwnedVehicle(vehicleId, req.userId))) return res.status(404).json({ message: 'Vehicle not found' });
+  if (!(await vehiclePlan(req.userId!)).unlocked.includes(vehicleId)) return res.status(404).json({ message: 'Vehicle not found' });
   const data = { ...rest, vehicleId, date: toDate(date)!, userId: req.userId!, clientId: clientId ?? null };
   const log = clientId
     ? await prisma.fuelLog.upsert({ where: { userId_clientId: { userId: req.userId!, clientId } }, create: data, update: {} })
@@ -91,7 +103,8 @@ export async function createFuelLog(req: Request, res: Response) {
 /** DELETE /api/fuel-logs/:id — :id is the id the app knows (its own, or the server's). */
 export async function deleteFuelLog(req: Request, res: Response) {
   const id = String(req.params.id).slice(0, 64);
-  const { count } = await prisma.fuelLog.deleteMany({ where: { userId: req.userId, OR: [{ id }, { clientId: id }] } });
+  const { unlocked } = await vehiclePlan(req.userId!);
+  const { count } = await prisma.fuelLog.deleteMany({ where: { userId: req.userId, vehicleId: { in: unlocked }, OR: [{ id }, { clientId: id }] } });
   if (!count) return res.status(404).json({ message: 'Fuel log not found' });
   res.json({ ok: true });
 }
@@ -107,7 +120,8 @@ function serializePass(p: any) {
 
 /** GET /api/fuel-passes */
 export async function listFuelPasses(req: Request, res: Response) {
-  const passes = await prisma.fuelPass.findMany({ where: { userId: req.userId } });
+  const { unlocked } = await vehiclePlan(req.userId!);
+  const passes = await prisma.fuelPass.findMany({ where: { userId: req.userId, vehicleId: { in: unlocked } } });
   res.json({ passes: passes.map(serializePass) });
 }
 
@@ -115,12 +129,12 @@ export async function listFuelPasses(req: Request, res: Response) {
 export async function putFuelPass(req: Request, res: Response) {
   const parsed = fuelPassSchema.safeParse(req.body);
   if (!parsed.success) return res.status(400).json({ message: firstIssue(parsed.error) });
-  const vehicle = await findOwnedVehicle(String(req.params.vehicleId), req.userId);
-  if (!vehicle) return res.status(404).json({ message: 'Vehicle not found' });
+  const vehicleId = String(req.params.vehicleId);
+  if (!(await vehiclePlan(req.userId!)).unlocked.includes(vehicleId)) return res.status(404).json({ message: 'Vehicle not found' });
   const importedAt = parsed.data.importedAt ? new Date(parsed.data.importedAt) : new Date();
   const pass = await prisma.fuelPass.upsert({
-    where: { vehicleId: vehicle.id },
-    create: { vehicleId: vehicle.id, userId: req.userId!, qr: parsed.data.qr, importedAt },
+    where: { vehicleId: vehicleId },
+    create: { vehicleId: vehicleId, userId: req.userId!, qr: parsed.data.qr, importedAt },
     update: { qr: parsed.data.qr, importedAt },
   });
   res.json({ pass: serializePass(pass) });
@@ -128,6 +142,8 @@ export async function putFuelPass(req: Request, res: Response) {
 
 /** DELETE /api/fuel-passes/:vehicleId */
 export async function deleteFuelPass(req: Request, res: Response) {
-  await prisma.fuelPass.deleteMany({ where: { vehicleId: String(req.params.vehicleId), userId: req.userId } });
+  const vehicleId = String(req.params.vehicleId);
+  if (!(await vehiclePlan(req.userId!)).unlocked.includes(vehicleId)) return res.status(404).json({ message: 'Vehicle not found' });
+  await prisma.fuelPass.deleteMany({ where: { vehicleId, userId: req.userId } });
   res.json({ ok: true });
 }

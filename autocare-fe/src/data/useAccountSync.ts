@@ -1,10 +1,10 @@
-import { useCallback, useEffect, useRef } from 'react';
+import { useCallback, useEffect, useMemo, useRef } from 'react';
 import { useStore } from 'react-redux';
 import apiClient from '@/api/client';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import type { RootState } from '@/redux/store';
-import { setFuelLogs, setFuelPasses } from '@/redux/slices/fuelSlice';
-import { applyPreferences, SYNCED_SETTING_KEYS } from '@/redux/slices/settingsSlice';
+import { createFuelSync } from './syncFuel';
+import { applyPreferences, setEmailRemindersAvailable, SYNCED_SETTING_KEYS } from '@/redux/slices/settingsSlice';
 import type { FuelLog } from '@/types/fuelLog';
 import type { FuelPassQr } from '@/types/fuelPass';
 
@@ -12,7 +12,9 @@ type Prefs = Partial<Record<(typeof SYNCED_SETTING_KEYS)[number], unknown>>;
 
 function pickPrefs(s: RootState['settings']): Prefs {
   const out: Prefs = {};
-  for (const k of SYNCED_SETTING_KEYS) out[k] = s[k];
+  for (const k of SYNCED_SETTING_KEYS) {
+    if (k !== 'plan' && (k !== 'emailReminders' || s.emailRemindersAvailable)) out[k] = s[k];
+  }
   return out;
 }
 
@@ -29,13 +31,18 @@ export function useAccountSync() {
   const store = useStore<RootState>();
   const signedIn = useAppSelector((s) => s.auth.isAuthenticated && !s.auth.isGuest);
   const logs = useAppSelector((s) => s.fuel.logs);
-  const passes = useAppSelector((s) => s.fuel.passes);
+  const passChanges = useAppSelector((s) => s.fuel.passChanges);
   const vehicles = useAppSelector((s) => s.vehicles.vehicles);
   const prefsJson = useAppSelector((s) => JSON.stringify(pickPrefs(s.settings)));
 
   const ready = useRef(false);
-  const knownLogs = useRef(new Set<string>());
-  const knownPasses = useRef<Record<string, string>>({});
+  const syncFuel = useMemo(() => createFuelSync({
+    readLogs: () => apiClient.get<{ logs: FuelLog[] }>('/fuel-logs').then((r) => r.data.logs),
+    readPasses: () => apiClient.get<{ passes: FuelPassQr[] }>('/fuel-passes').then((r) => r.data.passes),
+    saveLog: (log) => apiClient.post('/fuel-logs', { ...log, clientId: log.id }),
+    savePass: (pass) => apiClient.put(`/fuel-passes/${encodeURIComponent(pass.vehicleId)}`, { qr: pass.qr, importedAt: pass.importedAt }),
+    removePass: (id) => apiClient.delete(`/fuel-passes/${encodeURIComponent(id)}`),
+  }, store.getState, dispatch), [dispatch, store]);
   const lastPrefs = useRef('');
 
   useEffect(() => {
@@ -46,51 +53,16 @@ export function useAccountSync() {
     async (vehicleIds: string[]) => {
       ready.current = false;
       const owned = new Set(vehicleIds);
-      const local = store.getState();
-      const [prefRes, logRes, passRes] = await Promise.all([
-        apiClient.get<{ preferences: Prefs | null }>('/preferences'),
-        apiClient.get<{ logs: FuelLog[] }>('/fuel-logs'),
-        apiClient.get<{ passes: FuelPassQr[] }>('/fuel-passes'),
+      const userId = store.getState().auth.user?.id;
+      const [prefRes] = await Promise.allSettled([
+        apiClient.get<{ preferences: Prefs | null; emailRemindersAvailable?: boolean }>('/preferences'),
+        syncFuel(vehicleIds, true),
       ]);
-
-      // Fuel fills: upload this device's fills the server has never seen.
-      const serverLogs = logRes.data.logs;
-      const seen = new Set(serverLogs.map((l) => l.id));
-      const missing = local.fuel.logs.filter((l) => owned.has(l.vehicleId) && !seen.has(l.id));
-      const uploaded = await Promise.allSettled(
-        missing.map((l) => apiClient.post<{ log: FuelLog }>('/fuel-logs', { ...l, clientId: l.id }).then((r) => r.data.log))
-      );
-      // A fill that failed to upload stays on this device and is tried again next load.
-      const failed = missing.filter((_, i) => uploaded[i].status === 'rejected');
-      const merged = [...serverLogs, ...uploaded.flatMap((r) => (r.status === 'fulfilled' ? [r.value] : [])), ...failed].sort((a, b) =>
-        b.date.localeCompare(a.date)
-      );
-      dispatch(setFuelLogs(merged));
-      knownLogs.current = new Set([...serverLogs, ...uploaded.flatMap((r) => (r.status === 'fulfilled' ? [r.value] : []))].map((l) => l.id));
-
-      // Fuel Pass QRs: the server copy wins; a QR only this device has is uploaded.
-      const mergedPasses: Record<string, FuelPassQr> = {};
-      const onServer: Record<string, string> = {};
-      for (const p of passRes.data.passes) {
-        mergedPasses[p.vehicleId] = p;
-        onServer[p.vehicleId] = p.qr;
-      }
-      for (const p of Object.values(local.fuel.passes)) {
-        if (!owned.has(p.vehicleId) || mergedPasses[p.vehicleId]) continue;
-        // Kept on this device either way; if the upload fails it is retried next load.
-        mergedPasses[p.vehicleId] = p;
-        try {
-          await apiClient.put(`/fuel-passes/${encodeURIComponent(p.vehicleId)}`, { qr: p.qr, importedAt: p.importedAt });
-          onServer[p.vehicleId] = p.qr;
-        } catch {
-          // left out of onServer
-        }
-      }
-      dispatch(setFuelPasses(mergedPasses));
-      knownPasses.current = onServer;
+      if (prefRes.status !== 'fulfilled' || !userId || store.getState().auth.user?.id !== userId) return;
 
       // Preferences: the account's saved choices win; a first sync saves this device's.
-      const server = prefRes.data.preferences;
+      dispatch(setEmailRemindersAvailable(prefRes.value.data.emailRemindersAvailable === true));
+      const server = prefRes.value.data.preferences;
       if (server) {
         const primary = server.primaryVehicleId;
         dispatch(applyPreferences({ ...server, primaryVehicleId: typeof primary === 'string' && owned.has(primary) ? primary : null } as never));
@@ -100,45 +72,39 @@ export function useAccountSync() {
       lastPrefs.current = JSON.stringify(pickPrefs(store.getState().settings));
       ready.current = true;
     },
-    [dispatch, store]
+    [dispatch, store, syncFuel]
   );
 
-  // New fills made on this device.
   useEffect(() => {
-    if (!signedIn || !ready.current) return;
-    for (const l of logs) {
-      if (knownLogs.current.has(l.id)) continue;
-      knownLogs.current.add(l.id);
-      apiClient.post('/fuel-logs', { ...l, clientId: l.id }).catch(() => knownLogs.current.delete(l.id));
-    }
-  }, [logs, signedIn]);
+    if (!signedIn || vehicles.length === 0) return;
+    syncFuel(vehicles.filter((v) => !v.locked).map((v) => v.id), false).catch(() => {});
+  }, [logs, passChanges, vehicles, signedIn, syncFuel]);
 
-  // QRs added, replaced or removed on this device.
   useEffect(() => {
-    if (!signedIn || !ready.current) return;
-    const known = knownPasses.current;
-    for (const p of Object.values(passes)) {
-      if (known[p.vehicleId] === p.qr) continue;
-      known[p.vehicleId] = p.qr;
-      apiClient.put(`/fuel-passes/${encodeURIComponent(p.vehicleId)}`, { qr: p.qr, importedAt: p.importedAt }).catch(() => delete known[p.vehicleId]);
-    }
-    const vehicleIds = new Set(vehicles.map((v) => v.id));
-    for (const vid of Object.keys(known)) {
-      if (passes[vid]) continue;
-      delete known[vid];
-      // A deleted vehicle takes its QR with it on the server; only an explicit removal is sent.
-      if (vehicleIds.has(vid)) apiClient.delete(`/fuel-passes/${encodeURIComponent(vid)}`).catch(() => {});
-    }
-  }, [passes, vehicles, signedIn]);
+    if (!signedIn || typeof window === 'undefined') return;
+    const retry = () => syncFuel(store.getState().vehicles.vehicles.filter((v) => !v.locked).map((v) => v.id), true).catch(() => {});
+    window.addEventListener('online', retry);
+    return () => window.removeEventListener('online', retry);
+  }, [signedIn, store, syncFuel]);
 
   // Preference changes, batched so a quick series of taps is one request.
   useEffect(() => {
     if (!signedIn || !ready.current || prefsJson === lastPrefs.current) return;
     const timer = setTimeout(() => {
+      const previous = lastPrefs.current;
+      const before: Prefs = previous ? JSON.parse(previous) : {};
+      const after: Prefs = JSON.parse(prefsJson);
+      // Only send changed fields. An old toggle value must not undo an email opt-out
+      // when someone edits a different preference in a still-open tab.
+      const changes = Object.fromEntries(SYNCED_SETTING_KEYS
+        .filter((key) => key in after && after[key] !== before[key])
+        .map((key) => [key, after[key]]));
       lastPrefs.current = prefsJson;
-      apiClient.put('/preferences', JSON.parse(prefsJson)).catch(() => {
-        lastPrefs.current = '';
-      });
+      if (Object.keys(changes).length) {
+        apiClient.put('/preferences', changes).catch(() => {
+          if (lastPrefs.current === prefsJson) lastPrefs.current = previous;
+        });
+      }
     }, 600);
     return () => clearTimeout(timer);
   }, [prefsJson, signedIn]);

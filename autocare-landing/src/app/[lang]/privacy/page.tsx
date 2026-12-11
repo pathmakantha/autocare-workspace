@@ -1,8 +1,10 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { getDictionary, hasLocale, LOCALES, fmt } from '@/i18n';
+import { getDictionary, hasLocale, fmt } from '@/i18n';
 import { getPrivacyText } from '@/i18n/privacy';
+import { pageMetadata } from '@/lib/metadata';
+import { homePath, privacyPath } from '@/lib/site';
 import { LEGAL } from '@/lib/legal';
 import { Logo } from '@/components/Logo';
 import { Footer } from '@/components/Footer';
@@ -10,10 +12,12 @@ import { Footer } from '@/components/Footer';
 export async function generateMetadata({ params }: { params: Promise<{ lang: string }> }): Promise<Metadata> {
   const { lang } = await params;
   if (!hasLocale(lang)) return {};
-  return {
-    title: `${getPrivacyText(lang).title} · AutoCare`,
-    alternates: { languages: Object.fromEntries(LOCALES.map((l) => [l, `/${l}/privacy`])) },
+  const descriptions = {
+    en: 'Read how RiyaLog collects, uses and protects your account, vehicle records and Fuel Pass data.',
+    si: 'RiyaLog ඔබේ ගිණුම් තොරතුරු, වාහන වාර්තා සහ ඉන්ධන පාස් දත්ත භාවිත කරන සහ ආරක්ෂා කරන ආකාරය.',
+    ta: 'உங்கள் கணக்கு, வாகனப் பதிவுகள் மற்றும் எரிபொருள் அனுமதித் தரவை RiyaLog எவ்வாறு பயன்படுத்திப் பாதுகாக்கிறது.',
   };
+  return pageMetadata(lang, privacyPath, `${getPrivacyText(lang).title} · RiyaLog`, descriptions[lang]);
 }
 
 export default async function PrivacyPage({ params }: { params: Promise<{ lang: string }> }) {
@@ -27,11 +31,11 @@ export default async function PrivacyPage({ params }: { params: Promise<{ lang: 
   return (
     <>
       <header className="legal-bar">
-        <Link href={`/${lang}`} className="brand" aria-label="AutoCare">
+        <Link href={homePath(lang)} className="brand" aria-label="RiyaLog">
           <Logo size={28} />
-          <span>AutoCare</span>
+          <span>RiyaLog</span>
         </Link>
-        <Link href={`/${lang}`} className="legal-back">
+        <Link href={homePath(lang)} className="legal-back">
           {p.back}
         </Link>
       </header>

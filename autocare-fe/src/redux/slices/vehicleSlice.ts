@@ -1,9 +1,12 @@
+import { isAxiosError } from 'axios';
 import { createAsyncThunk, createSlice, PayloadAction } from '@reduxjs/toolkit';
 import apiClient from '@/api/client';
 import { Vehicle, VehiclePayload } from '@/types/vehicle';
 
 interface VehicleState {
   vehicles: Vehicle[];
+  accountPlan: 'free' | 'family';
+  proUntil: string | null;
   status: 'idle' | 'loading' | 'failed';
   error: string | null;
   /** True once a fetch has finished (or data was set), so empty means really empty. */
@@ -12,6 +15,8 @@ interface VehicleState {
 
 const initialState: VehicleState = {
   vehicles: [],
+  accountPlan: 'free',
+  proUntil: null,
   status: 'idle',
   error: null,
   loaded: false,
@@ -28,14 +33,24 @@ function normalize(raw: any): Vehicle {
 }
 
 export const fetchVehicles = createAsyncThunk('vehicles/fetch', async () => {
-  const { data } = await apiClient.get<{ vehicles: any[] }>('/vehicles');
-  return data.vehicles.map(normalize);
+  const { data } = await apiClient.get<{ vehicles: Vehicle[]; plan?: 'family' | 'free'; proUntil?: string | null }>('/vehicles');
+  return { vehicles: data.vehicles.map(normalize), plan: data.plan ?? 'free', proUntil: data.proUntil ?? null };
 });
 
-export const createVehicle = createAsyncThunk('vehicles/create', async (payload: VehiclePayload) => {
-  const { data } = await apiClient.post<{ vehicle: any }>('/vehicles', payload);
-  return normalize(data.vehicle);
-});
+export const createVehicle = createAsyncThunk<Vehicle, VehiclePayload, { rejectValue: { code: 'VEHICLE_LIMIT' } }>(
+  'vehicles/create',
+  async (payload, { rejectWithValue }) => {
+    try {
+      const { data } = await apiClient.post<{ vehicle: Vehicle }>('/vehicles', payload);
+      return normalize(data.vehicle);
+    } catch (error) {
+      if (isAxiosError(error) && error.response?.data?.code === 'VEHICLE_LIMIT') {
+        return rejectWithValue({ code: 'VEHICLE_LIMIT' });
+      }
+      throw error;
+    }
+  }
+);
 
 export const updateVehicle = createAsyncThunk(
   'vehicles/update',
@@ -81,6 +96,8 @@ const vehicleSlice = createSlice({
     },
     clearVehicles(state) {
       state.vehicles = [];
+      state.accountPlan = 'free';
+      state.proUntil = null;
       state.status = 'idle';
       state.error = null;
       state.loaded = false;
@@ -95,7 +112,9 @@ const vehicleSlice = createSlice({
       .addCase(fetchVehicles.fulfilled, (state, action) => {
         state.status = 'idle';
         state.loaded = true;
-        state.vehicles = action.payload;
+        state.vehicles = action.payload.vehicles;
+        state.accountPlan = action.payload.plan;
+        state.proUntil = action.payload.proUntil;
       })
       .addCase(fetchVehicles.rejected, (state, action) => {
         state.status = 'failed';

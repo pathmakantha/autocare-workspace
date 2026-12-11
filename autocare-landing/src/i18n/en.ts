@@ -1,8 +1,8 @@
 const en = {
   meta: {
-    title: 'AutoCare: service records, renewal reminders and documents for your vehicle',
+    title: 'RiyaLog | Vehicle Maintenance App for Sri Lanka',
     description:
-      'Log services and fuel, get reminded before your revenue licence, insurance and emission test are due, and keep your documents and Fuel Pass QR on your phone. In Sinhala, Tamil and English.',
+      'Track vehicle services, fuel costs and Fuel Pass in Sri Lanka. Get revenue licence, insurance and emission test reminders in English, Sinhala or Tamil.',
   },
   nav: {
     features: 'Features',
@@ -26,7 +26,7 @@ const en = {
     primary: 'Create your account',
     secondary: 'See how it works',
     scroll: 'Scroll',
-    artLabel: 'A silver hatchback, drawn in the AutoCare style',
+    artLabel: 'A silver hatchback, drawn in the RiyaLog style',
   },
   expand: {
     eyebrow: 'Your garage, organised',
@@ -41,8 +41,8 @@ const en = {
   story: {
     months: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
     subtitle: 'Your vehicle’s year, organised in one place.',
-    eyebrow: 'A year with AutoCare',
-    title: 'A year with AutoCare',
+    eyebrow: 'A year with RiyaLog',
+    title: 'A year with RiyaLog',
     chapters: [
       { when: 'January', title: 'Service logged', body: 'Oil and filter at 84,150 km. The next service is set for 89,150 km.' },
       { when: 'March', title: 'Licence reminder', body: 'Two weeks before the revenue licence expires, a reminder arrives.' },
@@ -66,10 +66,10 @@ const en = {
     dueAt: 'Next service at {km} km',
     toGo: '{km} km to go',
     overdue: 'Overdue by {km} km',
-    rule: 'Worked out with AutoCare’s 5,000 km service interval.',
+    rule: 'Worked out with RiyaLog’s 5,000 km service interval.',
     renewals: 'Add your revenue licence, insurance and emission test dates in the app to get a reminder before each one.',
-    cta: 'Add this vehicle in AutoCare',
-    ctaNote: 'Opens AutoCare with this vehicle filled in. If you’re new, you’ll create your account first.',
+    cta: 'Add this vehicle in RiyaLog',
+    ctaNote: 'Opens RiyaLog with this vehicle filled in. If you’re new, you’ll create your account first.',
     stepOf: 'Step {n} of {total}',
   },
   gallery: {
@@ -104,7 +104,7 @@ const en = {
   screens: {
     note: 'App screens shown with example data.',
     alt: {
-      home: 'The AutoCare home screen: the primary vehicle, a Toyota Aqua at 84,150 km, with a switcher for a second vehicle.',
+      home: 'The RiyaLog home screen: the primary vehicle, a Toyota Aqua at 84,150 km, with a switcher for a second vehicle.',
       vehicle: 'A vehicle’s page: the current mileage and the next service, 4,250 km away.',
       reminders: 'The reminders list: the revenue licence due in 14 days, then the emission test, services and insurance.',
       expenses: 'Expenses for December, with a month-by-month spending chart.',
@@ -120,7 +120,7 @@ const en = {
     secondary: 'Sign in',
   },
   footer: {
-    rights: 'AutoCare',
+    rights: 'RiyaLog',
     note: 'Made for drivers in Sri Lanka.',
     privacy: 'Privacy',
   },

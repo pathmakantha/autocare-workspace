@@ -1,3 +1,4 @@
+import { AppState } from 'react-native';
 import { useCallback, useEffect, useRef } from 'react';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import { fetchVehicles } from '@/redux/slices/vehicleSlice';
@@ -16,13 +17,15 @@ export function useAccountData() {
   const dispatch = useAppDispatch();
   const userId = useAppSelector((s) => s.auth.user?.id);
   const isAuthenticated = useAppSelector((s) => s.auth.isAuthenticated);
+  const proUntil = useAppSelector((s) => s.vehicles.proUntil);
+  const isGuest = useAppSelector((s) => s.auth.isGuest);
   const loadedFor = useRef<string | null>(null);
   const pullSynced = useAccountSync();
 
   const refresh = useCallback(async () => {
     try {
-      const vehicles = await dispatch(fetchVehicles()).unwrap();
-      const ids = vehicles.map((v) => v.id);
+      const { vehicles } = await dispatch(fetchVehicles()).unwrap();
+      const ids = vehicles.filter((v) => !v.locked).map((v) => v.id);
       await Promise.allSettled([
         dispatch(fetchAllRecords(ids)),
         dispatch(fetchReminders()),
@@ -44,6 +47,20 @@ export function useAccountData() {
     loadedFor.current = userId;
     refresh();
   }, [isAuthenticated, userId, refresh]);
+
+  useEffect(() => {
+    if (!proUntil || !userId || !isAuthenticated || isGuest) return;
+    const deadline = Date.parse(proUntil);
+    const delay = deadline - Date.now();
+    const timer = delay < 2_147_483_000 ? setTimeout(refresh, Math.max(delay, 0) + 100) : undefined;
+    const subscription = AppState.addEventListener('change', (state) => {
+      if (state === 'active' && Date.now() >= deadline) void refresh();
+    });
+    return () => {
+      clearTimeout(timer);
+      subscription.remove();
+    };
+  }, [proUntil, userId, isAuthenticated, isGuest, refresh]);
 
   return refresh;
 }

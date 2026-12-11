@@ -1,5 +1,6 @@
 export interface Vehicle {
   id: string;
+  locked?: boolean;
   name: string;
   registrationNumber: string;
   vehicleType: string;
@@ -16,7 +17,7 @@ export interface Vehicle {
   photo?: string | null;
 }
 
-export type VehiclePayload = Omit<Vehicle, 'id'>;
+export type VehiclePayload = Omit<Vehicle, 'id' | 'locked'>;
 
 
 export type VehicleFormData = {

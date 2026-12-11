@@ -48,7 +48,7 @@ let lastFuelPassSnapshot: string | null = null;
 store.subscribe(() => {
   const state = store.getState();
 
-  const settingsSnapshot = JSON.stringify(state.settings);
+  const settingsSnapshot = JSON.stringify({ ...state.settings, emailRemindersAvailable: false });
   if (settingsSnapshot !== lastSettingsSnapshot) {
     lastSettingsSnapshot = settingsSnapshot;
     AsyncStorage.setItem(SETTINGS_STORAGE_KEY, settingsSnapshot).catch(() => {});
@@ -62,7 +62,12 @@ store.subscribe(() => {
     AsyncStorage.setItem(FUEL_STORAGE_KEY, fuelSnapshot).catch(() => {});
   }
 
-  const fuelPassSnapshot = JSON.stringify(state.fuel.passes);
+  const fuelPassSnapshot = JSON.stringify({
+    version: 2,
+    passes: state.fuel.passes,
+    passChanges: state.fuel.passChanges,
+    importedLegacyPasses: state.fuel.importedLegacyPasses,
+  });
   if (fuelPassSnapshot !== lastFuelPassSnapshot) {
     lastFuelPassSnapshot = fuelPassSnapshot;
     AsyncStorage.setItem(FUEL_PASS_STORAGE_KEY, fuelPassSnapshot).catch(() => {});

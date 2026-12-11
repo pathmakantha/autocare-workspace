@@ -1,11 +1,13 @@
-/* AutoCare marketing site. One light-blue theme, navy for depth and the app's blue as the accent.
+/* RiyaLog marketing site. Cool white, deep navy and blue from the logo.
    Radii: cards and panels 24px, buttons and fields 14px, phone frames scale with their width. */
 :root {
-  --paper: #eef4fb;
-  --mist: #e2ebf7;
-  --navy: #123b63;
-  --primary: #123b63;
-  --blue: #2563eb;
+  --paper: #f4f8ff;
+  --mist: #e8f0fb;
+  --navy: #0b2239;
+  --primary: #0b2239;
+  --accent: #2563eb;
+  --accent-strong: #1b51b4;
+  --accent-rgb: 37, 99, 235;
   --ink: #0f2742;
   --muted: #55657a;
   --line: rgba(15, 39, 66, 0.1);
@@ -84,7 +86,7 @@ fieldset {
   min-width: 0;
 }
 :focus-visible {
-  outline: 3px solid var(--blue);
+  outline: 3px solid var(--accent-strong);
   outline-offset: 3px;
   border-radius: 8px;
 }
@@ -170,7 +172,7 @@ html[lang='si'] .hero-title {
   font-variant-numeric: tabular-nums;
   font-size: 13px;
   font-weight: 600;
-  color: var(--blue);
+  color: var(--accent-strong);
 }
 .rt-line {
   padding-bottom: 0.06em;
@@ -199,12 +201,12 @@ html[lang='si'] .hero-title {
   font-size: 16px;
 }
 .btn-solid {
-  background: var(--blue);
+  background: var(--accent);
   color: #fff;
-  box-shadow: 0 14px 28px -14px rgba(37, 99, 235, 0.7);
+  box-shadow: 0 14px 28px -14px rgba(var(--accent-rgb), 0.7);
 }
 .btn-solid:hover {
-  background: #1d4fd8;
+  background: #1d4ed8;
 }
 .btn:active {
   transform: translateY(1px);
@@ -221,14 +223,14 @@ html[lang='si'] .hero-title {
   color: var(--ink);
 }
 .btn-link:hover {
-  color: var(--blue);
+  color: var(--accent-strong);
 }
 .btn-light {
   background: #fff;
   color: var(--navy);
 }
 .btn-light:hover {
-  background: #dbe7ff;
+  background: #e6efff;
 }
 .btn-outline-light {
   color: #fff;
@@ -264,7 +266,7 @@ html[lang='si'] .hero-title {
 .site-header.is-compact .header-bar,
 .site-header:has(.mega) .header-bar {
   height: 54px;
-  background: rgba(245, 244, 239, 0.72);
+  background: rgba(244, 248, 255, 0.72);
   -webkit-backdrop-filter: blur(18px) saturate(1.6);
   backdrop-filter: blur(18px) saturate(1.6);
   border-color: rgba(14, 27, 44, 0.08);
@@ -371,7 +373,7 @@ html[lang='si'] .hero-title {
   gap: 32px;
   padding: 32px;
   border-radius: 24px;
-  background: rgba(245, 244, 239, 0.86);
+  background: rgba(244, 248, 255, 0.86);
   -webkit-backdrop-filter: blur(24px) saturate(1.6);
   backdrop-filter: blur(24px) saturate(1.6);
   border: 1px solid rgba(14, 27, 44, 0.08);
@@ -411,7 +413,7 @@ html[lang='si'] .hero-title {
   transition: background-color 0.25s;
 }
 .mega-grid a:hover {
-  background: rgba(37, 99, 235, 0.07);
+  background: rgba(var(--accent-rgb), 0.07);
 }
 .mega-item-title {
   font-weight: 600;
@@ -508,14 +510,14 @@ html[lang='si'] .hero-title {
   aspect-ratio: 1;
   right: -8vw;
   top: -6vw;
-  background: radial-gradient(circle at 32% 30%, #5b8ff5 0%, var(--blue) 62%);
+  background: radial-gradient(circle at 32% 30%, #80b9ff 0%, var(--accent) 62%);
 }
 .hero-orb-b {
   width: clamp(220px, 22vw, 360px);
   aspect-ratio: 1;
   left: -7vw;
   bottom: -9vw;
-  background: #d3e2f8;
+  background: #dbe9fc;
 }
 .hero-copy {
   display: flex;
@@ -537,7 +539,7 @@ html[lang='si'] .hero-title {
   display: block;
 }
 .hero-line:last-child {
-  color: var(--blue);
+  color: var(--accent-strong);
 }
 .hero-body {
   max-width: 32em;
@@ -600,16 +602,9 @@ html[lang='si'] .hero-title {
   width: 100%;
   height: auto;
 }
-.phone-island {
-  position: absolute;
-  top: calc(var(--pw) * 0.055);
-  left: 50%;
-  width: calc(var(--pw) * 0.28);
-  height: calc(var(--pw) * 0.075);
-  border-radius: 999px;
-  background: #05080d;
-  transform: translateX(-50%);
-}
+/* Replace the obsolete wordmark in the captured top bars. The rest of each preview
+   still shows the actual app capture, including the original screen's navigation. */
+
 
 /* A part of a real screen shown on its own */
 .crop {
@@ -679,7 +674,7 @@ html[lang='si'] .hero-title {
 .chapter-when {
   font-size: 15px;
   font-weight: 700;
-  color: var(--blue);
+  color: var(--accent-strong);
 }
 .chapter-title {
   font-family: var(--f-display);
@@ -745,7 +740,7 @@ html[lang='ta'] .chapter-title {
   height: 16px;
   margin-left: -8px;
   border-radius: 50%;
-  background: var(--blue);
+  background: var(--accent-strong);
   box-shadow: 0 0 0 4px var(--paper);
 }
 .story-axis-line {
@@ -759,7 +754,7 @@ html[lang='ta'] .chapter-title {
 .story-axis-fill {
   display: block;
   height: 100%;
-  background: var(--blue);
+  background: var(--accent-strong);
 }
 .story.is-pinned .story-body {
   grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
@@ -858,7 +853,7 @@ html[lang='ta'] .chapter-title {
   font-weight: 700;
 }
 .demo-row:last-child .demo-num {
-  background: var(--blue);
+  background: var(--accent-strong);
 }
 .demo-row label {
   font-weight: 700;
@@ -903,9 +898,9 @@ html[lang='ta'] .chapter-title {
 }
 .demo-row select:focus-visible,
 .input-wrap:focus-within {
-  outline: 3px solid rgba(37, 99, 235, 0.3);
+  outline: 3px solid rgba(var(--accent-rgb), 0.3);
   outline-offset: 0;
-  border-color: var(--blue);
+  border-color: var(--accent-strong);
 }
 .demo-hint {
   margin: 14px 0 0 52px;
@@ -932,7 +927,7 @@ html[lang='ta'] .chapter-title {
   width: 170px;
   aspect-ratio: 1;
   border-radius: 50%;
-  background: #dbe8fb;
+  background: #e5efff;
 }
 .demo-car {
   position: relative;
@@ -999,7 +994,7 @@ html[lang='ta'] .chapter-title {
   right: calc(50% - 50vw);
   top: 30%;
   bottom: 32px;
-  background: linear-gradient(180deg, rgba(211, 226, 248, 0), #d3e2f8 65%, rgba(211, 226, 248, 0));
+  background: linear-gradient(180deg, rgba(219, 233, 252, 0), #dbe9fc 65%, rgba(219, 233, 252, 0));
 }
 .vehicles-row {
   position: relative;
@@ -1176,7 +1171,7 @@ html[lang='ta'] .chapter-title {
   gap: 40px;
   padding: clamp(32px, 5vw, 80px);
   border-radius: var(--radius);
-  background: linear-gradient(135deg, #ffffff 0%, #dde9fa 100%);
+  background: linear-gradient(135deg, #ffffff 0%, #e8f1ff 100%);
   box-shadow: 0 0 0 1px var(--line);
 }
 .cta-copy {
@@ -1375,7 +1370,7 @@ html[lang='ta'] .chapter-title {
   gap: 16px;
 }
 .legal-back {
-  color: var(--blue);
+  color: var(--accent-strong);
   font-weight: 600;
   text-decoration: none;
 }
@@ -1418,5 +1413,5 @@ html[lang='ta'] .chapter-title {
   margin-top: 6px;
 }
 .legal a {
-  color: var(--blue);
+  color: var(--accent-strong);
 }

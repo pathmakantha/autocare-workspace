@@ -9,14 +9,16 @@ export type DistanceUnit = 'km' | 'mi';
 export type Currency = 'LKR' | 'INR' | 'RUB' | 'USD' | 'EUR';
 export type Region = 'LK' | 'IN' | 'RU' | 'OTHER';
 export type ThemeMode = 'light' | 'dark' | 'system';
-type BooleanSettingKey = 'thirtyDays' | 'fourteenDays' | 'sevenDays' | 'oneDay' | 'pushEnabled' | 'darkMode' | 'privacyMode';
+type BooleanSettingKey = 'emailReminders' | 'thirtyDays' | 'fourteenDays' | 'sevenDays' | 'oneDay' | 'pushEnabled' | 'darkMode' | 'privacyMode';
 
 /** Settings that belong to the account and follow it to every device. Theme, privacy
  * mode and permissions stay per device on purpose. */
-export const SYNCED_SETTING_KEYS = ['primaryVehicleId', 'plan', 'region', 'currency', 'distanceUnit', 'language', 'thirtyDays', 'fourteenDays', 'sevenDays', 'oneDay'] as const;
+export const SYNCED_SETTING_KEYS = ['primaryVehicleId', 'plan', 'region', 'currency', 'distanceUnit', 'language', 'emailReminders', 'thirtyDays', 'fourteenDays', 'sevenDays', 'oneDay'] as const;
 export type SyncedSettingKey = (typeof SYNCED_SETTING_KEYS)[number];
 
 interface SettingsState {
+  emailReminders: boolean;
+  emailRemindersAvailable: boolean;
   thirtyDays: boolean;
   fourteenDays: boolean;
   sevenDays: boolean;
@@ -39,6 +41,8 @@ interface SettingsState {
 }
 
 const initialState: SettingsState = {
+  emailReminders: false,
+  emailRemindersAvailable: false,
   thirtyDays: true,
   fourteenDays: true,
   sevenDays: true,
@@ -109,6 +113,9 @@ const settingsSlice = createSlice({
       state.primaryVehicleId = action.payload;
     },
     /** Account-wide choices loaded from the server (see data/useAccountSync.ts). */
+    setEmailRemindersAvailable(state, action: PayloadAction<boolean>) {
+      state.emailRemindersAvailable = action.payload;
+    },
     applyPreferences(state, action: PayloadAction<Partial<Pick<SettingsState, SyncedSettingKey>>>) {
       for (const k of SYNCED_SETTING_KEYS) {
         const v = action.payload[k];
@@ -134,6 +141,7 @@ export const {
   togglePermission,
   setPlan,
   applyPreferences,
+  setEmailRemindersAvailable,
   setDistanceUnit,
   setCurrency,
   setRegion,

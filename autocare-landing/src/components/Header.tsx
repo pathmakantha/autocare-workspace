@@ -1,6 +1,7 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
+import { homePath } from '@/lib/site';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { gsap, ScrollTrigger, useGSAP } from '@/lib/motion';
 import { appLinks } from '@/lib/links';
@@ -130,9 +131,9 @@ export function Header({ t, lang }: { t: Dict; lang: Locale }) {
         {t.nav.skip}
       </a>
       <div className="header-bar">
-        <Link href={`/${lang}`} className="brand" aria-label="AutoCare">
+        <Link href={homePath(lang)} className="brand" aria-label="RiyaLog">
           <Logo />
-          <span>AutoCare</span>
+          <span>RiyaLog</span>
         </Link>
 
         <nav className="header-nav" aria-label="Main">
@@ -159,7 +160,7 @@ export function Header({ t, lang }: { t: Dict; lang: Locale }) {
         <div className="header-actions">
           <div className="lang-switch" role="group" aria-label={t.nav.language}>
             {LOCALES.map((l) => (
-              <Link key={l} href={`/${l}`} lang={l} aria-current={l === lang ? 'true' : undefined} className={l === lang ? 'is-on' : undefined}>
+              <Link key={l} href={homePath(l)} lang={l} aria-current={l === lang ? 'true' : undefined} className={l === lang ? 'is-on' : undefined}>
                 {LOCALE_NAMES[l]}
               </Link>
             ))}
@@ -259,7 +260,7 @@ export function Header({ t, lang }: { t: Dict; lang: Locale }) {
               </a>
               <div className="lang-switch" role="group" aria-label={t.nav.language}>
                 {LOCALES.map((l) => (
-                  <Link key={l} href={`/${l}`} lang={l} aria-current={l === lang ? 'true' : undefined} className={l === lang ? 'is-on' : undefined}>
+                  <Link key={l} href={homePath(l)} lang={l} aria-current={l === lang ? 'true' : undefined} className={l === lang ? 'is-on' : undefined}>
                     {LOCALE_NAMES[l]}
                   </Link>
                 ))}

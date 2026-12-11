@@ -1,9 +1,11 @@
+import { SharedVehicles } from '@/components/vehicle/VehicleSharing';
+import { usePlanCopy } from '@/hooks/usePlanCopy';
 import { useVehicles } from '@/hooks/useVehicles';
 import React from 'react';
 import { View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { ArrowRight, Bike, CarFront, Plus, Truck } from 'lucide-react-native';
+import { ArrowRight, CarFront, Lock, Plus } from 'lucide-react-native';
 import { useAppSelector } from '@/redux/hooks';
 import { useUi } from '@/hooks/useUi';
 import { useTheme } from '@/hooks/useTheme';
@@ -70,6 +72,8 @@ export default function VehiclesScreen() {
   const status = useAppSelector((s) => s.vehicles.status);
   const records = useAppSelector((s) => s.maintenance.records);
   const isGuest = useAppSelector((s) => s.auth.isGuest);
+  const copy = usePlanCopy();
+  const locked = useAppSelector((s) => s.vehicles.vehicles).filter((vehicle) => vehicle.locked);
   const guestFull = isGuest && vehicles.length >= 1;
 
   const [primary, ...others] = vehicles;
@@ -136,6 +140,18 @@ export default function VehiclesScreen() {
           )}
         </View>
       )}
+      {locked.map((vehicle) => (
+        <View key={vehicle.id} style={{ marginTop: space[3] }}>
+          <Card onPress={() => open(vehicle)}>
+            <View style={{ flexDirection: 'row', gap: space[2], alignItems: 'center' }}>
+              <Lock size={18} />
+              <AppText variant="title">{vehicle.name}</AppText>
+            </View>
+            <AppText variant="small" color="textMuted">{copy.locked}</AppText>
+          </Card>
+        </View>
+      ))}
+      {!isGuest && <SharedVehicles />}
     </Screen>
   );
 }

@@ -1,3 +1,5 @@
+import notificationRoutes from './routes/notification.routes';
+import billingRoutes from './routes/billing.routes';
 import express from 'express';
 import cors, { CorsOptions } from 'cors';
 import helmet from 'helmet';
@@ -5,6 +7,8 @@ import env from './config/env';
 import authRoutes from './routes/auth.routes';
 import vehicleRoutes from './routes/vehicle.routes';
 import overviewRoutes from './routes/overview.routes';
+import { sendReminderEmails } from './controllers/reminderEmail.controller';
+import { asyncHandler } from './middleware/asyncHandler';
 import syncRoutes from './routes/sync.routes';
 import walletRoutes from './routes/wallet.routes';
 import { errorHandler, notFoundHandler } from './middleware/error.middleware';
@@ -86,9 +90,13 @@ export function createApp() {
 
   app.get('/health', (_req, res) => res.json({ status: 'ok' }));
 
+  app.get('/api/jobs/reminder-emails', asyncHandler(sendReminderEmails));
+
   app.use('/api/auth', authRoutes);
   app.use('/api/vehicles', vehicleRoutes);
   app.use('/api/wallet', walletRoutes);
+  app.use('/api/billing', billingRoutes);
+  app.use('/api/notifications', notificationRoutes);
   app.use('/api', overviewRoutes);
   app.use('/api', syncRoutes);
 

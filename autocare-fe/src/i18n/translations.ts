@@ -1,4 +1,4 @@
-// Ported verbatim from the AutoCare.dc.html design reference's STRINGS dictionary.
+// Ported verbatim from the RiyaLog.dc.html design reference's STRINGS dictionary.
 export type Lang = 'en' | 'si' | 'ta' | 'hi' | 'ru';
 
 export interface Strings {
@@ -144,7 +144,7 @@ export const STRINGS: Record<Lang, Strings> = {
     remindersNote: 'License, insurance, emission & service dates due within 30 days.',
     nothingExpiring: 'Nothing expiring in the next 30 days.', today: 'Today', dLeft: 'd left', name: 'Name',
     phone: 'Phone', saveChanges: 'Save Changes', savedMsg: 'Profile updated',
-    permNote: 'Control what AutoCare can access on this device.', permNotif: 'Notifications',
+    permNote: 'Control what RiyaLog can access on this device.', permNotif: 'Notifications',
     permNotifDesc: 'Expiry and service alerts', permLocation: 'Location',
     permLocationDesc: 'Find nearby service centres', permCamera: 'Camera',
     permCameraDesc: 'Scan documents and plates', permStorage: 'Storage', permStorageDesc: 'Save receipts and photos',
@@ -206,7 +206,7 @@ export const STRINGS: Record<Lang, Strings> = {
     verifyDesc: 'Police can confirm your cover directly on the national system using your plate number.',
     dialUssd: 'Dial *1338#', smsVerify: 'SMS 1338', callVerify: 'Call 1338',
     ussdIosNote: 'iPhone blocks apps from dialling USSD codes — use SMS or call instead.',
-    cardIssuerNote: 'AutoCare shows the card your insurer issued. It does not issue or verify insurance.',
+    cardIssuerNote: 'RiyaLog shows the card your insurer issued. It does not issue or verify insurance.',
     expiredLabel: 'EXPIRED', validLabel: 'VALID',
     forgotPassword: 'Forgot password?', forgotPasswordT: 'Reset Password',
     forgotPasswordDesc: "Enter your email and we'll send you a 6-digit code.",
@@ -268,7 +268,7 @@ export const STRINGS: Record<Lang, Strings> = {
     remindersNote: 'දින 30 තුළ කල් ඉකුත් වන බලපත්‍ර, රක්ෂණ, විමෝචන සහ සේවා දින.',
     nothingExpiring: 'ඉදිරි දින 30 තුළ කිසිවක් නැත.', today: 'අද', dLeft: 'දින', name: 'නම', phone: 'දුරකථනය',
     saveChanges: 'වෙනස්කම් සුරකින්න', savedMsg: 'පැතිකඩ යාවත්කාලීන විය',
-    permNote: 'මෙම උපාංගයේ AutoCare වෙත ප්‍රවේශ විය හැකි දේ පාලනය කරන්න.', permNotif: 'දැනුම්දීම්',
+    permNote: 'මෙම උපාංගයේ RiyaLog වෙත ප්‍රවේශ විය හැකි දේ පාලනය කරන්න.', permNotif: 'දැනුම්දීම්',
     permNotifDesc: 'කල් ඉකුත් සහ සේවා ඇඟවීම්', permLocation: 'ස්ථානය',
     permLocationDesc: 'අවට සේවා මධ්‍යස්ථාන සොයන්න', permCamera: 'කැමරාව',
     permCameraDesc: 'ලේඛන සහ අංක තැටි ස්කෑන් කරන්න', permStorage: 'ගබඩාව',
@@ -331,7 +331,7 @@ export const STRINGS: Record<Lang, Strings> = {
     // TODO: translate — kept in English pending review
     ussdIosNote: 'iPhone blocks apps from dialling USSD codes — use SMS or call instead.',
     // TODO: translate — kept in English pending review
-    cardIssuerNote: 'AutoCare shows the card your insurer issued. It does not issue or verify insurance.',
+    cardIssuerNote: 'RiyaLog shows the card your insurer issued. It does not issue or verify insurance.',
     expiredLabel: 'කල් ඉකුත්', validLabel: 'වලංගුයි',
     forgotPassword: 'මුරපදය අමතකද?', forgotPasswordT: 'මුරපදය යළි සකසන්න',
     forgotPasswordDesc: 'ඔබේ විද්‍යුත් තැපෑල ඇතුළත් කරන්න, අපි ඉලක්කම් 6ක කේතයක් එවන්නෙමු.',
@@ -395,7 +395,7 @@ export const STRINGS: Record<Lang, Strings> = {
     remindersNote: '30 நாட்களுக்குள் காலாவதியாகும் உரிமம், காப்பீடு, புகை மற்றும் சேவை தேதிகள்.',
     nothingExpiring: 'அடுத்த 30 நாட்களில் எதுவும் இல்லை.', today: 'இன்று', dLeft: 'நாட்கள்', name: 'பெயர்',
     phone: 'தொலைபேசி', saveChanges: 'மாற்றங்களைச் சேமி', savedMsg: 'சுயவிவரம் புதுப்பிக்கப்பட்டது',
-    permNote: 'இந்த சாதனத்தில் AutoCare அணுகலைக் கட்டுப்படுத்துங்கள்.', permNotif: 'அறிவிப்புகள்',
+    permNote: 'இந்த சாதனத்தில் RiyaLog அணுகலைக் கட்டுப்படுத்துங்கள்.', permNotif: 'அறிவிப்புகள்',
     permNotifDesc: 'காலாவதி மற்றும் சேவை எச்சரிக்கைகள்', permLocation: 'இருப்பிடம்',
     permLocationDesc: 'அருகிலுள்ள சேவை மையங்கள்', permCamera: 'கேமரா',
     permCameraDesc: 'ஆவணங்கள் மற்றும் எண் தகடுகளை ஸ்கேன்', permStorage: 'சேமிப்பு',
@@ -461,7 +461,7 @@ export const STRINGS: Record<Lang, Strings> = {
     // TODO: translate — kept in English pending review
     ussdIosNote: 'iPhone blocks apps from dialling USSD codes — use SMS or call instead.',
     // TODO: translate — kept in English pending review
-    cardIssuerNote: 'AutoCare shows the card your insurer issued. It does not issue or verify insurance.',
+    cardIssuerNote: 'RiyaLog shows the card your insurer issued. It does not issue or verify insurance.',
     expiredLabel: 'காலாவதி', validLabel: 'செல்லுபடி',
     forgotPassword: 'கடவுச்சொல் மறந்துவிட்டதா?', forgotPasswordT: 'கடவுச்சொல்லை மீட்டமை',
     forgotPasswordDesc: 'உங்கள் மின்னஞ்சலை உள்ளிடுங்கள், 6 இலக்க குறியீட்டை அனுப்புவோம்.',
@@ -522,7 +522,7 @@ export const STRINGS: Record<Lang, Strings> = {
     remindersNote: '30 दिनों में समाप्त होने वाली लाइसेंस, बीमा, उत्सर्जन और सर्विस तिथियां।',
     nothingExpiring: 'अगले 30 दिनों में कुछ नहीं।', today: 'आज', dLeft: 'दिन', name: 'नाम', phone: 'फ़ोन',
     saveChanges: 'परिवर्तन सहेजें', savedMsg: 'प्रोफ़ाइल अपडेट हुई',
-    permNote: 'इस डिवाइस पर AutoCare की पहुंच नियंत्रित करें।', permNotif: 'सूचनाएं',
+    permNote: 'इस डिवाइस पर RiyaLog की पहुंच नियंत्रित करें।', permNotif: 'सूचनाएं',
     permNotifDesc: 'समाप्ति और सर्विस अलर्ट', permLocation: 'स्थान', permLocationDesc: 'नज़दीकी सर्विस सेंटर खोजें',
     permCamera: 'कैमरा', permCameraDesc: 'दस्तावेज़ और प्लेट स्कैन करें', permStorage: 'स्टोरेज',
     permStorageDesc: 'रसीदें और फ़ोटो सहेजें', allowed: 'अनुमति', denied: 'अस्वीकृत', ofFour: '/ 4',
@@ -584,7 +584,7 @@ export const STRINGS: Record<Lang, Strings> = {
     // TODO: translate — kept in English pending review
     ussdIosNote: 'iPhone blocks apps from dialling USSD codes — use SMS or call instead.',
     // TODO: translate — kept in English pending review
-    cardIssuerNote: 'AutoCare shows the card your insurer issued. It does not issue or verify insurance.',
+    cardIssuerNote: 'RiyaLog shows the card your insurer issued. It does not issue or verify insurance.',
     expiredLabel: 'समाप्त', validLabel: 'वैध',
     forgotPassword: 'पासवर्ड भूल गए?', forgotPasswordT: 'पासवर्ड रीसेट करें',
     forgotPasswordDesc: 'अपना ईमेल दर्ज करें, हम आपको 6 अंकों का कोड भेजेंगे।',
@@ -644,7 +644,7 @@ export const STRINGS: Record<Lang, Strings> = {
     upcomingReminders: 'Напоминания', remindersNote: 'Права, страховка, техосмотр и ТО — сроки в течение 30 дней.',
     nothingExpiring: 'В следующие 30 дней ничего не истекает.', today: 'Сегодня', dLeft: 'дн.', name: 'Имя',
     phone: 'Телефон', saveChanges: 'Сохранить', savedMsg: 'Профиль обновлён',
-    permNote: 'Управляйте доступом AutoCare на этом устройстве.', permNotif: 'Уведомления',
+    permNote: 'Управляйте доступом RiyaLog на этом устройстве.', permNotif: 'Уведомления',
     permNotifDesc: 'Оповещения о сроках и ТО', permLocation: 'Геолокация', permLocationDesc: 'Поиск сервисов рядом',
     permCamera: 'Камера', permCameraDesc: 'Сканирование документов и номеров', permStorage: 'Память',
     permStorageDesc: 'Хранение чеков и фото', allowed: 'Разрешено', denied: 'Запрещено', ofFour: 'из 4',
@@ -707,7 +707,7 @@ export const STRINGS: Record<Lang, Strings> = {
     // TODO: translate — kept in English pending review
     ussdIosNote: 'iPhone blocks apps from dialling USSD codes — use SMS or call instead.',
     // TODO: translate — kept in English pending review
-    cardIssuerNote: 'AutoCare shows the card your insurer issued. It does not issue or verify insurance.',
+    cardIssuerNote: 'RiyaLog shows the card your insurer issued. It does not issue or verify insurance.',
     expiredLabel: 'ИСТЁК', validLabel: 'ДЕЙСТВУЕТ',
     forgotPassword: 'Забыли пароль?', forgotPasswordT: 'Сброс пароля',
     forgotPasswordDesc: 'Введите эл. почту — мы отправим 6-значный код.',

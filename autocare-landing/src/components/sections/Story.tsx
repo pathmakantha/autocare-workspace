@@ -217,7 +217,6 @@ export function Story({ t, lang }: { t: Dict; lang: Locale }) {
                   </div>
                 ))}
               </div>
-              <span className="phone-island" />
             </div>
           </div>
           <div className="story-lifts" aria-hidden>

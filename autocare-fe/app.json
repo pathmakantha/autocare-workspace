@@ -1,13 +1,15 @@
 {
   "expo": {
-    "name": "AutoCare",
+    "name": "RiyaLog",
     "slug": "autocare-fe",
     "scheme": "autocare",
     "version": "1.0.0",
     "orientation": "portrait",
     "userInterfaceStyle": "light",
     "splash": {
-      "backgroundColor": "#000666"
+      "image": "./assets/brand/riyalog-icon.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#0B2239"
     },
     "assetBundlePatterns": [
       "**/*"
@@ -35,17 +37,19 @@
       ]
     },
     "web": {
-      "bundler": "metro"
+      "bundler": "metro",
+      "favicon": "./assets/brand/riyalog-icon.png"
     },
     "plugins": [
       "expo-secure-store",
       [
         "expo-image-picker",
         {
-          "photosPermission": "AutoCare reads your fuel pass QR and document photos from your library.",
-          "cameraPermission": "AutoCare uses the camera to scan your fuel pass QR and documents."
+          "photosPermission": "RiyaLog reads your fuel pass QR and document photos from your library.",
+          "cameraPermission": "RiyaLog uses the camera to scan your fuel pass QR and documents."
         }
       ]
-    ]
+    ],
+    "icon": "./assets/brand/riyalog-icon.png"
   }
 }

@@ -135,7 +135,7 @@ export default function AppNavigator() {
       ref={navigationRef}
       theme={navTheme}
       linking={linking}
-      documentTitle={{ formatter: () => 'AutoCare' }}
+      documentTitle={{ formatter: () => 'RiyaLog' }}
       onReady={() => setRoute(navigationRef.getCurrentRoute()?.name as RouteName)}
       onStateChange={() => setRoute(navigationRef.getCurrentRoute()?.name as RouteName)}
     >
