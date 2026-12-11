@@ -64,8 +64,12 @@ jobs:
       - run: npm install --global wrangler@4.172.1
       - name: Publish Cloudflare Worker
         run: |
-          if [[ "$GITHUB_REF_NAME" == staging ]]; then
-            bash autocare-fe/scripts/deploy-web-cloudflare.sh --staging
-          else
-            bash autocare-fe/scripts/deploy-web-cloudflare.sh
-          fi
+          case "$GITHUB_REF_NAME:$GITHUB_EVENT_NAME" in
+            staging:push|staging:workflow_dispatch)
+              bash autocare-fe/scripts/deploy-web-cloudflare.sh --staging ;;
+            prod:workflow_dispatch)
+              bash autocare-fe/scripts/deploy-web-cloudflare.sh ;;
+            *)
+              echo "::error::This branch and event cannot deploy."
+              exit 1 ;;
+          esac
