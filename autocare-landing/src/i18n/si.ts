@@ -17,6 +17,8 @@ const si: Dict = {
     freeAction: 'නොමිලේ පටන් ගන්න',
     businessSummary: 'ව්‍යාපාරික වාහන කළමනාකරණය කරන කණ්ඩායම් සඳහා.',
     yearly: 'වසරකට',
+    savingsAmount: 'වසරකට {amount} ඉතිරි කරන්න',
+    proEmailNote: 'ඊමේල් මතක් කිරීම් Pro සැලසුමට ඇතුළත් වේ.',
     annualSavings: 'වාර්ෂික ගෙවීමේදී මාස 2ක් නොමිලේ',
     upcomingPricing: 'ඉදිරියේදී අදාළ වන මිල',
     comingSoon: 'ළඟදීම',

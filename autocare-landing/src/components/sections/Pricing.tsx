@@ -1,4 +1,4 @@
-import type { Dict, Locale } from '@/i18n';
+import { fmt, type Dict, type Locale } from '@/i18n';
 import { appLinks } from '@/lib/links';
 
 const priceFormat = new Intl.NumberFormat('en-LK');
@@ -24,7 +24,10 @@ export function Pricing({ t, lang }: { t: Dict; lang: Locale }) {
             <h3>{plan.name}</h3>
             <p className="pricing-amount"><span>LKR <strong>{plan.monthly}</strong></span><small>{copy.monthly}</small></p>
             {plan.monthly > 0 && (
-              <p className="pricing-annual"><strong>LKR {priceFormat.format(plan.monthly * annualBilledMonths)}</strong> {copy.yearly}</p>
+              <p className="pricing-annual">
+                <strong>LKR {priceFormat.format(plan.monthly * annualBilledMonths)}</strong> {copy.yearly}
+                <span className="pricing-savings">{fmt(copy.savingsAmount, { amount: `LKR ${priceFormat.format(plan.monthly * (12 - annualBilledMonths))}` })}</span>
+              </p>
             )}
             <p className="pricing-summary">{plan.summary}</p>
             {plan.features && (
@@ -33,7 +36,10 @@ export function Pricing({ t, lang }: { t: Dict; lang: Locale }) {
               </ul>
             )}
             {plan.monthly === 0 ? (
-              <a className="btn btn-solid" href={appLinks.signUp(lang)}>{copy.freeAction}</a>
+              <>
+                <p className="pricing-free-email">{copy.proEmailNote}</p>
+                <a className="btn btn-solid" href={appLinks.signUp(lang)}>{copy.freeAction}</a>
+              </>
             ) : (
               <p className="pricing-status">{plan.featured ? copy.upcomingPricing : copy.comingSoon}</p>
             )}

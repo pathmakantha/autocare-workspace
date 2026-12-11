@@ -1471,6 +1471,20 @@ html[lang='ta'] .chapter-title {
   margin: 4px 0 0;
   font-size: 0.875rem;
 }
+.pricing-savings {
+  display: block;
+  margin-top: 4px;
+  color: var(--accent-strong);
+  font-weight: 600;
+}
+.pricing-pro .pricing-savings {
+  color: #b5d1ff;
+}
+.pricing-free-email {
+  margin: 0 0 16px;
+  color: var(--muted);
+  font-size: 0.875rem;
+}
 .pricing-status {
   margin: auto 0 0;
   padding-top: 20px;

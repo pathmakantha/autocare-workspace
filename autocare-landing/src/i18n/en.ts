@@ -15,6 +15,8 @@ const en = {
     freeAction: 'Start free',
     businessSummary: 'For teams that manage work vehicles.',
     yearly: 'per year',
+    savingsAmount: 'Save {amount} per year',
+    proEmailNote: 'Email reminders are included with Pro.',
     annualSavings: 'Two months free with annual billing',
     upcomingPricing: 'Upcoming pricing',
     comingSoon: 'Coming soon',
