@@ -13,7 +13,9 @@
     "not_found_handling": "none"
   },
   "workers_dev": true,
-  "preview_urls": true
-  // Custom domains (riyalog.com, www.riyalog.com) go in "routes" once the
-  // riyalog.com zone is on Cloudflare.
+  "preview_urls": true,
+  "routes": [
+    { "pattern": "riyalog.com", "custom_domain": true },
+    { "pattern": "www.riyalog.com", "custom_domain": true }
+  ]
 }
