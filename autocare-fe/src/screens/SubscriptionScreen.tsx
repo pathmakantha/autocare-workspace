@@ -54,7 +54,10 @@ export default function SubscriptionScreen() {
             <AppText variant="title">{t.planFree}</AppText>
             {plan === 'free' && <Badge label={t.currentLabel} tone="info" />}
           </View>
-          <PlanFeatures items={[t.freeDesc, copy.planLogs, copy.planInAppReminders]} />
+          <PlanFeatures items={[
+            t.freeDesc, copy.planLogs, copy.planInAppReminders,
+            copy.planDocuments, copy.planFuelStats, copy.planReports,
+          ]} />
           <AppText variant="small" color="textMuted">{copy.planEmailProOnly}</AppText>
         </Card>
         <Card style={{ gap: space[3] }}>
