@@ -2,6 +2,12 @@
   "cleanUrls": true,
   "redirects": [
     {
+      "source": "/",
+      "has": [{"type": "host", "value": "riyalog.vercel.app"}],
+      "destination": "https://riyalog.com/",
+      "statusCode": 301
+    },
+    {
       "source": "/:path*",
       "has": [{"type": "host", "value": "riyalog.vercel.app"}],
       "destination": "https://riyalog.com/:path*",
