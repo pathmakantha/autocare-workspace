@@ -25,28 +25,40 @@ export function Pricing({ t, lang }: { t: Dict; lang: Locale }) {
       <div className="pricing-grid">
         {plans.map((plan) => (
           <article key={plan.name} className={plan.featured ? 'pricing-plan pricing-pro' : 'pricing-plan'}>
-            <h3>{plan.name}</h3>
-            <p className="pricing-amount"><span>LKR <strong>{plan.monthly}</strong></span><small>{copy.monthly}</small></p>
-            {plan.monthly > 0 && (
-              <p className="pricing-annual">
-                <strong>LKR {priceFormat.format(plan.monthly * annualBilledMonths)}</strong> {copy.yearly}
-                <span className="pricing-savings">{fmt(copy.savingsAmount, { amount: `LKR ${priceFormat.format(plan.monthly * (12 - annualBilledMonths))}` })}</span>
+            <header className="pricing-plan-heading">
+              <h3>{plan.name}</h3>
+              <p className="pricing-summary">{plan.summary}</p>
+            </header>
+            <div className="pricing-cost">
+              <p className="pricing-amount">
+                <span>LKR <strong>{plan.monthly}</strong></span>
+                <small>{copy.monthly}</small>
               </p>
-            )}
-            <p className="pricing-summary">{plan.summary}</p>
-            {plan.features && (
-              <ul className="pricing-features">
-                {plan.features.map((feature) => <li key={feature}>{feature}</li>)}
-              </ul>
-            )}
-            {plan.monthly === 0 ? (
-              <>
-                <p className="pricing-free-email">{copy.proEmailNote}</p>
-                <a className="btn btn-solid" href={appLinks.signUp(lang)}>{copy.freeAction}</a>
-              </>
-            ) : (
-              <p className="pricing-status">{copy.upcomingPricing}</p>
-            )}
+              {plan.monthly > 0 && (
+                <p className="pricing-annual">
+                  <strong>LKR {priceFormat.format(plan.monthly * annualBilledMonths)}</strong> {copy.yearly}
+                  <span className="pricing-savings">{fmt(copy.savingsAmount, { amount: `LKR ${priceFormat.format(plan.monthly * (12 - annualBilledMonths))}` })}</span>
+                </p>
+              )}
+            </div>
+            <ul className="pricing-features" role="list">
+              {plan.features.map((feature) => (
+                <li key={feature}>
+                  <span className="pricing-check" aria-hidden="true">✓</span>
+                  <span>{feature}</span>
+                </li>
+              ))}
+            </ul>
+            <footer className="pricing-plan-footer">
+              {plan.monthly === 0 ? (
+                <>
+                  <p className="pricing-free-email">{copy.proEmailNote}</p>
+                  <a className="btn btn-solid" href={appLinks.signUp(lang)}>{copy.freeAction}</a>
+                </>
+              ) : (
+                <p className="pricing-status">{copy.upcomingPricing}</p>
+              )}
+            </footer>
           </article>
         ))}
       </div>
