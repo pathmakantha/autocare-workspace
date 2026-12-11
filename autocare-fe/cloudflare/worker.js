@@ -1,7 +1,4 @@
-// Runs only for paths that have no static file (see wrangler.jsonc).
-//  /cpc/fuel-prices  -> proxied to CEYPETCO (their API has no CORS for browsers)
-//  anything else     -> the single-page app shell (app.html)
-
+// Serve the static landing and Expo export, with the API staying on Vercel.
 const SECURITY_HEADERS = {
   'X-Content-Type-Options': 'nosniff',
   'Referrer-Policy': 'strict-origin-when-cross-origin',
@@ -25,6 +22,12 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
 
+    if (url.hostname === 'www.riyalog.com' || /^\/en\/?$/.test(url.pathname)) {
+      if (url.hostname === 'www.riyalog.com') url.hostname = 'riyalog.com';
+      if (/^\/en\/?$/.test(url.pathname)) url.pathname = '/';
+      return withHeaders(Response.redirect(url, 308));
+    }
+
     if (url.pathname === '/cpc/fuel-prices') {
       if (request.method !== 'GET' && request.method !== 'HEAD') {
         return new Response('Method not allowed', { status: 405 });
@@ -36,7 +39,14 @@ export default {
       return withHeaders(upstream, { 'Cache-Control': 'public, max-age=600' });
     }
 
-    // App routes like /home or /vehicles/edit: serve app.html with a 200.
+    const asset = await env.ASSETS.fetch(request);
+    if (asset.status !== 404) return withHeaders(asset);
+    if (!['GET', 'HEAD'].includes(request.method) || url.pathname.startsWith('/api/') ||
+        url.pathname === '/api' || /\.[a-z0-9]+$/i.test(url.pathname)) {
+      return withHeaders(asset);
+    }
+
+    // App routes like /home or /vehicles/edit have no exported file.
     const shell = await env.ASSETS.fetch(new Request(new URL('/app', url), request));
     return withHeaders(shell, { 'Cache-Control': 'no-cache' });
   },
