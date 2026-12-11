@@ -1,3 +1,4 @@
+import { sendAccountEmail } from '../utils/mailer';
 import { Request, Response } from 'express';
 import { z } from 'zod';
 import prisma from '../prisma';
@@ -42,6 +43,9 @@ function firstIssue(error: z.ZodError): string {
   return error.issues[0]?.message || 'Invalid input';
 }
 
+const welcomeEmail = (email: string) =>
+  sendAccountEmail(email, 'Welcome to RiyaLog', 'Your RiyaLog account is ready. Open https://riyalog.com/app to add a vehicle, track its maintenance and set reminders.');
+
 export async function register(req: Request, res: Response) {
   const parsed = registerSchema.safeParse(req.body);
   if (!parsed.success) {
@@ -59,6 +63,7 @@ export async function register(req: Request, res: Response) {
   // two simultaneous registrations for one address both pass the existence check.
   try {
     const user = await prisma.user.create({ data: { name, email, password: hashed } });
+    await welcomeEmail(user.email);
     const token = signToken({ userId: user.id, tokenVersion: user.tokenVersion });
     return res.status(201).json({ token, user: toUserDto(user) });
   } catch (err: any) {
@@ -130,6 +135,7 @@ export async function googleAuth(req: Request, res: Response) {
       user = await prisma.user.create({
         data: { name: (name || email.split('@')[0]).slice(0, 80), email, firebaseUid: uid },
       });
+      await welcomeEmail(user.email);
     }
   }
 
@@ -172,4 +178,53 @@ export async function logoutAll(req: Request, res: Response) {
     data: { tokenVersion: { increment: 1 } },
   });
   return res.json({ ok: true, user: toUserDto(user) });
+}
+
+const deleteAccountSchema = z.object({
+  // Accounts with a password confirm with it; Google-only accounts retype their email.
+  password: z.string().min(1).max(200).optional(),
+  email: z.string().trim().max(320).optional(),
+});
+
+/**
+ * Permanently deletes the account and everything stored with it (vehicles, records,
+ * documents, reminders, expenses, reset codes all cascade from User). A stolen session
+ * alone must not be enough, so the caller proves it again: the password, or for an
+ * account that only signs in with Google, its email address typed out.
+ */
+export async function deleteAccount(req: Request, res: Response) {
+  const parsed = deleteAccountSchema.safeParse(req.body ?? {});
+  if (!parsed.success) return res.status(400).json({ message: firstIssue(parsed.error) });
+  const user = await prisma.user.findUnique({ where: { id: req.userId } });
+  if (!user) return res.status(404).json({ message: 'Account not found' });
+
+  if (user.password) {
+    const ok = parsed.data.password ? await verifyPassword(parsed.data.password, user.password) : false;
+    if (!ok) return res.status(401).json({ message: 'Password is incorrect' });
+  } else if ((parsed.data.email ?? '').toLowerCase() !== user.email.toLowerCase()) {
+    return res.status(401).json({ message: 'Type your email address to confirm' });
+  }
+
+  const deletable = await prisma.$transaction(async (db) => {
+    await db.$queryRaw`SELECT id FROM "User" WHERE id = ${user.id} FOR UPDATE`;
+    const billing = await db.proCheckout.findFirst({
+      where: { userId: user.id, OR: [{ status: 'ACTIVE' }, { status: 'PENDING', createdAt: { gt: new Date(Date.now() - 45 * 60_000) } }] },
+      select: { id: true },
+    });
+    if (billing) return false;
+    await db.user.delete({ where: { id: user.id } });
+    return true;
+  });
+  if (!deletable) return res.status(409).json({ message: 'Cancel Pro billing or wait for the pending checkout to expire before deleting your account' });
+
+  // Also remove the sign-in record Google sign-in created in our Firebase project. The
+  // AutoCare data is already gone, so a failure here is logged, not reported as one.
+  if (user.firebaseUid) {
+    try {
+      await (await getFirebaseAuth()).deleteUser(user.firebaseUid);
+    } catch (err) {
+      console.warn('Account deleted but its Firebase sign-in record was not:', (err as Error).message);
+    }
+  }
+  return res.json({ ok: true });
 }

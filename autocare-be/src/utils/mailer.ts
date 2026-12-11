@@ -1,17 +1,12 @@
 import nodemailer, { Transporter } from 'nodemailer';
 
+const RESEND_API_KEY = process.env.RESEND_API_KEY?.trim();
 const SMTP_HOST = process.env.SMTP_HOST;
 const SMTP_PORT = Number(process.env.SMTP_PORT) || 587;
 const SMTP_USER = process.env.SMTP_USER;
 const SMTP_PASS = process.env.SMTP_PASS;
-const SMTP_FROM = process.env.SMTP_FROM || SMTP_USER;
-
-/**
- * Mail only goes out when SMTP credentials are actually present. Without them we log
- * loudly and report `delivered: false` rather than quietly pretending — a reset flow
- * that silently swallows its emails is worse than one that visibly isn't wired up yet.
- */
-export const isMailConfigured = Boolean(SMTP_HOST && SMTP_USER && SMTP_PASS);
+const MAIL_FROM = process.env.MAIL_FROM || process.env.SMTP_FROM || SMTP_USER;
+export const isMailConfigured = Boolean(RESEND_API_KEY || (SMTP_HOST && SMTP_USER && SMTP_PASS));
 
 let cachedTransporter: Transporter | null = null;
 
@@ -33,6 +28,7 @@ export interface MailMessage {
   subject: string;
   text: string;
   html?: string;
+  headers?: Record<string, string>;
 }
 
 export interface MailResult {
@@ -40,29 +36,40 @@ export interface MailResult {
 }
 
 export async function sendMail(message: MailMessage): Promise<MailResult> {
-  if (!isMailConfigured) {
-    console.warn(
-      '[mailer] SMTP is not configured (SMTP_HOST / SMTP_USER / SMTP_PASS) — NOT sending. ' +
-        'Set them in .env to enable real delivery.'
-    );
-    console.warn(`[mailer] would have sent to ${message.to}: ${message.subject}\n${message.text}`);
-    return { delivered: false };
-  }
+  if (!isMailConfigured) return { delivered: false };
+  if (!MAIL_FROM) throw new Error('MAIL_FROM is required for email delivery');
 
-  await getTransporter().sendMail({
-    from: SMTP_FROM,
-    to: message.to,
-    subject: message.subject,
-    text: message.text,
-    html: message.html,
-  });
+  const { to, subject, text, html, headers } = message;
+  if (RESEND_API_KEY) {
+    const response = await fetch('https://api.resend.com/emails', {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${RESEND_API_KEY}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ from: MAIL_FROM, to: [to], subject, text, html, headers }),
+      signal: AbortSignal.timeout(8000),
+    });
+    if (!response.ok) {
+      const body = await response.text().catch(() => '');
+      const detail = body.replace(/[A-Z0-9.!#$%&'*+/=?^_`{|}~-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi, '[redacted email]').slice(0, 300);
+      throw new Error(`Resend email failed (${response.status}): ${detail}`);
+    }
+  } else {
+    await getTransporter().sendMail({ from: MAIL_FROM, to, subject, text, html, headers });
+  }
   return { delivered: true };
 }
 
-/** The one email this app sends today: a short-lived numeric password-reset code. */
+export async function sendAccountEmail(to: string, subject: string, text: string) {
+  try {
+    await sendMail({ to, subject, text });
+  } catch {
+    console.warn('[mailer] Account notification delivery failed');
+  }
+}
+
+/** A short-lived numeric password-reset code. */
 export function buildResetCodeEmail(code: string, ttlMinutes: number): Omit<MailMessage, 'to'> {
   const text = [
-    'Your AutoCare password reset code is:',
+    'Your RiyaLog password reset code is:',
     '',
     code,
     '',
@@ -72,7 +79,7 @@ export function buildResetCodeEmail(code: string, ttlMinutes: number): Omit<Mail
 
   const html = `
     <div style="font-family:-apple-system,Segoe UI,Roboto,sans-serif;max-width:480px;margin:0 auto;padding:32px 24px;color:#1a1c1c">
-      <h1 style="font-size:20px;margin:0 0 8px">AutoCare password reset</h1>
+      <h1 style="font-size:20px;margin:0 0 8px">RiyaLog password reset</h1>
       <p style="font-size:14px;line-height:20px;margin:0 0 24px;color:#4a4a55">
         Enter this code in the app to choose a new password.
       </p>
@@ -88,5 +95,5 @@ export function buildResetCodeEmail(code: string, ttlMinutes: number): Omit<Mail
     </div>
   `;
 
-  return { subject: 'Your AutoCare password reset code', text, html };
+  return { subject: 'Your RiyaLog password reset code', text, html };
 }

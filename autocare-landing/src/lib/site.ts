@@ -1,0 +1,23 @@
+import { LOCALES, type Locale } from '@/i18n';
+
+export const SITE_NAME = 'RiyaLog';
+export const SITE_ORIGIN = new URL(process.env.NEXT_PUBLIC_SITE_URL || 'https://riyalog.com');
+
+export function homePath(locale: Locale) {
+  return locale === 'en' ? '/' : `/${locale}`;
+}
+
+export function privacyPath(locale: Locale) {
+  return `/${locale}/privacy`;
+}
+
+export function siteUrl(path: string) {
+  return new URL(path, SITE_ORIGIN).href;
+}
+
+export function localizedUrls(path: (locale: Locale) => string) {
+  return {
+    ...Object.fromEntries(LOCALES.map((locale) => [locale, siteUrl(path(locale))])),
+    'x-default': siteUrl(path('en')),
+  };
+}

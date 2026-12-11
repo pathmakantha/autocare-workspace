@@ -1,3 +1,4 @@
+import { useVehicles } from '@/hooks/useVehicles';
 import React, { useEffect, useState } from 'react';
 import { useUi } from '@/hooks/useUi';
 import { useAppSelector } from '@/redux/hooks';
@@ -16,7 +17,7 @@ export function MileageSheet({ visible, onClose, vehicleId }: { visible: boolean
   const t = useUi();
   const toast = useToast();
   const actions = useDataActions();
-  const vehicles = useAppSelector((s) => s.vehicles.vehicles);
+  const vehicles = useVehicles();
   const [selected, setSelected] = useState<string | null>(vehicleId ?? vehicles[0]?.id ?? null);
   const [reading, setReading] = useState('');
   const [error, setError] = useState<string | null>(null);

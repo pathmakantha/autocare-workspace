@@ -1,3 +1,4 @@
+import { AppState } from 'react-native';
 import { useCallback, useEffect, useRef } from 'react';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import { fetchVehicles } from '@/redux/slices/vehicleSlice';
@@ -5,32 +6,37 @@ import { fetchAllRecords } from '@/redux/slices/maintenanceSlice';
 import { fetchReminders } from '@/redux/slices/remindersSlice';
 import { fetchExpenses } from '@/redux/slices/expensesSlice';
 import { fetchAllDocuments } from '@/redux/slices/documentsSlice';
+import { useAccountSync } from './useAccountSync';
 
 /**
  * Loads everything the signed-in screens need once per session: vehicles first, then
- * records, reminders, expenses and documents in parallel. Guests already have their
+ * records, reminders, expenses, documents, fuel fills, Fuel Pass QRs and preferences in parallel. Guests already have their
  * data restored from the device, so nothing is fetched for them.
  */
 export function useAccountData() {
   const dispatch = useAppDispatch();
   const userId = useAppSelector((s) => s.auth.user?.id);
   const isAuthenticated = useAppSelector((s) => s.auth.isAuthenticated);
+  const proUntil = useAppSelector((s) => s.vehicles.proUntil);
+  const isGuest = useAppSelector((s) => s.auth.isGuest);
   const loadedFor = useRef<string | null>(null);
+  const pullSynced = useAccountSync();
 
   const refresh = useCallback(async () => {
     try {
-      const vehicles = await dispatch(fetchVehicles()).unwrap();
-      const ids = vehicles.map((v) => v.id);
+      const { vehicles } = await dispatch(fetchVehicles()).unwrap();
+      const ids = vehicles.filter((v) => !v.locked).map((v) => v.id);
       await Promise.allSettled([
         dispatch(fetchAllRecords(ids)),
         dispatch(fetchReminders()),
         dispatch(fetchExpenses()),
         dispatch(fetchAllDocuments(ids)),
+        pullSynced(ids),
       ]);
     } catch {
       // vehicle load failure is surfaced by the vehicles slice status
     }
-  }, [dispatch]);
+  }, [dispatch, pullSynced]);
 
   useEffect(() => {
     if (!isAuthenticated || !userId) {
@@ -41,6 +47,20 @@ export function useAccountData() {
     loadedFor.current = userId;
     refresh();
   }, [isAuthenticated, userId, refresh]);
+
+  useEffect(() => {
+    if (!proUntil || !userId || !isAuthenticated || isGuest) return;
+    const deadline = Date.parse(proUntil);
+    const delay = deadline - Date.now();
+    const timer = delay < 2_147_483_000 ? setTimeout(refresh, Math.max(delay, 0) + 100) : undefined;
+    const subscription = AppState.addEventListener('change', (state) => {
+      if (state === 'active' && Date.now() >= deadline) void refresh();
+    });
+    return () => {
+      clearTimeout(timer);
+      subscription.remove();
+    };
+  }, [proUntil, userId, isAuthenticated, isGuest, refresh]);
 
   return refresh;
 }

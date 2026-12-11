@@ -38,3 +38,15 @@ Server listens on `PORT` (default 4000). Health check: `GET /health`.
 
 ## Data model
 See `prisma/schema.prisma` — `User` 1—N `Vehicle` 1—N `MaintenanceRecord`.
+
+## Email and daily reminders
+
+Set `RESEND_API_KEY` and `MAIL_FROM` in the backend deployment. Verify the sender domain in Resend before enabling delivery to users. If using SMTP instead, leave `RESEND_API_KEY` unset and configure `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER` and `SMTP_PASS`. The sender is selected from `MAIL_FROM`, `SMTP_FROM`, then `SMTP_USER`.
+
+Set `CRON_SECRET` in Vercel Production. The existing Vercel cron calls `GET /api/jobs/reminder-emails` once a day at 02:30 UTC (08:00 in Sri Lanka). A manual test against a local database with an opted-in user and a due reminder can use:
+
+```sh
+curl --fail-with-body -H "Authorization: Bearer $CRON_SECRET" http://localhost:4000/api/jobs/reminder-emails
+```
+
+Set `API_URL` to the public backend URL for unsubscribe links. Vercel deployments fall back to `VERCEL_PROJECT_PRODUCTION_URL`. A GET displays confirmation and a POST opts out. Use a local fixture and a verified test sender or the Resend test address for delivery checks. A successful job reports sent and failed counts and deduplicates reminders per user per day.

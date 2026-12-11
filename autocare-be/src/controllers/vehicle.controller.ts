@@ -1,7 +1,8 @@
 import { Request, Response } from 'express';
 import { z } from 'zod';
 import prisma from '../prisma';
-import { boundedString, optionalIsoDate, toDate } from '../utils/validation';
+import { vehiclePlan } from '../utils/vehiclePlan';
+import { boundedString, optionalIsoDate, parseDataUri, toDate } from '../utils/validation';
 
 // Every field is explicitly bounded. Unbounded text columns let one request store
 // arbitrary megabytes, and an unbounded year or mileage produces nonsense that later
@@ -21,7 +22,7 @@ const vehicleSchema = z.object({
   serviceReminderDate: optionalIsoDate,
 });
 
-function serialize(vehicle: any) {
+export function serialize(vehicle: any) {
   const fmt = (d: Date | null) => (d ? d.toISOString().split('T')[0] : null);
   return {
     ...vehicle,
@@ -37,7 +38,15 @@ export async function listVehicles(req: Request, res: Response) {
     where: { userId: req.userId },
     orderBy: { createdAt: 'desc' },
   });
-  res.json({ vehicles: vehicles.map(serialize) });
+  const plan = await vehiclePlan(req.userId!);
+  res.json({
+    plan: plan.pro ? 'family' : 'free',
+    proUntil: plan.pro ? plan.proUntil : null,
+    primaryVehicleId: plan.primaryId ?? null,
+    vehicles: vehicles.map((vehicle) => plan.unlocked.includes(vehicle.id)
+      ? serialize(vehicle)
+      : { id: vehicle.id, name: vehicle.name, vehicleType: vehicle.vehicleType, locked: true }),
+  });
 }
 
 export async function getVehicle(req: Request, res: Response) {
@@ -54,23 +63,29 @@ export async function createVehicle(req: Request, res: Response) {
     return res.status(400).json({ message: parsed.error.issues[0]?.message || 'Invalid input' });
   }
   const d = parsed.data;
-  const vehicle = await prisma.vehicle.create({
-    data: {
-      name: d.name,
-      registrationNumber: d.registrationNumber,
-      vehicleType: d.vehicleType,
-      brand: d.brand || '',
-      model: d.model || '',
-      year: d.year || new Date().getFullYear(),
-      mileage: d.mileage ?? 0,
-      fuelType: d.fuelType ?? null,
-      licenseExpiry: toDate(d.licenseExpiry),
-      insuranceExpiry: toDate(d.insuranceExpiry),
-      emissionTestExpiry: toDate(d.emissionTestExpiry),
-      serviceReminderDate: toDate(d.serviceReminderDate),
-      userId: req.userId!,
-    },
+  const vehicle = await prisma.$transaction(async (db) => {
+    await db.$queryRaw`SELECT id FROM "User" WHERE id = ${req.userId!} FOR UPDATE`;
+    const plan = await vehiclePlan(req.userId!, db);
+    if (plan.ids.length >= plan.limit) return null;
+    return db.vehicle.create({
+      data: {
+        name: d.name,
+        registrationNumber: d.registrationNumber,
+        vehicleType: d.vehicleType,
+        brand: d.brand || '',
+        model: d.model || '',
+        year: d.year || new Date().getFullYear(),
+        mileage: d.mileage ?? 0,
+        fuelType: d.fuelType ?? null,
+        licenseExpiry: toDate(d.licenseExpiry),
+        insuranceExpiry: toDate(d.insuranceExpiry),
+        emissionTestExpiry: toDate(d.emissionTestExpiry),
+        serviceReminderDate: toDate(d.serviceReminderDate),
+        userId: req.userId!,
+      },
+    });
   });
+  if (!vehicle) return res.status(403).json({ code: 'VEHICLE_LIMIT', message: 'Your plan has reached its vehicle limit' });
   res.status(201).json({ vehicle: serialize(vehicle) });
 }
 
@@ -78,7 +93,12 @@ export async function updateVehicle(req: Request, res: Response) {
   const existing = await prisma.vehicle.findFirst({
     where: { id: req.params.id, userId: req.userId },
   });
-  if (!existing) return res.status(404).json({ message: 'Vehicle not found' });
+  const share = existing ? null : await prisma.vehicleShare.findFirst({
+    where: { vehicleId: req.params.id, recipientId: req.userId, canEdit: true, vehicle: { user: { proUntil: { gt: new Date() } } } },
+    select: { id: true, vehicleId: true },
+  });
+  const vehicleId = existing?.id ?? share?.vehicleId;
+  if (!vehicleId) return res.status(404).json({ message: 'Vehicle not found' });
 
   const parsed = vehicleSchema.partial().safeParse(req.body);
   if (!parsed.success) {
@@ -86,7 +106,13 @@ export async function updateVehicle(req: Request, res: Response) {
   }
   const d = parsed.data;
   const vehicle = await prisma.vehicle.update({
-    where: { id: existing.id },
+    where: {
+      id: vehicleId,
+      ...(share && {
+        shares: { some: { id: share.id, recipientId: req.userId, canEdit: true } },
+        user: { proUntil: { gt: new Date() } },
+      }),
+    },
     data: {
       ...(d.name !== undefined && { name: d.name }),
       ...(d.registrationNumber !== undefined && { registrationNumber: d.registrationNumber }),
@@ -112,4 +138,27 @@ export async function deleteVehicle(req: Request, res: Response) {
   if (!existing) return res.status(404).json({ message: 'Vehicle not found' });
   await prisma.vehicle.delete({ where: { id: existing.id } });
   res.status(204).send();
+}
+
+/** Photos are resized to about 640 px on the device; this caps what one row can hold. */
+export const MAX_VEHICLE_PHOTO_BYTES = 350 * 1024;
+const PHOTO_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
+
+export async function setVehiclePhoto(req: Request, res: Response) {
+  const existing = await prisma.vehicle.findFirst({ where: { id: req.params.id, userId: req.userId } });
+  if (!existing) return res.status(404).json({ message: 'Vehicle not found' });
+  const photo = typeof req.body?.photo === 'string' ? req.body.photo : '';
+  const parsed = parseDataUri(photo);
+  if (!parsed || !PHOTO_TYPES.includes(parsed.mimeType) || parsed.byteLength > MAX_VEHICLE_PHOTO_BYTES) {
+    return res.status(400).json({ message: 'Photo must be a JPEG, PNG or WebP image under 350 KB' });
+  }
+  const vehicle = await prisma.vehicle.update({ where: { id: existing.id }, data: { photo } });
+  res.json({ vehicle: serialize(vehicle) });
+}
+
+export async function removeVehiclePhoto(req: Request, res: Response) {
+  const existing = await prisma.vehicle.findFirst({ where: { id: req.params.id, userId: req.userId } });
+  if (!existing) return res.status(404).json({ message: 'Vehicle not found' });
+  const vehicle = await prisma.vehicle.update({ where: { id: existing.id }, data: { photo: null } });
+  res.json({ vehicle: serialize(vehicle) });
 }

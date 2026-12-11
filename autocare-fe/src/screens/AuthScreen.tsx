@@ -1,3 +1,4 @@
+import { takeAuthIntent } from '@/utils/authIntent';
 import { AmbientBackdrop } from '@/components/ui/AmbientBackdrop';
 import React, { useState } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, View } from 'react-native';
@@ -50,7 +51,7 @@ export default function AuthScreen() {
   const { c } = useTheme();
   const { isDesktop, width } = useBreakpoint();
   const language = useAppSelector((s) => s.settings.language);
-  const [mode, setMode] = useState<Mode>('signin');
+  const [mode, setMode] = useState<Mode>(() => takeAuthIntent() ?? 'signin');
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');

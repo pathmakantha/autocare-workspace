@@ -1,0 +1,297 @@
+import type { Locale } from '.';
+
+export type Block = string | string[];
+export interface PrivacyText {
+  title: string;
+  updated: string;
+  back: string;
+  intro: string;
+  sections: { h: string; body: Block[] }[];
+  contactMissing: string;
+  operatorMissing: string;
+}
+
+/*
+ * Written from what the code actually does (autocare-be/prisma/schema.prisma, the app's
+ * screens, scripts/web-vercel.json). Change it whenever that changes. A list item array
+ * renders as a bullet list; a string as a paragraph. {email} and {operator} are filled in
+ * from src/lib/legal.ts.
+ */
+const en: PrivacyText = {
+  title: 'Privacy policy',
+  updated: 'Last updated {date}',
+  back: 'Back to RiyaLog',
+  intro:
+    'RiyaLog keeps your vehicle records: services, documents, reminders and costs. This page explains what we store, why, who else handles it, and how you can see or delete it. RiyaLog is run by {operator}.',
+  sections: [
+    {
+      h: 'Using RiyaLog without an account',
+      body: ['In guest mode everything you enter stays on your device. Nothing is sent to us. Clearing the app’s data, or "Delete data on this device" in Privacy & security, removes it.'],
+    },
+    {
+      h: 'What we store when you have an account',
+      body: [
+        [
+          'Account: your name, email address, an optional phone number, and your password stored only as a one-way hash (we cannot read it).',
+          'Google sign-in: if you use it, your Google account’s name, email and a sign-in ID from Google.',
+          'Vehicles: the details you enter, such as make, model, year, registration number, mileage, renewal dates and an optional photo.',
+          'Records: service history, reminders, expenses, fuel fills, the photos of documents you add (such as insurance cards or revenue licences) and your Fuel Pass QR if you import it.',
+          'Preferences: your country, currency, units, language, reminder timing, plan and primary vehicle, so every device shows the same.',
+          'Security data: when you last changed your password or signed out everywhere, and short-lived password reset codes (stored only as a hash).',
+        ],
+        'We do not use advertising, tracking or analytics tools, and we do not collect your location.',
+      ],
+    },
+    {
+      h: 'Why we use it',
+      body: [
+        [
+          'To keep your records and show them on every device you sign in on.',
+          'To remind you about renewals and services you set up.',
+          'To keep your account secure: signing in, password resets and blocking repeated failed attempts.',
+        ],
+        'We do not sell your data, share it for advertising, or use it for anything else.',
+      ],
+    },
+    {
+      h: 'Who else handles it',
+      body: [
+        'These companies run parts of RiyaLog for us and only process data to provide that service:',
+        [
+          'Vercel: hosts the app and our servers. Our servers currently run in the United States.',
+          'Neon: hosts the database your account data is kept in.',
+          'Google Firebase: only if you sign in with Google.',
+        ],
+        'Fuel prices come from the Ceylon Petroleum Corporation. That request does not include any of your data.',
+      ],
+    },
+    {
+      h: 'How it is protected',
+      body: [
+        [
+          'All traffic between the app and our servers is encrypted (HTTPS).',
+          'Passwords and reset codes are stored only as hashes.',
+          'Each request is checked against your account, so nobody can open another person’s vehicles or documents.',
+          'On phones, your sign-in is kept in the system’s secure storage (Keychain or Keystore).',
+          'You can sign out of every device at once from Privacy & security.',
+        ],
+      ],
+    },
+    {
+      h: 'How long we keep it',
+      body: ['We keep your data while you have an account. When you delete your account, your vehicles, records, documents, reminders and expenses are deleted at once. Copies in our providers’ backups expire on their normal schedule.'],
+    },
+    {
+      h: 'Your choices and rights',
+      body: [
+        [
+          'See and correct: everything is visible and editable in the app.',
+          'Download: Privacy & security → Download my data.',
+          'Delete: Privacy & security → Delete account. This cannot be undone.',
+        ],
+        'You also have the rights given by Sri Lanka’s Personal Data Protection Act, No. 9 of 2022, including asking what we hold about you. Contact us below for anything the app cannot do.',
+      ],
+    },
+    {
+      h: 'Children',
+      body: ['RiyaLog is for drivers and vehicle owners. It is not meant for children under 16, and we do not knowingly hold their data.'],
+    },
+    {
+      h: 'Changes',
+      body: ['If we change what we collect or how we use it, we will update this page and its date, and tell you in the app before the change applies to you.'],
+    },
+    {
+      h: 'Contact',
+      body: ['Privacy questions and requests: {email}'],
+    },
+  ],
+  contactMissing: 'contact address to be added',
+  operatorMissing: 'its developer (name to be added)',
+};
+
+const si: PrivacyText = {
+  title: 'රහස්‍යතා ප්‍රතිපත්තිය',
+  updated: 'අවසන් වරට යාවත්කාලීන කළේ {date}',
+  back: 'RiyaLog වෙත ආපසු',
+  intro:
+    'RiyaLog ඔබගේ වාහන වාර්තා තබා ගනී: සේවා, ලේඛන, සිහිකැඳවීම් සහ වියදම්. අප ගබඩා කරන්නේ කුමක්ද, ඇයි, වෙනත් කවුරුන් එය හසුරුවන්නේද, සහ ඔබට එය බැලීමට හෝ මකා දැමීමට හැක්කේ කෙසේද යන්න මෙම පිටුව පැහැදිලි කරයි. RiyaLog පවත්වාගෙන යන්නේ {operator}.',
+  sections: [
+    {
+      h: 'ගිණුමක් නොමැතිව RiyaLog භාවිතය',
+      body: ['අමුත්තා ආකාරයේදී ඔබ ඇතුළත් කරන සියල්ල ඔබගේ උපාංගයේ පමණක් රැඳේ. කිසිවක් අප වෙත නොඑවේ. යෙදුමේ දත්ත මැකීමෙන් හෝ රහස්‍යතාව සහ ආරක්ෂාව තුළ "මෙම උපාංගයේ දත්ත මකන්න" මගින් එය ඉවත් වේ.'],
+    },
+    {
+      h: 'ඔබට ගිණුමක් ඇති විට අප ගබඩා කරන දේ',
+      body: [
+        [
+          'ගිණුම: ඔබගේ නම, ඊමේල් ලිපිනය, අමතර දුරකථන අංකයක්, සහ එක්-මාර්ග හෑෂ් එකක් ලෙස පමණක් ගබඩා කළ මුරපදය (අපට එය කියවිය නොහැක).',
+          'Google පිවිසුම: ඔබ එය භාවිත කරන්නේ නම්, ඔබගේ Google ගිණුමේ නම, ඊමේල් සහ Google වෙතින් ලැබෙන පිවිසුම් හැඳුනුම්පතක්.',
+          'වාහන: නිෂ්පාදකයා, මාදිලිය, වර්ෂය, ලියාපදිංචි අංකය, ධාවන දුර, අලුත් කිරීමේ දින සහ අමතර ඡායාරූපයක් වැනි ඔබ ඇතුළත් කරන විස්තර.',
+          'වාර්තා: සේවා ඉතිහාසය, සිහිකැඳවීම්, වියදම්, ඉන්ධන පිරවීම්, ඔබ එක් කරන ලේඛනවල ඡායාරූප (රක්ෂණ කාඩ්පත් හෝ ආදායම් බලපත්‍ර වැනි) සහ ඔබ ආනයනය කරන්නේ නම් ඔබගේ ඉන්ධන පාස් QR.',
+          'මනාපයන්: ඔබගේ රට, මුදල් ඒකකය, ඒකක, භාෂාව, සිහිකැඳවීම් කාලය, සැලැස්ම සහ ප්‍රධාන වාහනය, සෑම උපාංගයකම එකම දේ පෙන්වීමට.',
+          'ආරක්ෂක දත්ත: ඔබ අවසන් වරට මුරපදය වෙනස් කළ හෝ සියලු උපාංගවලින් පිටවූ කාලය, සහ කෙටි කාලීන මුරපද යළි සැකසීමේ කේත (හෑෂ් ලෙස පමණි).',
+        ],
+        'අපි දැන්වීම්, ලුහුබැඳීම් හෝ විශ්ලේෂණ මෙවලම් භාවිත නොකරන අතර ඔබගේ ස්ථානය එකතු නොකරමු.',
+      ],
+    },
+    {
+      h: 'අප එය භාවිත කරන්නේ ඇයි',
+      body: [
+        [
+          'ඔබගේ වාර්තා තබා ගැනීමට සහ ඔබ පිවිසෙන සෑම උපාංගයකම පෙන්වීමට.',
+          'ඔබ සකසන අලුත් කිරීම් සහ සේවා පිළිබඳ ඔබට මතක් කිරීමට.',
+          'ඔබගේ ගිණුම ආරක්ෂිතව තබා ගැනීමට: පිවිසීම, මුරපද යළි සැකසීම සහ නැවත නැවත අසාර්ථක උත්සාහයන් අවහිර කිරීම.',
+        ],
+        'අපි ඔබගේ දත්ත විකුණන්නේ නැත, දැන්වීම් සඳහා බෙදා ගන්නේ නැත, වෙනත් කිසිවකට භාවිත කරන්නේද නැත.',
+      ],
+    },
+    {
+      h: 'වෙනත් කවුරුන් එය හසුරුවන්නේද',
+      body: [
+        'මෙම සමාගම් අප වෙනුවෙන් RiyaLog හි කොටස් ක්‍රියාත්මක කරන අතර එම සේවාව සැපයීමට පමණක් දත්ත සකසයි:',
+        [
+          'Vercel: යෙදුම සහ අපගේ සේවාදායක සත්කාරකත්වය. අපගේ සේවාදායක දැනට එක්සත් ජනපදයේ ක්‍රියාත්මක වේ.',
+          'Neon: ඔබගේ ගිණුම් දත්ත තබා ඇති දත්ත ගබඩාවේ සත්කාරකත්වය.',
+          'Google Firebase: ඔබ Google සමඟ පිවිසෙන්නේ නම් පමණි.',
+        ],
+        'ඉන්ධන මිල ලංකා ඛනිජ තෙල් නීතිගත සංස්ථාවෙන් ලැබේ. එම ඉල්ලීමට ඔබගේ කිසිදු දත්තයක් ඇතුළත් නොවේ.',
+      ],
+    },
+    {
+      h: 'එය ආරක්ෂා කරන ආකාරය',
+      body: [
+        [
+          'යෙදුම සහ අපගේ සේවාදායක අතර සියලු සන්නිවේදනය සංකේතනය කර ඇත (HTTPS).',
+          'මුරපද සහ යළි සැකසීමේ කේත හෑෂ් ලෙස පමණක් ගබඩා කෙරේ.',
+          'සෑම ඉල්ලීමක්ම ඔබගේ ගිණුමට එරෙහිව පරීක්ෂා කෙරේ, එබැවින් කිසිවෙකුට වෙනත් අයෙකුගේ වාහන හෝ ලේඛන විවෘත කළ නොහැක.',
+          'දුරකථනවල, ඔබගේ පිවිසුම පද්ධතියේ ආරක්ෂිත ගබඩාවේ (Keychain හෝ Keystore) තබා ඇත.',
+          'රහස්‍යතාව සහ ආරක්ෂාව තුළින් ඔබට එකවර සියලු උපාංගවලින් පිටවිය හැක.',
+        ],
+      ],
+    },
+    {
+      h: 'අප එය කොපමණ කාලයක් තබා ගන්නේද',
+      body: ['ඔබට ගිණුමක් ඇති තාක් අපි ඔබගේ දත්ත තබා ගනිමු. ඔබ ගිණුම මකා දැමූ විට, ඔබගේ වාහන, වාර්තා, ලේඛන, සිහිකැඳවීම් සහ වියදම් වහාම මැකේ. අපගේ සේවා සපයන්නන්ගේ උපස්ථවල ඇති පිටපත් ඔවුන්ගේ සාමාන්‍ය කාලසටහනට අනුව කල් ඉකුත් වේ.'],
+    },
+    {
+      h: 'ඔබගේ තේරීම් සහ අයිතිවාසිකම්',
+      body: [
+        [
+          'බැලීම සහ නිවැරදි කිරීම: සියල්ල යෙදුම තුළ දැකිය හැකි අතර සංස්කරණය කළ හැක.',
+          'බාගත කිරීම: රහස්‍යතාව සහ ආරක්ෂාව → මගේ දත්ත බාගන්න.',
+          'මැකීම: රහස්‍යතාව සහ ආරක්ෂාව → ගිණුම මකන්න. මෙය අහෝසි කළ නොහැක.',
+        ],
+        '2022 අංක 9 දරන ශ්‍රී ලංකා පුද්ගලික දත්ත ආරක්ෂණ පනත මගින් ලබා දෙන අයිතිවාසිකම්ද ඔබට ඇත, අප ඔබ ගැන තබා ඇත්තේ කුමක්දැයි විමසීම ඇතුළුව. යෙදුමට කළ නොහැකි ඕනෑම දෙයක් සඳහා පහතින් අප අමතන්න.',
+      ],
+    },
+    {
+      h: 'ළමයින්',
+      body: ['RiyaLog රියදුරන් සහ වාහන හිමියන් සඳහා ය. එය වයස අවුරුදු 16ට අඩු ළමයින් සඳහා නොවන අතර, අපි දැනුවත්ව ඔවුන්ගේ දත්ත තබා නොගනිමු.'],
+    },
+    {
+      h: 'වෙනස්කම්',
+      body: ['අප එකතු කරන දේ හෝ එය භාවිත කරන ආකාරය වෙනස් කරන්නේ නම්, අපි මෙම පිටුව සහ එහි දිනය යාවත්කාලීන කර, වෙනස ඔබට අදාළ වීමට පෙර යෙදුම තුළ ඔබට දන්වන්නෙමු.'],
+    },
+    {
+      h: 'සම්බන්ධ වන්න',
+      body: ['රහස්‍යතා ප්‍රශ්න සහ ඉල්ලීම්: {email}'],
+    },
+  ],
+  contactMissing: 'සම්බන්ධතා ලිපිනය තවම එක් කර නැත',
+  operatorMissing: 'එහි සංවර්ධකයා විසිනි (නම තවම එක් කර නැත)',
+};
+
+const ta: PrivacyText = {
+  title: 'தனியுரிமைக் கொள்கை',
+  updated: 'கடைசியாகப் புதுப்பிக்கப்பட்டது {date}',
+  back: 'RiyaLog-க்குத் திரும்பு',
+  intro:
+    'RiyaLog உங்கள் வாகனப் பதிவுகளை வைத்திருக்கிறது: சேவைகள், ஆவணங்கள், நினைவூட்டல்கள் மற்றும் செலவுகள். நாங்கள் எதைச் சேமிக்கிறோம், ஏன், வேறு யார் அதைக் கையாளுகிறார்கள், அதை நீங்கள் எப்படிப் பார்க்கலாம் அல்லது நீக்கலாம் என்பதை இந்தப் பக்கம் விளக்குகிறது. RiyaLog-ஐ நடத்துவது {operator}.',
+  sections: [
+    {
+      h: 'கணக்கு இல்லாமல் RiyaLog-ஐப் பயன்படுத்துதல்',
+      body: ['விருந்தினர் முறையில் நீங்கள் உள்ளிடும் அனைத்தும் உங்கள் சாதனத்திலேயே இருக்கும். எதுவும் எங்களுக்கு அனுப்பப்படாது. செயலியின் தரவை அழிப்பது, அல்லது தனியுரிமை & பாதுகாப்பில் "இந்தச் சாதனத்தின் தரவை நீக்கு" அதை நீக்கும்.'],
+    },
+    {
+      h: 'உங்களுக்குக் கணக்கு இருக்கும்போது நாங்கள் சேமிப்பவை',
+      body: [
+        [
+          'கணக்கு: உங்கள் பெயர், மின்னஞ்சல் முகவரி, விருப்பத் தொலைபேசி எண், மற்றும் ஒருவழி ஹாஷாக மட்டுமே சேமிக்கப்படும் கடவுச்சொல் (அதை எங்களால் படிக்க முடியாது).',
+          'Google உள்நுழைவு: நீங்கள் அதைப் பயன்படுத்தினால், உங்கள் Google கணக்கின் பெயர், மின்னஞ்சல் மற்றும் Google வழங்கும் உள்நுழைவு அடையாளம்.',
+          'வாகனங்கள்: தயாரிப்பு, மாடல், ஆண்டு, பதிவு எண், ஓடிய தூரம், புதுப்பிப்புத் தேதிகள் மற்றும் விருப்பப் புகைப்படம் போன்ற நீங்கள் உள்ளிடும் விவரங்கள்.',
+          'பதிவுகள்: சேவை வரலாறு, நினைவூட்டல்கள், செலவுகள், எரிபொருள் நிரப்புதல்கள், நீங்கள் சேர்க்கும் ஆவணங்களின் புகைப்படங்கள் (காப்பீட்டு அட்டைகள் அல்லது வருமான உரிமங்கள் போன்றவை) மற்றும் நீங்கள் இறக்குமதி செய்தால் உங்கள் எரிபொருள் அனுமதி QR.',
+          'விருப்பங்கள்: உங்கள் நாடு, நாணயம், அலகுகள், மொழி, நினைவூட்டல் நேரம், திட்டம் மற்றும் முதன்மை வாகனம், ஒவ்வொரு சாதனத்திலும் ஒரே மாதிரி காட்ட.',
+          'பாதுகாப்புத் தரவு: நீங்கள் கடைசியாகக் கடவுச்சொல்லை மாற்றிய அல்லது எல்லா சாதனங்களிலிருந்தும் வெளியேறிய நேரம், மற்றும் குறுகிய கால கடவுச்சொல் மீட்டமைப்புக் குறியீடுகள் (ஹாஷாக மட்டும்).',
+        ],
+        'நாங்கள் விளம்பரம், கண்காணிப்பு அல்லது பகுப்பாய்வுக் கருவிகளைப் பயன்படுத்துவதில்லை, உங்கள் இருப்பிடத்தைச் சேகரிப்பதில்லை.',
+      ],
+    },
+    {
+      h: 'நாங்கள் அதை ஏன் பயன்படுத்துகிறோம்',
+      body: [
+        [
+          'உங்கள் பதிவுகளை வைத்திருக்கவும், நீங்கள் உள்நுழையும் ஒவ்வொரு சாதனத்திலும் காட்டவும்.',
+          'நீங்கள் அமைக்கும் புதுப்பிப்புகள் மற்றும் சேவைகள் பற்றி நினைவூட்ட.',
+          'உங்கள் கணக்கைப் பாதுகாப்பாக வைக்க: உள்நுழைவு, கடவுச்சொல் மீட்டமைப்பு மற்றும் தொடர்ச்சியான தோல்வி முயற்சிகளைத் தடுத்தல்.',
+        ],
+        'நாங்கள் உங்கள் தரவை விற்பதில்லை, விளம்பரத்திற்காகப் பகிர்வதில்லை, வேறு எதற்கும் பயன்படுத்துவதில்லை.',
+      ],
+    },
+    {
+      h: 'வேறு யார் அதைக் கையாளுகிறார்கள்',
+      body: [
+        'இந்த நிறுவனங்கள் எங்களுக்காக RiyaLog-இன் பகுதிகளை இயக்குகின்றன, அந்தச் சேவையை வழங்க மட்டுமே தரவைச் செயலாக்குகின்றன:',
+        [
+          'Vercel: செயலி மற்றும் எங்கள் சேவையகங்களை வழங்குகிறது. எங்கள் சேவையகங்கள் தற்போது அமெரிக்காவில் இயங்குகின்றன.',
+          'Neon: உங்கள் கணக்குத் தரவு வைக்கப்படும் தரவுத்தளத்தை வழங்குகிறது.',
+          'Google Firebase: நீங்கள் Google மூலம் உள்நுழைந்தால் மட்டும்.',
+        ],
+        'எரிபொருள் விலைகள் இலங்கை பெற்றோலியக் கூட்டுத்தாபனத்திடமிருந்து வருகின்றன. அந்தக் கோரிக்கையில் உங்கள் தரவு எதுவும் இல்லை.',
+      ],
+    },
+    {
+      h: 'அது எப்படிப் பாதுகாக்கப்படுகிறது',
+      body: [
+        [
+          'செயலிக்கும் எங்கள் சேவையகங்களுக்கும் இடையிலான அனைத்துப் போக்குவரத்தும் மறையாக்கப்பட்டுள்ளது (HTTPS).',
+          'கடவுச்சொற்களும் மீட்டமைப்புக் குறியீடுகளும் ஹாஷாக மட்டுமே சேமிக்கப்படுகின்றன.',
+          'ஒவ்வொரு கோரிக்கையும் உங்கள் கணக்குடன் சரிபார்க்கப்படுகிறது, எனவே யாரும் மற்றொருவரின் வாகனங்களையோ ஆவணங்களையோ திறக்க முடியாது.',
+          'தொலைபேசிகளில், உங்கள் உள்நுழைவு கணினியின் பாதுகாப்பான சேமிப்பகத்தில் (Keychain அல்லது Keystore) வைக்கப்படுகிறது.',
+          'தனியுரிமை & பாதுகாப்பிலிருந்து எல்லா சாதனங்களிலிருந்தும் ஒரே நேரத்தில் வெளியேறலாம்.',
+        ],
+      ],
+    },
+    {
+      h: 'எவ்வளவு காலம் வைத்திருக்கிறோம்',
+      body: ['உங்களுக்குக் கணக்கு இருக்கும் வரை உங்கள் தரவை வைத்திருக்கிறோம். நீங்கள் கணக்கை நீக்கும்போது, உங்கள் வாகனங்கள், பதிவுகள், ஆவணங்கள், நினைவூட்டல்கள் மற்றும் செலவுகள் உடனடியாக நீக்கப்படும். எங்கள் வழங்குநர்களின் காப்புப்பிரதிகளில் உள்ள நகல்கள் அவற்றின் வழக்கமான அட்டவணைப்படி காலாவதியாகும்.'],
+    },
+    {
+      h: 'உங்கள் தேர்வுகளும் உரிமைகளும்',
+      body: [
+        [
+          'பார்த்தல் மற்றும் திருத்துதல்: அனைத்தும் செயலியில் தெரியும், திருத்தலாம்.',
+          'பதிவிறக்கம்: தனியுரிமை & பாதுகாப்பு → என் தரவைப் பதிவிறக்கு.',
+          'நீக்குதல்: தனியுரிமை & பாதுகாப்பு → கணக்கை நீக்கு. இதை மீட்க முடியாது.',
+        ],
+        '2022 ஆம் ஆண்டின் 9 ஆம் இலக்க இலங்கை தனிப்பட்ட தரவுப் பாதுகாப்புச் சட்டம் வழங்கும் உரிமைகளும் உங்களுக்கு உண்டு, நாங்கள் உங்களைப் பற்றி என்ன வைத்திருக்கிறோம் என்று கேட்பது உட்பட. செயலியால் செய்ய முடியாத எதற்கும் கீழே எங்களைத் தொடர்பு கொள்ளுங்கள்.',
+      ],
+    },
+    {
+      h: 'சிறுவர்கள்',
+      body: ['RiyaLog ஓட்டுநர்கள் மற்றும் வாகன உரிமையாளர்களுக்கானது. இது 16 வயதுக்குட்பட்ட சிறுவர்களுக்கானது அல்ல, அவர்களின் தரவை நாங்கள் தெரிந்து வைத்திருப்பதில்லை.'],
+    },
+    {
+      h: 'மாற்றங்கள்',
+      body: ['நாங்கள் சேகரிப்பதையோ அதைப் பயன்படுத்தும் விதத்தையோ மாற்றினால், இந்தப் பக்கத்தையும் அதன் தேதியையும் புதுப்பித்து, மாற்றம் உங்களுக்குப் பொருந்துவதற்கு முன் செயலியில் தெரிவிப்போம்.'],
+    },
+    {
+      h: 'தொடர்பு',
+      body: ['தனியுரிமைக் கேள்விகள் மற்றும் கோரிக்கைகள்: {email}'],
+    },
+  ],
+  contactMissing: 'தொடர்பு முகவரி இன்னும் சேர்க்கப்படவில்லை',
+  operatorMissing: 'அதன் உருவாக்குநர் (பெயர் இன்னும் சேர்க்கப்படவில்லை)',
+};
+
+const TEXT: Record<Locale, PrivacyText> = { en, si, ta };
+export const getPrivacyText = (l: Locale) => TEXT[l];

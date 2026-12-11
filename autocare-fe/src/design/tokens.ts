@@ -88,21 +88,21 @@ export interface SemanticColors {
 }
 
 export const lightTheme: SemanticColors = {
-  bg: '#F4F7FA',
+  bg: '#EEF4FB',
   surface: '#FFFFFF',
-  surfaceAlt: '#EDF2F7',
-  surfacePressed: '#E6EDF5',
-  text: '#142337',
-  textMuted: '#64748B',
-  textSubtle: '#8494A8',
-  border: '#E2E8F0',
-  borderStrong: '#CBD5E1',
+  surfaceAlt: '#E6EEF9',
+  surfacePressed: '#DDE8F7',
+  text: '#0F2742',
+  textMuted: '#55657A',
+  textSubtle: '#7E8DA2',
+  border: '#DCE5F1',
+  borderStrong: '#C3D2E6',
 
-  primary: brand.primary,
-  primaryPressed: brand.deepNavy,
+  primary: brand.activeBlue,
+  primaryPressed: '#1D4FD8',
   onPrimary: '#FFFFFF',
-  accent: brand.primary,
-  accentSoft: '#E8EFF7',
+  accent: brand.activeBlue,
+  accentSoft: '#E3ECFD',
 
   success: brand.success,
   successSoft: '#E6F4EE',
@@ -117,8 +117,8 @@ export const lightTheme: SemanticColors = {
   infoSoft: '#E8F0FE',
   infoText: '#1D4FC4',
 
-  heroStart: brand.deepNavy,
-  heroEnd: '#21507E',
+  heroStart: '#1D4F80',
+  heroEnd: brand.primary,
   onHero: '#FFFFFF',
   onHeroMuted: '#B9CBE0',
 
@@ -133,11 +133,11 @@ export const lightTheme: SemanticColors = {
   glass: 'rgba(255, 255, 255, 0.62)',
   glassStrong: 'rgba(255, 255, 255, 0.78)',
   glassBorder: 'rgba(255, 255, 255, 0.85)',
-  ambient: ['#9CC2F0', '#B9E3D3', '#D9CCF5'],
+  ambient: ['#8FB4F4', '#CFE0F8', '#B4CDF6'],
 };
 
 export const darkTheme: SemanticColors = {
-  bg: '#0B1220',
+  bg: '#0A1424',
   surface: '#152234',
   surfaceAlt: '#1D2D42',
   surfacePressed: '#22354D',
@@ -182,7 +182,7 @@ export const darkTheme: SemanticColors = {
   glass: 'rgba(24, 38, 58, 0.55)',
   glassStrong: 'rgba(18, 30, 48, 0.72)',
   glassBorder: 'rgba(148, 178, 214, 0.18)',
-  ambient: ['#1E4E8C', '#0F5B4A', '#3B2C78'],
+  ambient: ['#1E4E8C', '#173E73', '#1B3566'],
 };
 
 /* ------------------------------------------------------------------ */
@@ -211,9 +211,9 @@ export const space = {
 export const radius = {
   xs: 6,
   sm: 8,
-  input: 12,
-  card: 16,
-  lg: 20,
+  input: 14,
+  card: 24,
+  lg: 24,
   sheet: 24,
   pill: 999,
 } as const;
@@ -284,10 +284,10 @@ export const desktopTypeOverrides: Partial<Record<TypeVariant, { fontSize: numbe
 /** Registered font family names (see App.tsx). */
 export const fontFiles = {
   latin: {
-    regular: 'Inter_400Regular',
-    medium: 'Inter_500Medium',
-    semibold: 'Inter_600SemiBold',
-    bold: 'Inter_700Bold',
+    regular: 'PlusJakartaSans_400Regular',
+    medium: 'PlusJakartaSans_500Medium',
+    semibold: 'PlusJakartaSans_600SemiBold',
+    bold: 'PlusJakartaSans_700Bold',
   },
   sinhala: {
     regular: 'NotoSansSinhala_400Regular',
@@ -295,12 +295,12 @@ export const fontFiles = {
     semibold: 'NotoSansSinhala_600SemiBold',
     bold: 'NotoSansSinhala_700Bold',
   },
-  /** Headings and big numbers in English: a squarer, more mechanical face than Inter. */
+  /** Headings and big numbers in English: the same family one step heavier, as on the website. */
   display: {
-    regular: 'SpaceGrotesk_400Regular',
-    medium: 'SpaceGrotesk_500Medium',
-    semibold: 'SpaceGrotesk_600SemiBold',
-    bold: 'SpaceGrotesk_700Bold',
+    regular: 'PlusJakartaSans_500Medium',
+    medium: 'PlusJakartaSans_600SemiBold',
+    semibold: 'PlusJakartaSans_700Bold',
+    bold: 'PlusJakartaSans_800ExtraBold',
   },
   tamil: {
     regular: 'NotoSansTamil_400Regular',
