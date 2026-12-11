@@ -12,8 +12,8 @@ export function Pricing({ t, lang }: { t: Dict; lang: Locale }) {
   const copy = t.pricing;
   const plans = [
     { name: copy.free, monthly: 0, summary: copy.freeSummary, features: copy.freeFeatures },
-    { name: 'RiyaLog Home', monthly: 390, summary: copy.proSummary, features: copy.proFeatures, featured: true },
-    { name: 'RiyaLog Home Plus', monthly: 990, summary: copy.homePlusSummary, features: [copy.homePlusLimit, ...copy.proFeatures.slice(1)] },
+    { name: 'RiyaLog Home', monthly: 390, summary: copy.proSummary, included: copy.includesFree, features: copy.proFeatures, featured: true },
+    { name: 'RiyaLog Home Plus', monthly: 990, summary: copy.homePlusSummary, included: copy.includesHome, features: [copy.homePlusLimit, ...copy.proFeatures.slice(1)] },
   ];
 
   return (
@@ -42,6 +42,12 @@ export function Pricing({ t, lang }: { t: Dict; lang: Locale }) {
               )}
             </div>
             <ul className="pricing-features" role="list">
+              {plan.included && (
+                <li>
+                  <span className="pricing-check" aria-hidden="true">✓</span>
+                  <strong>{plan.included}</strong>
+                </li>
+              )}
               {plan.features.map((feature) => (
                 <li key={feature}>
                   <span className="pricing-check" aria-hidden="true">✓</span>

@@ -13,6 +13,8 @@ const en = {
     proSummary: 'For households with more than one vehicle.',
     monthly: 'per month',
     freeAction: 'Start free',
+    includesFree: 'Everything in Free',
+    includesHome: 'Everything in RiyaLog Home',
     homePlusSummary: 'For households with up to 10 vehicles.',
     homePlusLimit: 'Manage up to 10 vehicles',
     businessQuote: 'Pricing on request',

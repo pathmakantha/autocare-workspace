@@ -16,10 +16,11 @@ import { Card } from '@/components/ui/Card';
 import { HeroSurface } from '@/components/ui/HeroSurface';
 import { ProgressBar } from '@/components/ui/ProgressBar';
 
-function PlanFeatures({ items }: { items: string[] }) {
+function PlanFeatures({ items, included }: { items: string[]; included?: string }) {
   const { c } = useTheme();
   return (
     <View style={{ gap: space[2] }}>
+      {included && <AppText variant="label">{included}</AppText>}
       {items.map((item) => (
         <View key={item} style={{ flexDirection: 'row', alignItems: 'flex-start', gap: space[2] }}>
           <Check size={16} color={c.accent} style={{ marginTop: 3 }} />
@@ -65,7 +66,7 @@ export default function SubscriptionScreen() {
             <AppText variant="title">{copy.pro}</AppText>
             {plan === 'family' && <Badge label={t.currentLabel} tone="info" />}
           </View>
-          <PlanFeatures items={[copy.proLimit, copy.planSharing, copy.planEmailReminders]} />
+          <PlanFeatures included={copy.includesFree} items={[copy.proLimit, copy.planSharing, copy.planEmailReminders]} />
           <View style={{ gap: space[1], padding: space[3], borderRadius: radius.input, backgroundColor: c.surfaceAlt }}>
             <AppText variant="label">{copy.upcomingPro}</AppText>
             <AppText variant="small">{copy.upcomingProPrice}</AppText>
@@ -76,7 +77,7 @@ export default function SubscriptionScreen() {
         <Card style={{ gap: space[3] }}>
           <AppText variant="title">RiyaLog Home Plus</AppText>
           <Badge label={copy.homePlusStatus} tone="info" />
-          <PlanFeatures items={[copy.homePlusLimit, copy.planSharing, copy.planEmailReminders]} />
+          <PlanFeatures included={copy.includesHome} items={[copy.homePlusLimit, copy.planSharing, copy.planEmailReminders]} />
           <AppText variant="small">{copy.homePlusPrice}</AppText>
           <AppText variant="small" color="accent">{copy.homePlusSavings}</AppText>
         </Card>

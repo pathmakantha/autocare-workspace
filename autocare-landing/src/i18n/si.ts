@@ -15,6 +15,8 @@ const si: Dict = {
     proSummary: 'වාහන කිහිපයක් ඇති පවුල් සඳහා.',
     monthly: 'මසකට',
     freeAction: 'නොමිලේ පටන් ගන්න',
+    includesFree: 'Free සැලසුමේ සියලුම විශේෂාංග',
+    includesHome: 'RiyaLog Home සැලසුමේ සියලුම විශේෂාංග',
     homePlusSummary: 'වාහන 10ක් දක්වා ඇති පවුල් සඳහා.',
     homePlusLimit: 'වාහන 10ක් දක්වා කළමනාකරණය',
     businessQuote: 'මිල විමසීම මත',
