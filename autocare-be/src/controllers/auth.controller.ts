@@ -44,7 +44,9 @@ function firstIssue(error: z.ZodError): string {
 }
 
 const welcomeEmail = (email: string) =>
-  sendAccountEmail(email, 'Welcome to RiyaLog', 'Your RiyaLog account is ready. Open https://riyalog.com/app to add a vehicle, track its maintenance and set reminders.');
+  sendAccountEmail(email, 'Welcome to RiyaLog',
+    'Your RiyaLog account is ready. Add a vehicle, track its maintenance and set reminders.',
+    { label: 'Open RiyaLog', url: 'https://riyalog.com/app' });
 
 export async function register(req: Request, res: Response) {
   const parsed = registerSchema.safeParse(req.body);

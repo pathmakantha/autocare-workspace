@@ -1,4 +1,5 @@
 import nodemailer, { Transporter } from 'nodemailer';
+import { renderEmail } from './emailTemplate';
 
 const RESEND_API_KEY = process.env.RESEND_API_KEY?.trim();
 const SMTP_HOST = process.env.SMTP_HOST;
@@ -58,9 +59,16 @@ export async function sendMail(message: MailMessage): Promise<MailResult> {
   return { delivered: true };
 }
 
-export async function sendAccountEmail(to: string, subject: string, text: string) {
+export async function sendAccountEmail(
+  to: string,
+  subject: string,
+  description: string,
+  action: { label: string; url: string },
+) {
   try {
-    await sendMail({ to, subject, text });
+    const text = `${description}\n\n${action.label}: ${action.url}`;
+    const html = renderEmail({ title: subject, description, action });
+    await sendMail({ to, subject, text, html });
   } catch {
     console.warn('[mailer] Account notification delivery failed');
   }
@@ -69,7 +77,7 @@ export async function sendAccountEmail(to: string, subject: string, text: string
 /** A short-lived numeric password-reset code. */
 export function buildResetCodeEmail(code: string, ttlMinutes: number): Omit<MailMessage, 'to'> {
   const text = [
-    'Your RiyaLog password reset code is:',
+    'Enter the code below in RiyaLog to choose a new password:',
     '',
     code,
     '',
@@ -77,23 +85,13 @@ export function buildResetCodeEmail(code: string, ttlMinutes: number): Omit<Mail
     "If you didn't ask to reset your password, you can ignore this email — nothing has changed.",
   ].join('\n');
 
-  const html = `
-    <div style="font-family:-apple-system,Segoe UI,Roboto,sans-serif;max-width:480px;margin:0 auto;padding:32px 24px;color:#1a1c1c">
-      <h1 style="font-size:20px;margin:0 0 8px">RiyaLog password reset</h1>
-      <p style="font-size:14px;line-height:20px;margin:0 0 24px;color:#4a4a55">
-        Enter this code in the app to choose a new password.
-      </p>
-      <div style="font-size:34px;letter-spacing:10px;font-weight:700;text-align:center;padding:20px;background:#f3f3f3;border-radius:14px;color:#000666">
-        ${code}
-      </div>
-      <p style="font-size:13px;line-height:19px;margin:24px 0 0;color:#4a4a55">
-        This code expires in ${ttlMinutes} minutes and can only be used once.
-      </p>
-      <p style="font-size:13px;line-height:19px;margin:8px 0 0;color:#8a8a95">
-        If you didn't ask to reset your password, you can ignore this email — nothing has changed.
-      </p>
-    </div>
-  `;
+  const html = renderEmail({
+    title: 'Reset your password',
+    description: 'Enter this code in RiyaLog to choose a new password.',
+    preview: 'Your RiyaLog password reset code is ready.',
+    code,
+    note: `This code expires in ${ttlMinutes} minutes and can only be used once. If you didn’t request a reset, you can ignore this email.`,
+  });
 
   return { subject: 'Your RiyaLog password reset code', text, html };
 }
