@@ -2,39 +2,45 @@
   "cleanUrls": true,
   "redirects": [
     {
+      "source": "/:path*",
+      "has": [{"type": "host", "value": "riyalog.vercel.app"}],
+      "destination": "https://riyalog.com/:path*",
+      "statusCode": 301
+    },
+    {
       "source": "/",
       "has": [{"type": "host", "value": "autocare-lk.vercel.app"}],
-      "destination": "https://riyalog.vercel.app/",
+      "destination": "https://riyalog.com/",
       "permanent": true
     },
     {
       "source": "/en",
       "has": [{"type": "host", "value": "autocare-lk.vercel.app"}],
-      "destination": "https://riyalog.vercel.app/",
+      "destination": "https://riyalog.com/",
       "permanent": true
     },
     {
       "source": "/:lang(si|ta)",
       "has": [{"type": "host", "value": "autocare-lk.vercel.app"}],
-      "destination": "https://riyalog.vercel.app/:lang",
+      "destination": "https://riyalog.com/:lang",
       "permanent": true
     },
     {
       "source": "/:lang(en|si|ta)/privacy",
       "has": [{"type": "host", "value": "autocare-lk.vercel.app"}],
-      "destination": "https://riyalog.vercel.app/:lang/privacy",
+      "destination": "https://riyalog.com/:lang/privacy",
       "permanent": true
     },
     {
       "source": "/sitemap.xml",
       "has": [{"type": "host", "value": "autocare-lk.vercel.app"}],
-      "destination": "https://riyalog.vercel.app/sitemap.xml",
+      "destination": "https://riyalog.com/sitemap.xml",
       "permanent": true
     },
     {
       "source": "/robots.txt",
       "has": [{"type": "host", "value": "autocare-lk.vercel.app"}],
-      "destination": "https://riyalog.vercel.app/robots.txt",
+      "destination": "https://riyalog.com/robots.txt",
       "permanent": true
     }
   ],
