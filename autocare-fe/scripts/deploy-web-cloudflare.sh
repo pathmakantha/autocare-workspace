@@ -1,11 +1,23 @@
 #!/usr/bin/env bash
 # Builds the web app + website (same build as deploy-web.sh) and deploys it to the
 # Cloudflare Worker "riyalog" (config in cloudflare/wrangler.jsonc).
-# Usage: scripts/deploy-web-cloudflare.sh [--preview|--build-only]
+# Usage: scripts/deploy-web-cloudflare.sh [--preview|--build-only|--staging]
 #   --preview     upload a new version without making it live
 #   --build-only  produce Cloudflare assets locally without uploading
 # Needs wrangler: set WRANGLER="node /path/to/wrangler.js" or have `wrangler` on PATH.
 set -euo pipefail
+case "${1:-}" in
+  --staging)
+    export NEXT_PUBLIC_SITE_URL=https://stag.riyalog.com
+    export EXPO_PUBLIC_API_URL="${STAGING_API_URL:-https://stag.riyalog.com/api}"
+    if [[ "$EXPO_PUBLIC_API_URL" == *autocare-be.vercel.app* || "$EXPO_PUBLIC_API_URL" == https://riyalog.com/* ]]; then
+      echo "Staging requires a separate API URL." >&2
+      exit 1
+    fi
+    ;;
+  --preview|--build-only|"") ;;
+  *) echo "Unknown deploy option: $1" >&2; exit 1 ;;
+esac
 cd "$(dirname "$0")/.."
 OUT="$PWD/cloudflare/dist"
 rm -rf "$OUT"
@@ -21,6 +33,8 @@ WRANGLER="${WRANGLER:-wrangler}"
 cd cloudflare
 if [ "${1:-}" = "--preview" ]; then
   $WRANGLER versions upload
+elif [ "${1:-}" = "--staging" ]; then
+  $WRANGLER deploy --config wrangler.staging.jsonc
 else
   $WRANGLER deploy
 fi
