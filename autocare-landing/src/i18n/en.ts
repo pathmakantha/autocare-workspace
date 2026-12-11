@@ -7,7 +7,7 @@ const en = {
   pricing: {
     label: 'Plans',
     title: 'A plan for every garage',
-    description: 'Start with one vehicle. Choose Pro when you need room for more or want to share access.',
+    description: 'Start with one vehicle. Choose RiyaLog Home when you need room for more or want to share access.',
     free: 'Free',
     freeSummary: 'For your everyday vehicle.',
     proSummary: 'For households with more than one vehicle.',
@@ -16,7 +16,7 @@ const en = {
     businessSummary: 'For teams that manage work vehicles.',
     yearly: 'per year',
     savingsAmount: 'Save {amount} per year',
-    proEmailNote: 'Email reminders are included with Pro.',
+    proEmailNote: 'Email reminders are included with RiyaLog Home.',
     annualSavings: 'Two months free with annual billing',
     upcomingPricing: 'Upcoming pricing',
     comingSoon: 'Coming soon',

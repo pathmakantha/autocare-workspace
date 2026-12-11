@@ -8,7 +8,7 @@ export function Pricing({ t, lang }: { t: Dict; lang: Locale }) {
   const copy = t.pricing;
   const plans = [
     { name: copy.free, monthly: 0, summary: copy.freeSummary, features: copy.freeFeatures },
-    { name: 'RiyaLog Pro', monthly: 390, summary: copy.proSummary, features: copy.proFeatures, featured: true },
+    { name: 'RiyaLog Home', monthly: 390, summary: copy.proSummary, features: copy.proFeatures, featured: true },
     { name: 'RiyaLog Business', monthly: 990, summary: copy.businessSummary },
   ];
 

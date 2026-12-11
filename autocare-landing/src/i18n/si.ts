@@ -9,7 +9,7 @@ const si: Dict = {
   pricing: {
     label: 'සැලසුම්',
     title: 'ඔබේ වාහනවලට ගැළපෙන සැලසුමක්',
-    description: 'එක් වාහනයකින් පටන් ගන්න. තවත් වාහන එකතු කිරීමට හෝ ප්‍රවේශය බෙදා ගැනීමට Pro තෝරන්න.',
+    description: 'එක් වාහනයකින් පටන් ගන්න. තවත් වාහන එකතු කිරීමට හෝ ප්‍රවේශය බෙදා ගැනීමට RiyaLog Home තෝරන්න.',
     free: 'නොමිලේ',
     freeSummary: 'දිනපතා භාවිත කරන වාහනය සඳහා.',
     proSummary: 'වාහන කිහිපයක් ඇති පවුල් සඳහා.',
@@ -18,7 +18,7 @@ const si: Dict = {
     businessSummary: 'ව්‍යාපාරික වාහන කළමනාකරණය කරන කණ්ඩායම් සඳහා.',
     yearly: 'වසරකට',
     savingsAmount: 'වසරකට {amount} ඉතිරි කරන්න',
-    proEmailNote: 'ඊමේල් මතක් කිරීම් Pro සැලසුමට ඇතුළත් වේ.',
+    proEmailNote: 'ඊමේල් මතක් කිරීම් RiyaLog Home සැලසුමට ඇතුළත් වේ.',
     annualSavings: 'වාර්ෂික ගෙවීමේදී මාස 2ක් නොමිලේ',
     upcomingPricing: 'ඉදිරියේදී අදාළ වන මිල',
     comingSoon: 'ළඟදීම',

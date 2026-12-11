@@ -96,11 +96,11 @@ export async function proCheckoutStatus(req: Request, res: Response) {
 
 export async function startProCheckout(req: Request, res: Response) {
   const config = payHereConfig(process.env.PAYHERE_CHECKOUT_MODE);
-  if (!config) return res.status(503).json({ message: 'Pro checkout is unavailable' });
+  if (!config) return res.status(503).json({ message: 'RiyaLog Home checkout is unavailable' });
   const parsed = billing.safeParse(req.body);
   if (!parsed.success) return res.status(400).json({ message: 'Check your billing name, phone and address' });
   const user = await prisma.user.findUniqueOrThrow({ where: { id: req.userId }, select: { id: true, email: true } });
-  if (!canStart(config, user.email)) return res.status(503).json({ message: 'Pro checkout is unavailable' });
+  if (!canStart(config, user.email)) return res.status(503).json({ message: 'RiyaLog Home checkout is unavailable' });
   const order = await prisma.$transaction(async (db) => {
     await db.$queryRaw`SELECT id FROM "User" WHERE id = ${user.id} FOR UPDATE`;
     const existing = await db.proCheckout.findFirst({
@@ -115,7 +115,7 @@ export async function startProCheckout(req: Request, res: Response) {
   res.set('Cache-Control', 'no-store').status(201).json({
     action: `${config.host}/pay/checkout`,
     fields: {
-      merchant_id: config.merchantId, order_id: order.id, items: 'RiyaLog Pro',
+      merchant_id: config.merchantId, order_id: order.id, items: 'RiyaLog Home',
       amount: PRO_AMOUNT, currency: PRO_CURRENCY, recurrence: PRO_RECURRENCE, duration: 'Forever',
       hash: checkoutHash(config, order.id),
       return_url: `${site}/profile/plan?payment=returned`,
@@ -156,7 +156,7 @@ export async function cancelProCheckout(req: Request, res: Response) {
   });
   if (!order?.subscriptionId) return res.sendStatus(404);
   const config = payHereConfig(order.mode);
-  if (!config) return res.status(503).json({ message: 'Pro billing management is unavailable' });
+  if (!config) return res.status(503).json({ message: 'RiyaLog Home billing management is unavailable' });
   try {
     await merchantRequest(config, '/cancel', { subscription_id: order.subscriptionId });
   } catch {
