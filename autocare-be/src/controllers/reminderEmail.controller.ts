@@ -2,7 +2,7 @@ import { timingSafeEqual } from 'node:crypto';
 import type { Request, Response } from 'express';
 import prisma from '../prisma';
 import { isMailConfigured, sendMail } from '../utils/mailer';
-import { escapeHtml } from '../utils/html';
+import { renderEmail } from '../utils/emailTemplate';
 import { unsubscribeUrl } from '../utils/unsubscribe';
 import { hasPro } from '../utils/vehiclePlan';
 
@@ -78,7 +78,6 @@ export async function sendReminderEmails(req: Request, res: Response) {
       try {
         const unsubscribe = unsubscribeUrl(user.id);
         const lines = items.map(({ label, days }) => `• ${label} — ${dueLabel(days)}`);
-        const list = items.map(({ label, days }) => `<li style="margin:0 0 14px"><strong>${escapeHtml(label)}</strong><br><span style="color:#475569">${dueLabel(days)}</span></li>`).join('');
         const result = await sendMail({
           to: user.email,
           subject: 'RiyaLog vehicle reminders',
@@ -87,11 +86,15 @@ export async function sendReminderEmails(req: Request, res: Response) {
             'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click',
           },
           text: ['These vehicles need your attention:', '', ...lines, '', `Open RiyaLog: ${appUrl}`, '', `Unsubscribe: ${unsubscribe}`].join('\n'),
-          html: `<div style="font-family:system-ui,sans-serif;color:#0b2239;max-width:36rem;margin:auto;padding:24px">
-            <h1 style="font-size:24px">Vehicle reminders</h1><ul style="padding-left:20px">${list}</ul>
-            <p><a href="${appUrl}" style="display:inline-block;background:#2563eb;color:#fff;padding:12px 18px;border-radius:8px;text-decoration:none">Open RiyaLog</a></p>
-            <p style="font-size:13px"><a href="${escapeHtml(unsubscribe)}">Unsubscribe from reminder emails</a></p>
-          </div>`,
+          html: renderEmail({
+            title: 'Vehicle reminders',
+            description: items.length === 1 ? 'One reminder needs your attention.' : `${items.length} reminders need your attention.`,
+            items: [...items].sort((a, b) => a.days - b.days).map(({ label, days }) => ({
+              label, detail: dueLabel(days), urgent: days === 0,
+            })),
+            action: { label: 'Open RiyaLog', url: appUrl },
+            footerLink: { label: 'Unsubscribe from reminder emails', url: unsubscribe },
+          }),
         });
         if (!result.delivered) throw new Error('Email delivery unavailable');
         sent++;

@@ -1,3 +1,4 @@
+import { renderEmail } from '../utils/emailTemplate';
 import { createHash, randomBytes } from 'node:crypto';
 import type { Request, Response } from 'express';
 import { z } from 'zod';
@@ -44,6 +45,14 @@ export async function inviteVehicleShare(req: Request, res: Response) {
     to: email,
     subject: 'You have a RiyaLog vehicle invitation',
     text: ['Someone has invited you to a vehicle on RiyaLog.', 'Open https://riyalog.com/vehicles and sign in with this email address.', 'Choose Accept invitation and enter this code:', code, 'This code expires after 7 days.'].join('\n\n'),
+    html: renderEmail({
+      title: 'Vehicle invitation',
+      description: 'Sign in with this email address, then choose Accept invitation and enter the code below.',
+      preview: 'Someone invited you to a vehicle on RiyaLog.',
+      code,
+      action: { label: 'Open Vehicles', url: 'https://riyalog.com/vehicles' },
+      note: 'This code expires after 7 days.',
+    }),
   }).then((result) => result.delivered).catch(() => false);
   res.status(201).json(delivered ? { share, delivered } : { share, delivered, code });
 }

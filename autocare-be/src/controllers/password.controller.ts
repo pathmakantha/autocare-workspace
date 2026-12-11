@@ -171,7 +171,8 @@ export async function resetPassword(req: Request, res: Response) {
   ]);
 
   await sendAccountEmail(user.email, 'Your RiyaLog password was changed',
-    'Your RiyaLog password was reset. If you did not make this change, reset it again from https://riyalog.com/sign-in.');
+    'Your RiyaLog password was reset. If you didn’t make this change, reset it again from the sign-in page.',
+    { label: 'Go to sign-in', url: 'https://riyalog.com/sign-in' });
 
   // Freshly signed against the *new* tokenVersion, so the user stays logged in on this
   // device while every other session is revoked.
