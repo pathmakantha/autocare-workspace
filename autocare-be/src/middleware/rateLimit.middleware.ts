@@ -50,3 +50,5 @@ export const walletLimiter = limiter(15 * 60_000, 30);
 
 /** Limit outbound vehicle invitations separately from regular garage traffic. */
 export const vehicleInviteLimiter = limiter(60 * 60_000, 12);
+
+export const contactLimiter = limiter(60 * 60_000, 8);

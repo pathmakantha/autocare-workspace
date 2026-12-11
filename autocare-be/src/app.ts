@@ -12,7 +12,8 @@ import { asyncHandler } from './middleware/asyncHandler';
 import syncRoutes from './routes/sync.routes';
 import walletRoutes from './routes/wallet.routes';
 import { errorHandler, notFoundHandler } from './middleware/error.middleware';
-import { globalLimiter } from './middleware/rateLimit.middleware';
+import { contactConfig, submitContact } from './controllers/contact.controller';
+import { contactLimiter, globalLimiter } from './middleware/rateLimit.middleware';
 
 /**
  * Browser origins are allowlisted, not reflected. The mobile app sends no Origin
@@ -89,6 +90,9 @@ export function createApp() {
   });
 
   app.get('/health', (_req, res) => res.json({ status: 'ok' }));
+
+  app.get('/api/contact', contactConfig);
+  app.post('/api/contact', contactLimiter, asyncHandler(submitContact));
 
   app.get('/api/jobs/reminder-emails', asyncHandler(sendReminderEmails));
 

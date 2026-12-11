@@ -27,7 +27,7 @@ export default async function LegalPage({ params }: Props) {
       <p>{t.legalIntro}</p>
       <div className="public-links">
         <Link href={privacyPath(lang)}>{getDictionary(lang).footer.privacy}</Link>
-        <Link href={termsPath(lang)}>{t.terms}</Link>
+        {process.env.NEXT_PUBLIC_PLANS_PREVIEW === '1' && <Link href={termsPath(lang)}>{t.terms}</Link>}
         <a href={`${APP_URL}/profile/privacy?lang=${lang}`}>{t.accountPrivacy}</a>
         <Link href={contactPath(lang)}>{t.contact}</Link>
       </div>

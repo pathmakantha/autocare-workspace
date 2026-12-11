@@ -39,6 +39,10 @@ export default {
       return respond(Response.redirect(url, 308));
     }
 
+    if (!staging && /^\/(?:en|si|ta)\/terms(?:[/.]|$)/.test(url.pathname)) {
+      return respond(new Response('Not found', { status: 404 }));
+    }
+
     if (url.pathname === '/cpc/fuel-prices') {
       if (request.method !== 'GET' && request.method !== 'HEAD') {
         return new Response('Method not allowed', { status: 405 });

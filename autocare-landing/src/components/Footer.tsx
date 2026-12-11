@@ -48,7 +48,7 @@ export function Footer({ t, lang, localePath = homePath }: { t: Dict; lang: Loca
           <h2>{info.legal}</h2>
           <Link href={legalPath(lang)}>{info.legalCentre}</Link>
           <Link href={privacyPath(lang)}>{t.footer.privacy}</Link>
-          <Link href={termsPath(lang)}>{info.terms}</Link>
+          {process.env.NEXT_PUBLIC_PLANS_PREVIEW === '1' && <Link href={termsPath(lang)}>{info.terms}</Link>}
         </nav>
       </div>
       <div className="footer-row">

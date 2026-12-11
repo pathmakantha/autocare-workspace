@@ -1,5 +1,7 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
+import { ContactForm } from '@/components/ContactForm';
+import { contactCopy } from '@/i18n/contact';
 import { PublicInfoPage } from '@/components/PublicInfoPage';
 import { hasLocale } from '@/i18n';
 import { publicInfo } from '@/i18n/publicInfo';
@@ -22,15 +24,25 @@ export default async function ContactPage({ params }: Props) {
   if (!hasLocale(lang)) notFound();
   const t = publicInfo[lang];
 
+  const copy = contactCopy[lang];
   return (
-    <PublicInfoPage lang={lang} localePath={contactPath} title={t.contact}>
+    <PublicInfoPage lang={lang} localePath={contactPath} title={t.contact} wide>
       <p>{t.contactIntro}</p>
-      {LEGAL.contactEmail
-        ? <p><a href={`mailto:${LEGAL.contactEmail}`}>{LEGAL.contactEmail}</a></p>
-        : <p>{t.supportUnavailable}</p>}
-      <div className="public-links">
-        <a href={`${APP_URL}/help?lang=${lang}`}>{t.help}</a>
-        <a href={`${APP_URL}/profile/privacy?lang=${lang}`}>{t.accountPrivacy}</a>
+      <div className="contact-grid">
+        <div className="contact-resources">
+          <section className="contact-card" aria-labelledby="contact-faq-title">
+            <h2 id="contact-faq-title">{copy.faq}</h2>
+            {copy.questions.map(([question, answer]) => (
+              <details key={question}><summary>{question}</summary><p>{answer}</p></details>
+            ))}
+          </section>
+          <div className="contact-support">
+            {LEGAL.contactEmail && <a href={`mailto:${LEGAL.contactEmail}`}>{LEGAL.contactEmail}</a>}
+            <a href={`${APP_URL}/help?lang=${lang}`}>{t.help}</a>
+            <a href={`${APP_URL}/profile/privacy?lang=${lang}`}>{t.accountPrivacy}</a>
+          </div>
+        </div>
+        <ContactForm copy={copy} />
       </div>
     </PublicInfoPage>
   );

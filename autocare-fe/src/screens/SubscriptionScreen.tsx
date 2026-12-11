@@ -31,6 +31,8 @@ function PlanFeatures({ items, included }: { items: string[]; included?: string 
   );
 }
 
+const showPlanPreview = process.env.EXPO_PUBLIC_PLANS_PREVIEW === '1';
+
 export default function SubscriptionScreen() {
   const { c } = useTheme();
   const t = useTranslation();
@@ -67,13 +69,14 @@ export default function SubscriptionScreen() {
             {plan === 'family' && <Badge label={t.currentLabel} tone="info" />}
           </View>
           <PlanFeatures included={copy.includesFree} items={[copy.proLimit, copy.planSharing, copy.planEmailReminders]} />
-          <View style={{ gap: space[1], padding: space[3], borderRadius: radius.input, backgroundColor: c.surfaceAlt }}>
+          {showPlanPreview && <View style={{ gap: space[1], padding: space[3], borderRadius: radius.input, backgroundColor: c.surfaceAlt }}>
             <AppText variant="label">{copy.upcomingPro}</AppText>
             <AppText variant="small">{copy.upcomingProPrice}</AppText>
             <AppText variant="small" color="accent">{copy.upcomingProSavings}</AppText>
-          </View>
+          </View>}
           <ProCheckout />
         </Card>
+        {showPlanPreview && <>
         <Card style={{ gap: space[3] }}>
           <AppText variant="title">RiyaLog Home Plus</AppText>
           <Badge label={copy.homePlusStatus} tone="info" />
@@ -85,6 +88,7 @@ export default function SubscriptionScreen() {
           <AppText variant="title">RiyaLog Business</AppText>
           <AppText variant="small" color="textMuted">{copy.businessQuote}</AppText>
         </Card>
+        </>}
       </View>
     </Screen>
   );

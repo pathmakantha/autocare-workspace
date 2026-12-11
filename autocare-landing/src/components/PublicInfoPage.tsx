@@ -5,11 +5,12 @@ import { Footer } from './Footer';
 import { Header } from './Header';
 import { FinalCta } from './sections/FinalCta';
 
-export function PublicInfoPage({ lang, localePath, title, children }: {
+export function PublicInfoPage({ lang, localePath, title, children, wide = false }: {
   lang: Locale;
   localePath: (locale: Locale) => string;
   title: string;
   children: ReactNode;
+  wide?: boolean;
 }) {
   const t = getDictionary(lang);
 
@@ -17,7 +18,7 @@ export function PublicInfoPage({ lang, localePath, title, children }: {
     <>
       <Header t={t} lang={lang} localeLinks={pageLinks(localePath)} />
       <main id="main" className="public-page" tabIndex={-1}>
-        <div className="legal">
+        <div className={wide ? "legal contact-page" : "legal"}>
           <h1>{title}</h1>
           {children}
         </div>
