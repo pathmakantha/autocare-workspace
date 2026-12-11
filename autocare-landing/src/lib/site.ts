@@ -7,6 +7,10 @@ export function homePath(locale: Locale) {
   return locale === 'en' ? '/' : `/${locale}`;
 }
 
+export function plansPath(locale: Locale) {
+  return `/${locale}/plans`;
+}
+
 export function privacyPath(locale: Locale) {
   return `/${locale}/privacy`;
 }

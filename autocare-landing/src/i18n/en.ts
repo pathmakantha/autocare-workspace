@@ -5,6 +5,8 @@ const en = {
       'Track vehicle services, fuel costs and Fuel Pass in Sri Lanka. Get revenue licence, insurance and emission test reminders in English, Sinhala or Tamil.',
   },
   pricing: {
+    pageDescription: 'Compare RiyaLog Free, Home and Home Plus. Find vehicle limits, features and annual pricing.',
+    pageTitle: 'Plans and pricing',
     label: 'Plans',
     title: 'A plan for every garage',
     description: 'Start with one vehicle. Choose RiyaLog Home when you need room for more or want to share access.',
@@ -151,6 +153,11 @@ const en = {
     secondary: 'Sign in',
   },
   footer: {
+    share: 'Share RiyaLog',
+    account: 'Account',
+    resources: 'Resources',
+    product: 'Product',
+    description: 'A digital vehicle logbook for Sri Lankan drivers. Track services, fuel, expenses and renewals in one place.',
     rights: 'RiyaLog',
     note: 'Made for drivers in Sri Lanka.',
     privacy: 'Privacy',

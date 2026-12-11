@@ -1212,24 +1212,102 @@ html[lang='ta'] .chapter-title {
 
 /* Footer */
 .footer {
-  padding: 40px var(--pad) 48px;
+  padding: clamp(40px, 6vw, 76px) var(--pad) 24px;
+  border-radius: clamp(20px, 4vw, 44px) clamp(20px, 4vw, 44px) 0 0;
+  color: #f4f8ff;
+  background: var(--navy);
 }
+.footer-grid,
 .footer-row {
   max-width: var(--max);
-  margin: 0 auto;
+  margin-inline: auto;
+}
+.footer-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.9fr) repeat(3, minmax(0, 1fr));
+  gap: 32px clamp(20px, 4vw, 56px);
+}
+.footer-brand p {
+  max-width: 34ch;
+  margin: 16px 0;
+  color: #c8d8ee;
+  font-size: 0.95rem;
+}
+.footer-group {
+  display: grid;
+  align-content: start;
+  justify-items: start;
+  gap: 10px;
+}
+.footer-group h2 {
+  margin: 0 0 6px;
+  font-size: 1rem;
+  line-height: 1.4;
+}
+.footer-group a {
+  padding-block: 4px;
+  color: #c8d8ee;
+  font-size: 0.9rem;
+  text-decoration: none;
+}
+.footer-group a:hover {
+  color: #fff;
+  text-decoration: underline;
+}
+.footer-social {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.footer-social a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 4px 12px;
+  border: 1px solid #667f9a;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  text-decoration: none;
+}
+.footer-social a:hover {
+  background: #254563;
+}
+.footer-row {
   display: flex;
   justify-content: space-between;
   align-items: center;
   flex-wrap: wrap;
   gap: 16px;
-  padding: 12px 0;
+  margin-top: 36px;
+  padding-top: 18px;
+  border-top: 1px solid #496580;
+  color: #c8d8ee;
+  font-size: 0.85rem;
 }
-.footer-row + .footer-row {
-  border-top: 1px solid var(--line);
+.footer .lang-switch {
+  background: #203c57;
+  border-color: #496580;
 }
-.footer-links {
-  display: flex;
-  gap: 20px;
+.footer .lang-switch a {
+  color: #f4f8ff;
+}
+.footer .lang-switch a.is-on {
+  background: #e8f0fb;
+  color: var(--navy);
+}
+@media (max-width: 900px) {
+  .footer-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .footer-brand {
+    grid-column: 1 / -1;
+  }
+}
+@media (max-width: 520px) {
+  .footer-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 24px 16px;
+  }
 }
 
 /* Small laptops: keep the header on one line (the language switch stays in the footer
@@ -1426,7 +1504,7 @@ html[lang='ta'] .chapter-title {
   max-width: 42rem;
   margin-bottom: 32px;
 }
-.pricing-intro h2 {
+.pricing-intro :is(h1, h2) {
   font-size: clamp(2rem, 4.5vw, 3.6rem);
   line-height: 1.18;
 }

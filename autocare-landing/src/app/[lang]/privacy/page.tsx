@@ -60,7 +60,7 @@ export default async function PrivacyPage({ params }: { params: Promise<{ lang: 
           </section>
         ))}
       </main>
-      <Footer t={getDictionary(lang)} lang={lang} />
+      <Footer t={getDictionary(lang)} lang={lang} localePath={privacyPath} />
     </>
   );
 }

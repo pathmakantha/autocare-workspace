@@ -8,8 +8,9 @@ const enquiryLink = enquiryEmail && /^[^\s@?&]+@[^\s@?&]+\.[^\s@?&]+$/.test(enqu
   ? `mailto:${enquiryEmail}?subject=${encodeURIComponent('RiyaLog Business enquiry')}`
   : null;
 
-export function Pricing({ t, lang }: { t: Dict; lang: Locale }) {
+export function Pricing({ t, lang, standalone = false }: { t: Dict; lang: Locale; standalone?: boolean }) {
   const copy = t.pricing;
+  const Heading = standalone ? 'h1' : 'h2';
   const plans = [
     { name: copy.free, monthly: 0, summary: copy.freeSummary, features: copy.freeFeatures },
     { name: 'RiyaLog Home', monthly: 390, summary: copy.proSummary, included: copy.includesFree, features: copy.proFeatures, featured: true },
@@ -19,7 +20,7 @@ export function Pricing({ t, lang }: { t: Dict; lang: Locale }) {
   return (
     <section id="plans" className="pricing" aria-labelledby="plans-title">
       <header className="pricing-intro">
-        <h2 id="plans-title">{copy.title}</h2>
+        <Heading id="plans-title">{standalone ? copy.pageTitle : copy.title}</Heading>
         <p>{copy.annualSavings}</p>
       </header>
       <div className="pricing-grid">
