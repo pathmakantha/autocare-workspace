@@ -22,6 +22,10 @@ cd "$(dirname "$0")/.."
 OUT="$PWD/cloudflare/dist"
 rm -rf "$OUT"
 SKIP_DEPLOY=1 scripts/deploy-web.sh "$OUT"
+if [ "${1:-}" = "--staging" ] && ! grep -Fl -- "$EXPO_PUBLIC_API_URL" "$OUT"/_expo/static/js/web/*.js >/dev/null; then
+  echo "Staging build does not contain its configured API URL." >&2
+  exit 1
+fi
 
 # Vercel-only files; Cloudflare reads _headers instead.
 rm -rf "$OUT/.vercel" "$OUT/vercel.json"

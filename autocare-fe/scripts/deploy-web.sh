@@ -12,7 +12,7 @@ if [ "${1:-}" = "--preview" ]; then PROD=""; shift; fi
 OUT="${1:-$(mktemp -d)/autocare-web}"
 LANDING="$(cd ../autocare-landing && pwd)"
 
-node node_modules/expo/bin/cli export -p web --output-dir "$OUT"
+node node_modules/expo/bin/cli export -p web --clear --output-dir "$OUT"
 cp scripts/web-vercel.json "$OUT/vercel.json"
 
 # Vercel never serves files under a path containing "node_modules", and Expo puts the

@@ -16,7 +16,7 @@
   "workers_dev": true,
   "preview_urls": true,
   "routes": [
-    { "pattern": "riyalog.com", "custom_domain": true },
+    { "pattern": "riyalog.com/*", "zone_name": "riyalog.com" },
     { "pattern": "www.riyalog.com", "custom_domain": true }
   ]
 }
