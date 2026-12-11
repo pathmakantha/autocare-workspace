@@ -20,7 +20,7 @@ const en = {
     comingSoon: 'Coming soon',
     freeFeatures: ['Manage 1 vehicle',
     'Log services, fuel and expenses',
-    'Track renewals and get email reminders'],
+    'Track renewals and view reminders in the app'],
     proFeatures: ['Manage up to 3 vehicles',
     'Share a vehicle with view or edit access',
     'Get email reminders for all your vehicles'],

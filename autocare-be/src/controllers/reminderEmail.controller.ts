@@ -25,7 +25,10 @@ export async function sendReminderEmails(req: Request, res: Response) {
   const day = dateFormatter.format(new Date());
   const today = Date.parse(day);
   const daysUntil = (date: Date) => Math.round((Date.parse(date.toISOString().slice(0, 10)) - today) / DAY_MS);
-  const where = { preferences: { path: ['emailReminders'], equals: true } };
+  const where = {
+    proUntil: { gt: new Date() },
+    preferences: { path: ['emailReminders'], equals: true },
+  };
   let cursor: string | undefined;
   let sent = 0;
   let failed = 0;
@@ -38,19 +41,17 @@ export async function sendReminderEmails(req: Request, res: Response) {
       ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
       select: {
         id: true, email: true, preferences: true, proUntil: true,
-        vehicles: { orderBy: [{ createdAt: 'desc' }, { id: 'desc' }], select: { id: true, name: true, licenseExpiry: true, insuranceExpiry: true, emissionTestExpiry: true, serviceReminderDate: true } },
-        reminders: { where: { completedAt: null }, select: { title: true, vehicleId: true, dueDate: true, triggerType: true, notifyDaysBefore: true, vehicle: { select: { name: true } } } },
+        vehicles: { select: { name: true, licenseExpiry: true, insuranceExpiry: true, emissionTestExpiry: true, serviceReminderDate: true } },
+        reminders: { where: { completedAt: null }, select: { title: true, dueDate: true, triggerType: true, notifyDaysBefore: true, vehicle: { select: { name: true } } } },
       },
     });
     if (!users.length) break;
     cursor = users[users.length - 1].id;
     for (const user of users) {
+      if (!hasPro(user.proUntil)) continue;
       const prefs = user.preferences as Record<string, unknown>;
-      const pro = hasPro(user.proUntil);
-      const primary = user.vehicles.find((vehicle) => vehicle.id === prefs.primaryVehicleId) ?? user.vehicles[0];
       const items: { label: string; days: number }[] = [];
       for (const vehicle of user.vehicles) {
-        if (!pro && vehicle.id !== primary?.id) continue;
         const renewals = [
           ['Revenue licence', vehicle.licenseExpiry], ['Insurance', vehicle.insuranceExpiry],
           ['Emission test', vehicle.emissionTestExpiry], ['Scheduled service', vehicle.serviceReminderDate],
@@ -64,7 +65,6 @@ export async function sendReminderEmails(req: Request, res: Response) {
         }
       }
       for (const reminder of user.reminders) {
-        if (!pro && reminder.vehicleId !== primary?.id) continue;
         if (reminder.triggerType === 'MILEAGE' || !reminder.dueDate) continue;
         const days = daysUntil(reminder.dueDate);
         if (days === 0 || days === reminder.notifyDaysBefore) {
