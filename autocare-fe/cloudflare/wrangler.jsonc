@@ -1,0 +1,19 @@
+// Cloudflare Worker that serves the RiyaLog web: the website (/, /en, /si, /ta)
+// and the app (every other path, from app.html). Build + deploy with
+// scripts/deploy-web-cloudflare.sh, which fills ./dist before `wrangler deploy`.
+{
+  "name": "riyalog",
+  "main": "worker.js",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS",
+    // Files are served first; only paths with no file reach worker.js.
+    "html_handling": "auto-trailing-slash",
+    "not_found_handling": "none"
+  },
+  "workers_dev": true,
+  "preview_urls": true
+  // Custom domains (riyalog.com, www.riyalog.com) go in "routes" once the
+  // riyalog.com zone is on Cloudflare.
+}
