@@ -1527,6 +1527,21 @@ html[lang='ta'] .chapter-title {
   white-space: normal;
   text-align: center;
 }
+.pricing-business {
+  margin-top: 16px;
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px 24px;
+}
+.pricing-quote {
+  margin: 0;
+  font-weight: 700;
+}
+.pricing-business .btn {
+  margin-top: 12px;
+}
 @media (max-width: 900px) {
   .pricing-grid {
     grid-template-columns: minmax(0, 1fr);

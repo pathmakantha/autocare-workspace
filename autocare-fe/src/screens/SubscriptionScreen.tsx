@@ -70,6 +70,17 @@ export default function SubscriptionScreen() {
           </View>
           <ProCheckout />
         </Card>
+        <Card style={{ gap: space[3] }}>
+          <AppText variant="title">RiyaLog Home Plus</AppText>
+          <Badge label={copy.homePlusStatus} tone="info" />
+          <PlanFeatures items={[copy.homePlusLimit, copy.planSharing, copy.planEmailReminders]} />
+          <AppText variant="small">{copy.homePlusPrice}</AppText>
+          <AppText variant="small" color="accent">{copy.homePlusSavings}</AppText>
+        </Card>
+        <Card style={{ gap: space[2] }}>
+          <AppText variant="title">RiyaLog Business</AppText>
+          <AppText variant="small" color="textMuted">{copy.businessQuote}</AppText>
+        </Card>
       </View>
     </Screen>
   );

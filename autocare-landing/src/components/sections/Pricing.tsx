@@ -3,13 +3,17 @@ import { appLinks } from '@/lib/links';
 
 const priceFormat = new Intl.NumberFormat('en-LK');
 const annualBilledMonths = 10;
+const enquiryEmail = process.env.RIYALOG_BUSINESS_EMAIL?.trim();
+const enquiryLink = enquiryEmail && /^[^\s@?&]+@[^\s@?&]+\.[^\s@?&]+$/.test(enquiryEmail)
+  ? `mailto:${enquiryEmail}?subject=${encodeURIComponent('RiyaLog Business enquiry')}`
+  : null;
 
 export function Pricing({ t, lang }: { t: Dict; lang: Locale }) {
   const copy = t.pricing;
   const plans = [
     { name: copy.free, monthly: 0, summary: copy.freeSummary, features: copy.freeFeatures },
     { name: 'RiyaLog Home', monthly: 390, summary: copy.proSummary, features: copy.proFeatures, featured: true },
-    { name: 'RiyaLog Business', monthly: 990, summary: copy.businessSummary },
+    { name: 'RiyaLog Home Plus', monthly: 990, summary: copy.homePlusSummary, features: [copy.homePlusLimit, ...copy.proFeatures.slice(1)] },
   ];
 
   return (
@@ -41,11 +45,21 @@ export function Pricing({ t, lang }: { t: Dict; lang: Locale }) {
                 <a className="btn btn-solid" href={appLinks.signUp(lang)}>{copy.freeAction}</a>
               </>
             ) : (
-              <p className="pricing-status">{plan.featured ? copy.upcomingPricing : copy.comingSoon}</p>
+              <p className="pricing-status">{copy.upcomingPricing}</p>
             )}
           </article>
         ))}
       </div>
+      <article className="pricing-plan pricing-business">
+        <div>
+          <h3>RiyaLog Business</h3>
+          <p className="pricing-summary">{copy.businessSummary}</p>
+        </div>
+        <div>
+          <p className="pricing-quote">{copy.businessQuote}</p>
+          {enquiryLink && <a href={enquiryLink} className="btn btn-solid">{copy.requestQuote}</a>}
+        </div>
+      </article>
     </section>
   );
 }
