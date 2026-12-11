@@ -7,7 +7,7 @@ export const LEGAL = {
   /** The person or company responsible for the data, e.g. "AutoCare (Pvt) Ltd". */
   operator: null as string | null,
   /** An inbox that is read, for privacy requests. */
-  contactEmail: null as string | null,
+  contactEmail: 'support@riyalog.com' as string | null,
   /** Date this policy text last changed (YYYY-MM-DD). */
   updated: '2026-12-10',
 };

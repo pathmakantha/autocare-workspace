@@ -1438,22 +1438,8 @@ html[lang='ta'] .chapter-title {
 }
 
 /* Privacy policy: a plain reading page. */
-.legal-bar {
-  max-width: 760px;
-  margin: 0 auto;
-  padding: 24px var(--pad) 0;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 16px;
-}
-.legal-back {
-  color: var(--accent-strong);
-  font-weight: 600;
-  text-decoration: none;
-}
-.legal-back:hover {
-  text-decoration: underline;
+.public-page {
+  padding-top: var(--header-h);
 }
 .legal {
   max-width: 760px;
@@ -1666,4 +1652,25 @@ html[lang='ta'] .chapter-title {
   border: 1px solid var(--line);
   border-radius: var(--r-btn);
   background: var(--mist);
+}
+
+
+.final-compact {
+  padding-top: 16px;
+  padding-bottom: clamp(48px, 7vw, 88px);
+}
+.final-compact .cta-panel {
+  padding: clamp(24px, 5vw, 54px);
+  gap: 24px;
+}
+.final-compact .cta-title {
+  font-size: clamp(2rem, 5vw, 3.75rem);
+}
+.final-compact .cta-art {
+  min-height: 300px;
+}
+@media (max-width: 640px) {
+  .final-compact .cta-art {
+    display: none;
+  }
 }

@@ -1,13 +1,12 @@
 import type { Metadata } from 'next';
-import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { Footer } from '@/components/Footer';
-import { Logo } from '@/components/Logo';
+import { Header } from '@/components/Header';
+import { FinalCta } from '@/components/sections/FinalCta';
 import { Pricing } from '@/components/sections/Pricing';
 import { getDictionary, hasLocale } from '@/i18n';
-import { getPrivacyText } from '@/i18n/privacy';
 import { pageMetadata } from '@/lib/metadata';
-import { homePath, plansPath } from '@/lib/site';
+import { pageLinks, plansPath } from '@/lib/site';
 
 type PlansPageProps = { params: Promise<{ lang: string }> };
 
@@ -25,12 +24,10 @@ export default async function PlansPage({ params }: PlansPageProps) {
 
   return (
     <>
-      <header className="legal-bar">
-        <Link href={homePath(lang)} className="brand"><Logo size={28} /><span>RiyaLog</span></Link>
-        <Link href={homePath(lang)} className="legal-back">{getPrivacyText(lang).back}</Link>
-      </header>
-      <main id="main">
+      <Header t={t} lang={lang} localeLinks={pageLinks(plansPath)} />
+      <main id="main" className="public-page" tabIndex={-1}>
         <Pricing t={t} lang={lang} standalone />
+        <FinalCta t={t} lang={lang} compact />
       </main>
       <Footer t={t} lang={lang} localePath={plansPath} />
     </>

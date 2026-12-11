@@ -31,6 +31,10 @@ export function siteUrl(path: string) {
   return new URL(path, SITE_ORIGIN).href;
 }
 
+export function pageLinks(path: (locale: Locale) => string): Record<Locale, string> {
+  return { en: path('en'), si: path('si'), ta: path('ta') };
+}
+
 export function localizedUrls(path: (locale: Locale) => string) {
   return {
     ...Object.fromEntries(LOCALES.map((locale) => [locale, siteUrl(path(locale))])),

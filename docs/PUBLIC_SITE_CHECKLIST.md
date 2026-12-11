@@ -1,7 +1,7 @@
 # Public pages and policies
 
 - **Plans** — English, Sinhala and Tamil pages with vehicle limits, annual savings and checkout availability.
-- **Contact** — App Help and account privacy links. Add a monitored public support address to `LEGAL.contactEmail`.
+- **Contact** — App Help and account privacy links. Uses `support@riyalog.com` for email enquiries.
 - **Legal Centre** — Links to Privacy, Terms, account controls and Contact.
 - **Privacy** — Existing policy. Confirm the operator name and contact details, and review the service providers and retention wording against production behavior.
 - **Terms** — Localized draft with search indexing disabled. Confirm the legal operator, effective date, subscription renewal and cancellation terms, and refund process before publishing final terms.
