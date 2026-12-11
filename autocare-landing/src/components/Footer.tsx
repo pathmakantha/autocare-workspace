@@ -1,11 +1,13 @@
 import Link from 'next/link';
-import { homePath, plansPath, privacyPath } from '@/lib/site';
+import { contactPath, homePath, legalPath, plansPath, privacyPath, termsPath } from '@/lib/site';
 import { LOCALES, LOCALE_NAMES, type Dict, type Locale } from '@/i18n';
+import { publicInfo } from '@/i18n/publicInfo';
 import { appLinks } from '@/lib/links';
 import { Logo } from './Logo';
 
 export function Footer({ t, lang, localePath = homePath }: { t: Dict; lang: Locale; localePath?: (locale: Locale) => string }) {
   const home = homePath(lang);
+  const info = publicInfo[lang];
   const shareUrl = encodeURIComponent(new URL(home, 'https://riyalog.com').href);
   const social = [
     { name: 'WhatsApp', href: `https://wa.me/?text=${shareUrl}` },
@@ -35,12 +37,18 @@ export function Footer({ t, lang, localePath = homePath }: { t: Dict; lang: Loca
           <h2>{t.footer.resources}</h2>
           <Link href={`${home}#how`}>{t.nav.how}</Link>
           <Link href={`${home}#demo`}>{t.nav.demo}</Link>
-          <Link href={privacyPath(lang)}>{t.footer.privacy}</Link>
+          <Link href={contactPath(lang)}>{info.contact}</Link>
         </nav>
         <nav className="footer-group" aria-label={t.footer.account}>
           <h2>{t.footer.account}</h2>
           <a href={appLinks.signIn(lang)}>{t.nav.signIn}</a>
           <a href={appLinks.signUp(lang)}>{t.nav.start}</a>
+        </nav>
+        <nav className="footer-group" aria-label={info.legal}>
+          <h2>{info.legal}</h2>
+          <Link href={legalPath(lang)}>{info.legalCentre}</Link>
+          <Link href={privacyPath(lang)}>{t.footer.privacy}</Link>
+          <Link href={termsPath(lang)}>{info.terms}</Link>
         </nav>
       </div>
       <div className="footer-row">

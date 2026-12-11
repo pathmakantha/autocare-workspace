@@ -15,6 +15,18 @@ export function privacyPath(locale: Locale) {
   return `/${locale}/privacy`;
 }
 
+export function contactPath(locale: Locale) {
+  return `/${locale}/contact`;
+}
+
+export function legalPath(locale: Locale) {
+  return `/${locale}/legal`;
+}
+
+export function termsPath(locale: Locale) {
+  return `/${locale}/terms`;
+}
+
 export function siteUrl(path: string) {
   return new URL(path, SITE_ORIGIN).href;
 }

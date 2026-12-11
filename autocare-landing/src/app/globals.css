@@ -1224,7 +1224,7 @@ html[lang='ta'] .chapter-title {
 }
 .footer-grid {
   display: grid;
-  grid-template-columns: minmax(0, 1.9fr) repeat(3, minmax(0, 1fr));
+  grid-template-columns: minmax(0, 1.7fr) repeat(4, minmax(0, 1fr));
   gap: 32px clamp(20px, 4vw, 56px);
 }
 .footer-brand p {
@@ -1295,9 +1295,9 @@ html[lang='ta'] .chapter-title {
   background: #e8f0fb;
   color: var(--navy);
 }
-@media (max-width: 900px) {
+@media (max-width: 960px) {
   .footer-grid {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .footer-brand {
     grid-column: 1 / -1;
@@ -1652,4 +1652,18 @@ html[lang='ta'] .chapter-title {
   .pricing-grid {
     grid-template-columns: minmax(0, 1fr);
   }
+}
+
+
+.public-links {
+  display: grid;
+  justify-items: start;
+  gap: 12px;
+  margin-top: 24px;
+}
+.legal-draft {
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-btn);
+  background: var(--mist);
 }
