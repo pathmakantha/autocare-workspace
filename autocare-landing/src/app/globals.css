@@ -1435,7 +1435,7 @@ html[lang='ta'] .chapter-title {
 }
 .pricing-grid {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 16px;
 }
 .pricing-plan {
@@ -1466,6 +1466,20 @@ html[lang='ta'] .chapter-title {
   font-size: clamp(2.5rem, 5vw, 3.75rem);
   line-height: 1.2;
   font-variant-numeric: tabular-nums;
+}
+.pricing-annual {
+  margin: 4px 0 0;
+  font-size: 0.875rem;
+}
+.pricing-status {
+  margin: auto 0 0;
+  padding-top: 20px;
+  color: var(--muted);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+.pricing-pro .pricing-status {
+  color: #c9dcf5;
 }
 .pricing-summary {
   margin: 8px 0 0;
@@ -1499,7 +1513,7 @@ html[lang='ta'] .chapter-title {
   white-space: normal;
   text-align: center;
 }
-@media (max-width: 720px) {
+@media (max-width: 900px) {
   .pricing-grid {
     grid-template-columns: minmax(0, 1fr);
   }
