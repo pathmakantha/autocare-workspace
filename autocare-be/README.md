@@ -39,6 +39,10 @@ Server listens on `PORT` (default 4000). Health check: `GET /health`.
 ## Data model
 See `prisma/schema.prisma` — `User` 1—N `Vehicle` 1—N `MaintenanceRecord`.
 
+## Owner dashboard
+
+`GET /api/admin/stats` returns counts only (users, signups per day, RiyaLog Home subscribers, usage, Cloudflare traffic and running costs), never user details. It answers only signed-in accounts whose email is in `ADMIN_EMAILS`; the app shows **Admin dashboard** under Profile for them. Optional: `CLOUDFLARE_ANALYTICS_TOKEN` (Zone Analytics Read) with `CLOUDFLARE_ZONE_ID` for traffic, and `ADMIN_SPENDINGS` as JSON for costs (format in `src/admin/spendings.ts`). Keep costs in the environment, not in this public repository.
+
 ## Email and daily reminders
 
 Set `RESEND_API_KEY` and `MAIL_FROM` in the backend deployment. Verify the sender domain in Resend before enabling delivery to users. If using SMTP instead, leave `RESEND_API_KEY` unset and configure `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER` and `SMTP_PASS`. The sender is selected from `MAIL_FROM`, `SMTP_FROM`, then `SMTP_USER`.

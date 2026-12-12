@@ -4,6 +4,7 @@ import { Switch, View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import {
+  BarChart3,
   Bell,
   Crown,
   FileText,
@@ -168,6 +169,7 @@ export default function ProfileScreen() {
         <ListRow icon={Siren} title={t.emergencyRow} subtitle={t.emergencyRowSub} chevron onPress={() => navigation.navigate('Emergency')} />
         <ListRow icon={ShieldCheck} title={t.privacySecurity} subtitle={t.privacySecuritySub} chevron onPress={() => navigation.navigate('Privacy')} />
         <ListRow icon={LifeBuoy} title={t.helpTitle} subtitle={t.helpRowSub} chevron onPress={() => navigation.navigate('Help')} />
+        {!isGuest && user?.isAdmin && <ListRow icon={BarChart3} title="Admin dashboard" subtitle="Users, Pro, traffic and costs" chevron onPress={() => navigation.navigate('AdminDashboard')} />}
         {!isGuest && <ListRow icon={Crown} title={t.plan} right={<AppText variant="small" color="textMuted">{planName}</AppText>} chevron onPress={() => navigation.navigate('Subscription')} />}
       </ListGroup>
     </View>
