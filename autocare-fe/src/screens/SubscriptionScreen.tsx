@@ -66,7 +66,7 @@ export default function SubscriptionScreen() {
         <Card style={{ gap: space[3] }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: space[2] }}>
             <AppText variant="title">{copy.pro}</AppText>
-            {plan === 'family' && <Badge label={t.currentLabel} tone="info" />}
+            {plan === 'family' ? <Badge label={t.currentLabel} tone="info" /> : <Badge label={copy.homePlusStatus} tone="info" />}
           </View>
           <PlanFeatures included={copy.includesFree} items={[copy.proLimit, copy.planSharing, copy.planEmailReminders]} />
           {showPlanPreview && <View style={{ gap: space[1], padding: space[3], borderRadius: radius.input, backgroundColor: c.surfaceAlt }}>
