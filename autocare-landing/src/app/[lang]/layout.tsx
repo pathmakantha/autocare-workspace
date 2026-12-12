@@ -6,6 +6,7 @@ import '../globals.css';
 import { LOCALES, hasLocale } from '@/i18n';
 import { SITE_ORIGIN } from '@/lib/site';
 import { SmoothScroll } from '@/components/SmoothScroll';
+import { Analytics } from '@/components/Analytics';
 
 // One family for display and body: Plus Jakarta Sans, with Noto for Sinhala and Tamil.
 const sans = Plus_Jakarta_Sans({ subsets: ['latin'], variable: '--font-sans', weight: ['400', '500', '600', '700', '800'], display: 'swap' });
@@ -60,6 +61,7 @@ export default async function RootLayout({ children, params }: LayoutProps<'/[la
       <head>
         <script dangerouslySetInnerHTML={{ __html: SIGNED_IN }} />
         <script dangerouslySetInnerHTML={{ __html: HOLD }} />
+        <Analytics />
       </head>
       <body>
         <SmoothScroll />

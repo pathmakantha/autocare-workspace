@@ -4,13 +4,22 @@
 # Usage: scripts/deploy-web-cloudflare.sh [--preview|--build-only|--staging]
 #   --preview     upload a new version without making it live
 #   --build-only  produce Cloudflare assets locally without uploading
+# Google Analytics (production only): GA_MEASUREMENT_ID=G-XXXXXXX in the environment, or
+# EXPO_PUBLIC_GA_MEASUREMENT_ID=G-XXXXXXX in autocare-fe/.env. Staging never sends to it.
 # Needs wrangler: set WRANGLER="node /path/to/wrangler.js" or have `wrangler` on PATH.
 set -euo pipefail
+ENV_FILE="$(dirname "$0")/../.env"
+GA_ID="${GA_MEASUREMENT_ID:-}"
+if [ -z "$GA_ID" ] && [ -f "$ENV_FILE" ]; then
+  GA_ID="$(sed -n 's/^EXPO_PUBLIC_GA_MEASUREMENT_ID=["'"'"']\{0,1\}\([A-Za-z0-9-]*\).*/\1/p' "$ENV_FILE" | tail -n 1)"
+fi
 case "${1:-}" in
   --staging)
     export NEXT_PUBLIC_SITE_URL=https://stag.riyalog.com
     export NEXT_PUBLIC_PLANS_PREVIEW=1
     export EXPO_PUBLIC_PLANS_PREVIEW=1
+    export NEXT_PUBLIC_GA_MEASUREMENT_ID=
+    export EXPO_PUBLIC_GA_MEASUREMENT_ID=
     export NEXT_PUBLIC_CONTACT_API_URL="${STAGING_CONTACT_API_URL:-https://stag.riyalog.com/api}"
     export EXPO_PUBLIC_API_URL="${STAGING_API_URL:-https://stag.riyalog.com/api}"
     if [[ "$EXPO_PUBLIC_API_URL" == *autocare-be.vercel.app* || "$EXPO_PUBLIC_API_URL" == https://riyalog.com/* ]]; then
@@ -21,6 +30,9 @@ case "${1:-}" in
   --preview|--build-only|"")
     export NEXT_PUBLIC_PLANS_PREVIEW=0
     export EXPO_PUBLIC_PLANS_PREVIEW=0
+    export NEXT_PUBLIC_GA_MEASUREMENT_ID="$GA_ID"
+    export EXPO_PUBLIC_GA_MEASUREMENT_ID="$GA_ID"
+    if [ -n "$GA_ID" ]; then echo "Google Analytics: $GA_ID"; else echo "Google Analytics: off (no measurement ID)"; fi
     ;;
   *) echo "Unknown deploy option: $1" >&2; exit 1 ;;
 esac
