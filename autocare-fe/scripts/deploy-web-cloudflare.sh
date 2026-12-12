@@ -32,8 +32,9 @@ case "${1:-}" in
     fi
     ;;
   --preview|--build-only|"")
-    export NEXT_PUBLIC_PLANS_PREVIEW=0
-    export EXPO_PUBLIC_PLANS_PREVIEW=0
+    # Production shows the same plans as staging (Home Plus, Business, annual pricing, Terms).
+    export NEXT_PUBLIC_PLANS_PREVIEW=1
+    export EXPO_PUBLIC_PLANS_PREVIEW=1
     export NEXT_PUBLIC_GA_MEASUREMENT_ID="$GA_ID"
     export EXPO_PUBLIC_GA_MEASUREMENT_ID="$GA_ID"
     if [ -n "$GA_ID" ]; then echo "Google Analytics: $GA_ID"; else echo "Google Analytics: off (no measurement ID)"; fi
@@ -52,11 +53,6 @@ fi
 # Vercel-only files; Cloudflare reads _headers instead.
 rm -rf "$OUT/.vercel" "$OUT/vercel.json"
 cp cloudflare/_headers "$OUT/_headers"
-if [ "${1:-}" != "--staging" ]; then
-  for lang in en si ta; do
-    rm -rf "$OUT/$lang/terms" "$OUT/$lang/terms.html" "$OUT/$lang/terms.txt"
-  done
-fi
 
 if [ "${1:-}" = "--build-only" ]; then exit 0; fi
 

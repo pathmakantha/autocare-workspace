@@ -37,6 +37,9 @@ function openPayHere(action: string, fields: Record<string, string>) {
   form.remove();
 }
 
+// Paid plans stay "Coming soon" until payments are ready. Set EXPO_PUBLIC_CHECKOUT_ENABLED=1 to open checkout.
+const checkoutEnabled = process.env.EXPO_PUBLIC_CHECKOUT_ENABLED === '1';
+
 export function ProCheckout() {
   const copy = usePlanCopy();
   const ui = useUi();
@@ -114,6 +117,9 @@ export function ProCheckout() {
 
   const labels = { firstName: copy.billingFirstName, lastName: copy.billingLastName, phone: copy.billingPhone, address: copy.billingAddress, city: copy.billingCity };
   const renews = !!status?.active;
+  if (!checkoutEnabled && !renews) {
+    return <AppText variant="small" color="textMuted" style={{ marginTop: space[2] }}>{copy.coming}</AppText>;
+  }
   return (
     <View style={{ gap: space[2], marginTop: space[2] }}>
       <AppText variant="label">{copy.proPrice}</AppText>
