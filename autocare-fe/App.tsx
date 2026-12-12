@@ -4,6 +4,7 @@ import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import * as SplashScreenExpo from 'expo-splash-screen';
 import { useFonts } from 'expo-font';
+import { Roboto_500Medium } from '@expo-google-fonts/roboto';
 import {
   PlusJakartaSans_400Regular,
   PlusJakartaSans_500Medium,
@@ -61,6 +62,8 @@ export default function App() {
     NotoSansTamil_500Medium,
     NotoSansTamil_600SemiBold,
     NotoSansTamil_700Bold,
+    // Google's sign-in button branding calls for Roboto Medium.
+    Roboto_500Medium,
     // Screens from before the redesign reference Manrope by name. Registering the same
     // files under those names gives the whole app one typeface without touching them.
     Manrope_600SemiBold: PlusJakartaSans_600SemiBold,
