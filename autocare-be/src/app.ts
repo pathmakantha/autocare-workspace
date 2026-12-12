@@ -1,5 +1,6 @@
 import notificationRoutes from './routes/notification.routes';
 import billingRoutes from './routes/billing.routes';
+import adminRoutes from './routes/admin.routes';
 import express from 'express';
 import cors, { CorsOptions } from 'cors';
 import helmet from 'helmet';
@@ -101,6 +102,7 @@ export function createApp() {
   app.use('/api/wallet', walletRoutes);
   app.use('/api/billing', billingRoutes);
   app.use('/api/notifications', notificationRoutes);
+  app.use('/api/admin', adminRoutes);
   app.use('/api', overviewRoutes);
   app.use('/api', syncRoutes);
 
