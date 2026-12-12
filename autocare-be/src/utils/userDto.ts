@@ -1,3 +1,5 @@
+import { isAdminEmail } from './admin';
+
 export interface UserRecord {
   id: string;
   name: string;
@@ -17,6 +19,8 @@ export interface UserDto {
    * "create a password" step before letting them into the app.
    */
   hasPassword: boolean;
+  /** Shows the owner's dashboard link in the app. The admin API checks again on every call. */
+  isAdmin?: boolean;
 }
 
 /** Never leak the password hash — this is the only shape a user is sent to a client in. */
@@ -27,5 +31,6 @@ export function toUserDto(user: UserRecord): UserDto {
     email: user.email,
     phone: user.phone ?? '',
     hasPassword: Boolean(user.password),
+    ...(isAdminEmail(user.email) ? { isAdmin: true } : {}),
   };
 }
