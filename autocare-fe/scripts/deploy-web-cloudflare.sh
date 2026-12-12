@@ -4,8 +4,9 @@
 # Usage: scripts/deploy-web-cloudflare.sh [--preview|--build-only|--staging]
 #   --preview     upload a new version without making it live
 #   --build-only  produce Cloudflare assets locally without uploading
-# Google Analytics (production only): GA_MEASUREMENT_ID=G-XXXXXXX in the environment, or
-# EXPO_PUBLIC_GA_MEASUREMENT_ID=G-XXXXXXX in autocare-fe/.env. Staging never sends to it.
+# Google Analytics (production only): RiyaLog's GA4 property by default. Override with
+# GA_MEASUREMENT_ID=G-XXXXXXX in the environment or EXPO_PUBLIC_GA_MEASUREMENT_ID in
+# autocare-fe/.env; GA_MEASUREMENT_ID=off disables it. Staging never sends to it.
 # Needs wrangler: set WRANGLER="node /path/to/wrangler.js" or have `wrangler` on PATH.
 set -euo pipefail
 ENV_FILE="$(dirname "$0")/../.env"
@@ -13,6 +14,9 @@ GA_ID="${GA_MEASUREMENT_ID:-}"
 if [ -z "$GA_ID" ] && [ -f "$ENV_FILE" ]; then
   GA_ID="$(sed -n 's/^EXPO_PUBLIC_GA_MEASUREMENT_ID=["'"'"']\{0,1\}\([A-Za-z0-9-]*\).*/\1/p' "$ENV_FILE" | tail -n 1)"
 fi
+# The measurement ID is public (it ships in every page), so the default lives here.
+GA_ID="${GA_ID:-G-Y7VH3QPYKF}"
+[ "$GA_ID" = off ] && GA_ID=
 case "${1:-}" in
   --staging)
     export NEXT_PUBLIC_SITE_URL=https://stag.riyalog.com
