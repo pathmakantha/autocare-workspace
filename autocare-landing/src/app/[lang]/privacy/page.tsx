@@ -1,13 +1,11 @@
 import type { Metadata } from 'next';
-import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { getDictionary, hasLocale, fmt } from '@/i18n';
+import { hasLocale, fmt } from '@/i18n';
 import { getPrivacyText } from '@/i18n/privacy';
 import { pageMetadata } from '@/lib/metadata';
-import { homePath, privacyPath } from '@/lib/site';
+import { privacyPath } from '@/lib/site';
 import { LEGAL } from '@/lib/legal';
-import { Logo } from '@/components/Logo';
-import { Footer } from '@/components/Footer';
+import { PublicInfoPage } from '@/components/PublicInfoPage';
 
 export async function generateMetadata({ params }: { params: Promise<{ lang: string }> }): Promise<Metadata> {
   const { lang } = await params;
@@ -29,38 +27,25 @@ export default async function PrivacyPage({ params }: { params: Promise<{ lang: 
     fmt(s, { operator: LEGAL.operator ?? p.operatorMissing, email: LEGAL.contactEmail ?? p.contactMissing });
 
   return (
-    <>
-      <header className="legal-bar">
-        <Link href={homePath(lang)} className="brand" aria-label="RiyaLog">
-          <Logo size={28} />
-          <span>RiyaLog</span>
-        </Link>
-        <Link href={homePath(lang)} className="legal-back">
-          {p.back}
-        </Link>
-      </header>
-      <main id="main" className="legal">
-        <h1>{p.title}</h1>
-        <p className="legal-date">{fmt(p.updated, { date })}</p>
-        <p>{fill(p.intro)}</p>
-        {p.sections.map((s) => (
-          <section key={s.h}>
-            <h2>{s.h}</h2>
-            {s.body.map((b, i) =>
-              Array.isArray(b) ? (
-                <ul key={i}>
-                  {b.map((li) => (
-                    <li key={li}>{fill(li)}</li>
-                  ))}
-                </ul>
-              ) : (
-                <p key={i}>{fill(b)}</p>
-              )
-            )}
-          </section>
-        ))}
-      </main>
-      <Footer t={getDictionary(lang)} lang={lang} />
-    </>
+    <PublicInfoPage lang={lang} localePath={privacyPath} title={p.title}>
+      <p className="legal-date">{fmt(p.updated, { date })}</p>
+      <p>{fill(p.intro)}</p>
+      {p.sections.map((s) => (
+        <section key={s.h}>
+          <h2>{s.h}</h2>
+          {s.body.map((b, i) =>
+            Array.isArray(b) ? (
+              <ul key={i}>
+                {b.map((li) => (
+                  <li key={li}>{fill(li)}</li>
+                ))}
+              </ul>
+            ) : (
+              <p key={i}>{fill(b)}</p>
+            )
+          )}
+        </section>
+      ))}
+    </PublicInfoPage>
   );
 }

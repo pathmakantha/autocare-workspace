@@ -30,6 +30,7 @@ export interface MailMessage {
   text: string;
   html?: string;
   headers?: Record<string, string>;
+  replyTo?: string;
 }
 
 export interface MailResult {
@@ -40,12 +41,12 @@ export async function sendMail(message: MailMessage): Promise<MailResult> {
   if (!isMailConfigured) return { delivered: false };
   if (!MAIL_FROM) throw new Error('MAIL_FROM is required for email delivery');
 
-  const { to, subject, text, html, headers } = message;
+  const { to, subject, text, html, headers, replyTo } = message;
   if (RESEND_API_KEY) {
     const response = await fetch('https://api.resend.com/emails', {
       method: 'POST',
       headers: { Authorization: `Bearer ${RESEND_API_KEY}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ from: MAIL_FROM, to: [to], subject, text, html, headers }),
+      body: JSON.stringify({ from: MAIL_FROM, to: [to], subject, text, html, headers, reply_to: replyTo }),
       signal: AbortSignal.timeout(8000),
     });
     if (!response.ok) {
@@ -54,7 +55,7 @@ export async function sendMail(message: MailMessage): Promise<MailResult> {
       throw new Error(`Resend email failed (${response.status}): ${detail}`);
     }
   } else {
-    await getTransporter().sendMail({ from: MAIL_FROM, to, subject, text, html, headers });
+    await getTransporter().sendMail({ from: MAIL_FROM, to, subject, text, html, headers, replyTo });
   }
   return { delivered: true };
 }

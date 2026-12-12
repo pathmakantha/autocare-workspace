@@ -217,7 +217,7 @@ export async function deleteAccount(req: Request, res: Response) {
     await db.user.delete({ where: { id: user.id } });
     return true;
   });
-  if (!deletable) return res.status(409).json({ message: 'Cancel Pro billing or wait for the pending checkout to expire before deleting your account' });
+  if (!deletable) return res.status(409).json({ message: 'Cancel RiyaLog Home billing or wait for the pending checkout to expire before deleting your account' });
 
   // Also remove the sign-in record Google sign-in created in our Firebase project. The
   // AutoCare data is already gone, so a failure here is logged, not reported as one.

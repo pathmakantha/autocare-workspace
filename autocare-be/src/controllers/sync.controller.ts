@@ -35,7 +35,7 @@ function firstIssue(error: z.ZodError) {
 export async function getPreferences(req: Request, res: Response) {
   const user = await prisma.user.findUnique({ where: { id: req.userId }, select: { preferences: true } });
   const plan = await vehiclePlan(req.userId!);
-  res.json({ preferences: user?.preferences ? { ...(user.preferences as object), plan: plan.pro ? 'family' : 'free', primaryVehicleId: plan.primaryId ?? null } : null, emailRemindersAvailable: isMailConfigured && Boolean(process.env.CRON_SECRET) });
+  res.json({ preferences: user?.preferences ? { ...(user.preferences as object), plan: plan.pro ? 'family' : 'free', primaryVehicleId: plan.primaryId ?? null } : null, emailRemindersAvailable: plan.pro && isMailConfigured && Boolean(process.env.CRON_SECRET) });
 }
 
 /** PUT /api/preferences — merges the given keys into what is stored. */

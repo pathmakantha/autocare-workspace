@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
-import { homePath } from '@/lib/site';
+import { homePath, plansPath } from '@/lib/site';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { gsap, ScrollTrigger, useGSAP } from '@/lib/motion';
 import { appLinks } from '@/lib/links';
@@ -9,13 +9,14 @@ import { LOCALES, LOCALE_NAMES, type Dict, type Locale } from '@/i18n';
 import { scrollToTarget } from './SmoothScroll';
 import { Logo } from './Logo';
 
-type Section = { id: string; label: string };
+type Section = { id: string; label: string; href?: string };
 
 /**
  * Frosted-glass header. Compacts after the first scroll, hides while scrolling down and
  * returns on scroll up, and never hides while a menu is open or anything in it has focus.
  */
-export function Header({ t, lang }: { t: Dict; lang: Locale }) {
+export function Header({ t, lang, localeLinks }: { t: Dict; lang: Locale; localeLinks?: Record<Locale, string> }) {
+  const sectionHref = (id: string) => `${localeLinks ? homePath(lang) : ''}#${id}`;
   const ref = useRef<HTMLElement>(null);
   const megaBtn = useRef<HTMLButtonElement>(null);
   const mobileBtn = useRef<HTMLButtonElement>(null);
@@ -33,6 +34,7 @@ export function Header({ t, lang }: { t: Dict; lang: Locale }) {
     { id: 'how', label: t.nav.how },
     { id: 'demo', label: t.nav.demo },
     { id: 'vehicles', label: t.nav.vehicles },
+    { id: 'plans', label: t.pricing.label, href: plansPath(lang) },
   ];
 
   useGSAP(
@@ -112,7 +114,10 @@ export function Header({ t, lang }: { t: Dict; lang: Locale }) {
     document.documentElement.classList.toggle('menu-open', mobile);
     if (!mobile) return;
     const id = requestAnimationFrame(() => document.querySelector<HTMLElement>('#mobile-menu a[href]')?.focus());
-    return () => cancelAnimationFrame(id);
+    return () => {
+      cancelAnimationFrame(id);
+      document.documentElement.classList.remove('menu-open');
+    };
   }, [mobile]);
 
   const go = (id: string) => (e: React.MouseEvent) => {
@@ -123,6 +128,7 @@ export function Header({ t, lang }: { t: Dict; lang: Locale }) {
     history.replaceState(null, '', `#${id}`);
   };
 
+  const sectionClick = (id: string) => localeLinks ? undefined : go(id);
   const dur = reduce ? 0 : 0.35;
 
   return (
@@ -151,7 +157,7 @@ export function Header({ t, lang }: { t: Dict; lang: Locale }) {
             </svg>
           </button>
           {sections.map((s) => (
-            <a key={s.id} className="nav-link" href={`#${s.id}`} onClick={go(s.id)}>
+            <a key={s.id} className="nav-link" href={s.href ?? sectionHref(s.id)} onClick={s.href ? undefined : sectionClick(s.id)}>
               {s.label}
             </a>
           ))}
@@ -160,7 +166,7 @@ export function Header({ t, lang }: { t: Dict; lang: Locale }) {
         <div className="header-actions">
           <div className="lang-switch" role="group" aria-label={t.nav.language}>
             {LOCALES.map((l) => (
-              <Link key={l} href={homePath(l)} lang={l} aria-current={l === lang ? 'true' : undefined} className={l === lang ? 'is-on' : undefined}>
+              <Link key={l} href={localeLinks?.[l] ?? homePath(l)} lang={l} aria-current={l === lang ? 'true' : undefined} className={l === lang ? 'is-on' : undefined}>
                 {LOCALE_NAMES[l]}
               </Link>
             ))}
@@ -200,7 +206,7 @@ export function Header({ t, lang }: { t: Dict; lang: Locale }) {
               <p className="mega-label">{t.nav.features}</p>
               <p className="mega-title">{t.nav.megaTitle}</p>
               <p className="muted">{t.nav.megaBody}</p>
-              <a className="btn btn-solid" href="#demo" onClick={go('demo')}>
+              <a className="btn btn-solid" href={sectionHref('demo')} onClick={sectionClick('demo')}>
                 {t.nav.megaCta}
               </a>
             </div>
@@ -212,7 +218,7 @@ export function Header({ t, lang }: { t: Dict; lang: Locale }) {
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ duration: dur, delay: reduce ? 0 : 0.05 + i * 0.035 }}
                 >
-                  <a href="#features" onClick={go('features')}>
+                  <a href={sectionHref('features')} onClick={sectionClick('features')}>
                     <span className="num">{String(i + 1).padStart(2, '0')}</span>
                     <span className="mega-item-title">{f.title}</span>
                     <span className="muted small">{f.body}</span>
@@ -238,14 +244,14 @@ export function Header({ t, lang }: { t: Dict; lang: Locale }) {
             transition={{ duration: reduce ? 0 : 0.55, ease: [0.65, 0, 0.35, 1] }}
           >
             <ul>
-              {[{ id: 'features', label: t.nav.features }, ...sections].map((s, i) => (
+              {[{ id: 'features', label: t.nav.features, href: undefined }, ...sections].map((s, i) => (
                 <motion.li
                   key={s.id}
                   initial={{ opacity: 0, y: 24 }}
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ duration: reduce ? 0 : 0.4, delay: reduce ? 0 : 0.15 + i * 0.06 }}
                 >
-                  <a href={`#${s.id}`} onClick={go(s.id)}>
+                  <a href={s.href ?? sectionHref(s.id)} onClick={s.href ? undefined : sectionClick(s.id)}>
                     {s.label}
                   </a>
                 </motion.li>
@@ -260,7 +266,7 @@ export function Header({ t, lang }: { t: Dict; lang: Locale }) {
               </a>
               <div className="lang-switch" role="group" aria-label={t.nav.language}>
                 {LOCALES.map((l) => (
-                  <Link key={l} href={homePath(l)} lang={l} aria-current={l === lang ? 'true' : undefined} className={l === lang ? 'is-on' : undefined}>
+                  <Link key={l} href={localeLinks?.[l] ?? homePath(l)} lang={l} aria-current={l === lang ? 'true' : undefined} className={l === lang ? 'is-on' : undefined}>
                     {LOCALE_NAMES[l]}
                   </Link>
                 ))}

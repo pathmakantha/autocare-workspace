@@ -22,7 +22,7 @@ export async function inviteVehicleShare(req: Request, res: Response) {
   if (!parsed.success) return res.status(400).json({ message: 'Enter a valid recipient email and access level' });
   const plan = await vehiclePlan(req.userId!);
   if (!plan.ids.includes(req.params.id)) return res.sendStatus(404);
-  if (!plan.pro) return res.status(403).json({ message: 'Vehicle sharing requires Pro' });
+  if (!plan.pro) return res.status(403).json({ message: 'Vehicle sharing requires RiyaLog Home' });
   const { email, canEdit } = parsed.data;
   const vehicle = await prisma.vehicle.findUniqueOrThrow({ where: { id: req.params.id }, select: { id: true, user: { select: { email: true } } } });
   if (vehicle.user.email.toLowerCase() === email) return res.status(400).json({ message: 'Use a different email address' });

@@ -9,13 +9,19 @@ set -euo pipefail
 case "${1:-}" in
   --staging)
     export NEXT_PUBLIC_SITE_URL=https://stag.riyalog.com
+    export NEXT_PUBLIC_PLANS_PREVIEW=1
+    export EXPO_PUBLIC_PLANS_PREVIEW=1
+    export NEXT_PUBLIC_CONTACT_API_URL="${STAGING_CONTACT_API_URL:-https://stag.riyalog.com/api}"
     export EXPO_PUBLIC_API_URL="${STAGING_API_URL:-https://stag.riyalog.com/api}"
     if [[ "$EXPO_PUBLIC_API_URL" == *autocare-be.vercel.app* || "$EXPO_PUBLIC_API_URL" == https://riyalog.com/* ]]; then
       echo "Staging requires a separate API URL." >&2
       exit 1
     fi
     ;;
-  --preview|--build-only|"") ;;
+  --preview|--build-only|"")
+    export NEXT_PUBLIC_PLANS_PREVIEW=0
+    export EXPO_PUBLIC_PLANS_PREVIEW=0
+    ;;
   *) echo "Unknown deploy option: $1" >&2; exit 1 ;;
 esac
 cd "$(dirname "$0")/.."
@@ -30,6 +36,11 @@ fi
 # Vercel-only files; Cloudflare reads _headers instead.
 rm -rf "$OUT/.vercel" "$OUT/vercel.json"
 cp cloudflare/_headers "$OUT/_headers"
+if [ "${1:-}" != "--staging" ]; then
+  for lang in en si ta; do
+    rm -rf "$OUT/$lang/terms" "$OUT/$lang/terms.html" "$OUT/$lang/terms.txt"
+  done
+fi
 
 if [ "${1:-}" = "--build-only" ]; then exit 0; fi
 

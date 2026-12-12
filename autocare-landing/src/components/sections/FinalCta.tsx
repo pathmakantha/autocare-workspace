@@ -22,10 +22,11 @@ const DOC_CROP: Record<Locale, { x: number; y: number; w: number; h: number }> =
   ta: { x: 20, y: 600, w: 740, h: 596 },
 };
 
-export function FinalCta({ t, lang }: { t: Dict; lang: Locale }) {
+export function FinalCta({ t, lang, compact = false }: { t: Dict; lang: Locale; compact?: boolean }) {
   const ref = useRef<HTMLElement>(null);
   useGSAP(
     () => {
+      if (compact) return;
       const q = gsap.utils.selector(ref);
       const mm = gsap.matchMedia();
       mm.add(MQ_CONDITIONS, (ctx) => {
@@ -42,14 +43,16 @@ export function FinalCta({ t, lang }: { t: Dict; lang: Locale }) {
       });
       return () => mm.revert();
     },
-    { scope: ref }
+    { scope: ref, dependencies: [compact], revertOnUpdate: true }
   );
 
   return (
-    <section ref={ref} className="final" aria-labelledby="cta-title">
+    <section ref={ref} className={compact ? 'final final-compact' : 'final'} aria-labelledby="cta-title">
       <div className="cta-panel">
         <div className="cta-copy">
-          <RevealText as="h2" id="cta-title" className="display-1 cta-title" text={t.cta.title} by="words" />
+          {compact
+            ? <h2 id="cta-title" className="display-1 cta-title">{t.cta.title}</h2>
+            : <RevealText as="h2" id="cta-title" className="display-1 cta-title" text={t.cta.title} by="words" />}
           <p className="lead">{t.cta.body}</p>
           <div className="cta-actions">
             <Magnetic>
