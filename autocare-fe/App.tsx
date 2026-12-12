@@ -30,8 +30,10 @@ import AppNavigator from '@/navigation/AppNavigator';
 import { ToastProvider } from '@/components/ui/Toast';
 import { ConfirmProvider } from '@/components/ui/ConfirmDialog';
 import { AccountDataProvider } from '@/data/AccountDataContext';
+import { startAnalytics } from '@/utils/analytics';
 
 SplashScreenExpo.preventAutoHideAsync().catch(() => {});
+startAnalytics();
 
 function AppRoot() {
   const dark = useIsDark();
