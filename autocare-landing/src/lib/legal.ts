@@ -9,5 +9,5 @@ export const LEGAL = {
   /** An inbox that is read, for privacy requests. */
   contactEmail: 'support@riyalog.com' as string | null,
   /** Date this policy text last changed (YYYY-MM-DD). */
-  updated: '2026-12-10',
+  updated: '2026-12-12',
 };
