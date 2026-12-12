@@ -29,26 +29,19 @@ import { Button, IconButton, LinkButton } from '@/components/ui/Button';
 import { HeroSurface } from '@/components/ui/HeroSurface';
 import { SegmentedControl } from '@/components/ui/SegmentedControl';
 import { TextField } from '@/components/ui/TextField';
+import { GoogleSignInButton } from '@/components/auth/GoogleSignInButton';
 
 type Nav = NativeStackNavigationProp<RootStackParamList, 'Auth'>;
 type Mode = 'signin' | 'signup';
 const LANGS: Lang[] = ['en', 'si', 'ta'];
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-function GoogleGlyph() {
-  return (
-    <AppText variant="bodyStrong" color="accent" accessibilityElementsHidden importantForAccessibility="no">
-      G
-    </AppText>
-  );
-}
-
 export default function AuthScreen() {
   const dispatch = useAppDispatch();
   const navigation = useNavigation<Nav>();
   const t = useUi();
   const legacy = useTranslation();
-  const { c } = useTheme();
+  const { c, dark } = useTheme();
   const { isDesktop, width } = useBreakpoint();
   const language = useAppSelector((s) => s.settings.language);
   const [mode, setMode] = useState<Mode>(() => takeAuthIntent() ?? 'signin');
@@ -179,26 +172,14 @@ export default function AuthScreen() {
       <AppText variant="small" color="textMuted" align="center" style={{ marginVertical: space[4] }}>
         {t.continueWith}
       </AppText>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityState={{ disabled: !googleReady || !isPlatformConfigured, busy: googleLoading }}
-        onPress={googleReady && isPlatformConfigured ? promptGoogleSignIn : undefined}
-        style={({ pressed }) => ({
-          minHeight: size.buttonLg,
-          borderRadius: 12,
-          borderWidth: 1,
-          borderColor: c.border,
-          backgroundColor: pressed ? c.surfacePressed : c.surface,
-          flexDirection: 'row',
-          alignItems: 'center',
-          justifyContent: 'center',
-          gap: space[2],
-          opacity: googleReady && isPlatformConfigured ? 1 : 0.55,
-        })}
-      >
-        <GoogleGlyph />
-        <AppText variant="bodyStrong">{t.signInWithGoogle}</AppText>
-      </Pressable>
+      <GoogleSignInButton
+        label={t.signInWithGoogle}
+        onPress={promptGoogleSignIn}
+        disabled={!googleReady || !isPlatformConfigured}
+        loading={googleLoading}
+        dark={dark}
+        height={size.buttonLg}
+      />
       {!isPlatformConfigured && (
         <AppText variant="caption" color="textMuted" align="center" style={{ marginTop: space[2] }}>
           {t.googleUnavailable}
