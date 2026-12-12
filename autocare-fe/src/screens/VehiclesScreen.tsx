@@ -1,8 +1,11 @@
+import { SharedVehicles } from '@/components/vehicle/VehicleSharing';
+import { usePlanCopy } from '@/hooks/usePlanCopy';
+import { useVehicles } from '@/hooks/useVehicles';
 import React from 'react';
 import { View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { ArrowRight, Bike, CarFront, Plus, Truck } from 'lucide-react-native';
+import { ArrowRight, CarFront, Lock, Plus } from 'lucide-react-native';
 import { useAppSelector } from '@/redux/hooks';
 import { useUi } from '@/hooks/useUi';
 import { useTheme } from '@/hooks/useTheme';
@@ -21,6 +24,7 @@ import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { VehicleIllustration } from '@/components/vehicle/VehicleIllustration';
+import { VehiclePicture } from '@/components/vehicle/VehiclePicture';
 import { vehicleBodyStyle } from '@/domain/bodyStyle';
 import { EmptyState, ErrorState, Skeleton } from '@/components/ui/Feedback';
 
@@ -35,8 +39,8 @@ function VehicleRowCard({ vehicle, onPress }: { vehicle: Vehicle; onPress: () =>
   return (
     <Card onPress={onPress} accessibilityLabel={`${name}, ${vehicle.registrationNumber}, ${health.label}`}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: space[4] }}>
-        <View style={{ width: 92, height: 56, borderRadius: radius.input, backgroundColor: c.heroStart, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
-          <VehicleIllustration bodyStyle={vehicleBodyStyle(vehicle)} width={84} />
+        <View style={{ width: 92, height: 56, borderRadius: radius.input, backgroundColor: vehicle.photo ? c.heroStart : c.surfaceAlt, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
+          {vehicle.photo ? <VehiclePicture vehicle={vehicle} width={92} radius={0} /> : <VehicleIllustration bodyStyle={vehicleBodyStyle(vehicle)} width={84} />}
         </View>
         <View style={{ flex: 1, minWidth: 0 }}>
           <AppText variant="title" numberOfLines={1}>
@@ -64,10 +68,12 @@ export default function VehiclesScreen() {
   const t = useUi();
   const refresh = useRefreshAccount();
   const { isDesktop, isMobile } = useBreakpoint();
-  const vehicles = useAppSelector((s) => s.vehicles.vehicles);
+  const vehicles = useVehicles();
   const status = useAppSelector((s) => s.vehicles.status);
   const records = useAppSelector((s) => s.maintenance.records);
   const isGuest = useAppSelector((s) => s.auth.isGuest);
+  const copy = usePlanCopy();
+  const locked = useAppSelector((s) => s.vehicles.vehicles).filter((vehicle) => vehicle.locked);
   const guestFull = isGuest && vehicles.length >= 1;
 
   const [primary, ...others] = vehicles;
@@ -134,6 +140,18 @@ export default function VehiclesScreen() {
           )}
         </View>
       )}
+      {locked.map((vehicle) => (
+        <View key={vehicle.id} style={{ marginTop: space[3] }}>
+          <Card onPress={() => open(vehicle)}>
+            <View style={{ flexDirection: 'row', gap: space[2], alignItems: 'center' }}>
+              <Lock size={18} />
+              <AppText variant="title">{vehicle.name}</AppText>
+            </View>
+            <AppText variant="small" color="textMuted">{copy.locked}</AppText>
+          </Card>
+        </View>
+      ))}
+      {!isGuest && <SharedVehicles />}
     </Screen>
   );
 }

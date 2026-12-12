@@ -1,0 +1,71 @@
+#!/usr/bin/env bash
+# Builds the web app + website (same build as deploy-web.sh) and deploys it to the
+# Cloudflare Worker "riyalog" (config in cloudflare/wrangler.jsonc).
+# Usage: scripts/deploy-web-cloudflare.sh [--preview|--build-only|--staging]
+#   --preview     upload a new version without making it live
+#   --build-only  produce Cloudflare assets locally without uploading
+# Google Analytics (production only): RiyaLog's GA4 property by default. Override with
+# GA_MEASUREMENT_ID=G-XXXXXXX in the environment or EXPO_PUBLIC_GA_MEASUREMENT_ID in
+# autocare-fe/.env; GA_MEASUREMENT_ID=off disables it. Staging never sends to it.
+# Needs wrangler: set WRANGLER="node /path/to/wrangler.js" or have `wrangler` on PATH.
+set -euo pipefail
+ENV_FILE="$(dirname "$0")/../.env"
+GA_ID="${GA_MEASUREMENT_ID:-}"
+if [ -z "$GA_ID" ] && [ -f "$ENV_FILE" ]; then
+  GA_ID="$(sed -n 's/^EXPO_PUBLIC_GA_MEASUREMENT_ID=["'"'"']\{0,1\}\([A-Za-z0-9-]*\).*/\1/p' "$ENV_FILE" | tail -n 1)"
+fi
+# The measurement ID is public (it ships in every page), so the default lives here.
+GA_ID="${GA_ID:-G-Y7VH3QPYKF}"
+[ "$GA_ID" = off ] && GA_ID=
+case "${1:-}" in
+  --staging)
+    export NEXT_PUBLIC_SITE_URL=https://stag.riyalog.com
+    export NEXT_PUBLIC_PLANS_PREVIEW=1
+    export EXPO_PUBLIC_PLANS_PREVIEW=1
+    export NEXT_PUBLIC_GA_MEASUREMENT_ID=
+    export EXPO_PUBLIC_GA_MEASUREMENT_ID=
+    export NEXT_PUBLIC_CONTACT_API_URL="${STAGING_CONTACT_API_URL:-https://stag.riyalog.com/api}"
+    export EXPO_PUBLIC_API_URL="${STAGING_API_URL:-https://stag.riyalog.com/api}"
+    if [[ "$EXPO_PUBLIC_API_URL" == *autocare-be.vercel.app* || "$EXPO_PUBLIC_API_URL" == https://riyalog.com/* ]]; then
+      echo "Staging requires a separate API URL." >&2
+      exit 1
+    fi
+    ;;
+  --preview|--build-only|"")
+    export NEXT_PUBLIC_PLANS_PREVIEW=0
+    export EXPO_PUBLIC_PLANS_PREVIEW=0
+    export NEXT_PUBLIC_GA_MEASUREMENT_ID="$GA_ID"
+    export EXPO_PUBLIC_GA_MEASUREMENT_ID="$GA_ID"
+    if [ -n "$GA_ID" ]; then echo "Google Analytics: $GA_ID"; else echo "Google Analytics: off (no measurement ID)"; fi
+    ;;
+  *) echo "Unknown deploy option: $1" >&2; exit 1 ;;
+esac
+cd "$(dirname "$0")/.."
+OUT="$PWD/cloudflare/dist"
+rm -rf "$OUT"
+SKIP_DEPLOY=1 scripts/deploy-web.sh "$OUT"
+if [ "${1:-}" = "--staging" ] && ! grep -Fl -- "$EXPO_PUBLIC_API_URL" "$OUT"/_expo/static/js/web/*.js >/dev/null; then
+  echo "Staging build does not contain its configured API URL." >&2
+  exit 1
+fi
+
+# Vercel-only files; Cloudflare reads _headers instead.
+rm -rf "$OUT/.vercel" "$OUT/vercel.json"
+cp cloudflare/_headers "$OUT/_headers"
+if [ "${1:-}" != "--staging" ]; then
+  for lang in en si ta; do
+    rm -rf "$OUT/$lang/terms" "$OUT/$lang/terms.html" "$OUT/$lang/terms.txt"
+  done
+fi
+
+if [ "${1:-}" = "--build-only" ]; then exit 0; fi
+
+WRANGLER="${WRANGLER:-wrangler}"
+cd cloudflare
+if [ "${1:-}" = "--preview" ]; then
+  $WRANGLER versions upload
+elif [ "${1:-}" = "--staging" ]; then
+  $WRANGLER deploy --config wrangler.staging.jsonc
+else
+  $WRANGLER deploy
+fi

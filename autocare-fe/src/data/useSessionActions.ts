@@ -39,6 +39,12 @@ export function useSessionActions() {
           clearLocal();
         }
       },
+      /** Permanently deletes the signed-in account on the server, then this device's copy. */
+      async deleteAccount(confirmation: { password?: string; email?: string }) {
+        await apiClient.delete('/auth/me', { data: confirmation });
+        await clearAuthToken();
+        clearLocal();
+      },
       /** Guest mode: leaves the saved guest data on the device for next time. */
       leaveGuest() {
         clearLocal();

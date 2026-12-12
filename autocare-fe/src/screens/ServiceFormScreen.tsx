@@ -1,3 +1,4 @@
+import { useVehicles } from '@/hooks/useVehicles';
 import React, { useMemo, useState } from 'react';
 import { View } from 'react-native';
 import { useNavigation, useRoute, RouteProp } from '@react-navigation/native';
@@ -39,7 +40,7 @@ export default function ServiceFormScreen() {
   const confirm = useConfirm();
   const actions = useDataActions();
   const { isMobile } = useBreakpoint();
-  const vehicles = useAppSelector((s) => s.vehicles.vehicles);
+  const vehicles = useVehicles();
   const records = useAppSelector((s) => s.maintenance.records);
   const currency = useAppSelector((s) => s.settings.currency);
   const existing = route.params?.recordId ? records.find((r) => r.id === route.params?.recordId) : undefined;

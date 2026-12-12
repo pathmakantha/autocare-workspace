@@ -19,6 +19,12 @@ model User {
   /// value they were signed with, so raising it instantly invalidates every token
   /// issued earlier — stateless JWTs with a working revocation switch.
   tokenVersion Int     @default(0)
+  /// Choices that should follow the account to every device (primary vehicle, country,
+  /// units, language, reminder timing, plan). Validated by preferences.controller.ts.
+  preferences Json?
+  proUntil DateTime?
+  vehicleShares VehicleShare[]
+  proCheckouts  ProCheckout[]
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
@@ -27,6 +33,18 @@ model User {
   passwordResetCodes PasswordResetCode[]
   reminders          Reminder[]
   expenses           Expense[]
+  fuelLogs           FuelLog[]
+  fuelPasses         FuelPass[]
+  reminderEmails     ReminderEmailDelivery[]
+}
+
+model ReminderEmailDelivery {
+  userId String
+  day    String
+  user   User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, day])
+  @@index([day])
 }
 
 model Vehicle {
@@ -40,6 +58,8 @@ model Vehicle {
   mileage              Int      @default(0)
   /// PETROL | DIESEL | HYBRID | ELECTRIC | OTHER — optional, older rows have none.
   fuelType             String?
+  /// Optional photo of the vehicle: a small JPEG/PNG/WebP data URI (resized on the device, ≤ 350 KB).
+  photo                String?
   licenseExpiry        DateTime?
   insuranceExpiry      DateTime?
   emissionTestExpiry   DateTime?
@@ -54,6 +74,9 @@ model Vehicle {
   documents          Document[]
   reminders          Reminder[]
   expenses           Expense[]
+  fuelLogs           FuelLog[]
+  fuelPass           FuelPass?
+  shares             VehicleShare[]
 
   @@index([userId])
 }
@@ -173,4 +196,70 @@ model Expense {
 
   @@index([vehicleId])
   @@index([userId, date])
+}
+
+// A fuel fill. clientId is the id the app gave it when it was created (possibly offline
+// or before this table existed), so uploading the same fill twice never duplicates it.
+model FuelLog {
+  id            String   @id @default(uuid())
+  clientId      String?
+  date          DateTime
+  fuelType      String
+  litres        Float
+  pricePerLitre Float
+  odometer      Float
+  createdAt     DateTime @default(now())
+
+  vehicleId String
+  vehicle   Vehicle @relation(fields: [vehicleId], references: [id], onDelete: Cascade)
+
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, clientId])
+  @@index([userId, date])
+}
+
+// The user's own official National Fuel Pass QR for one vehicle: the text decoded on the
+// device from their screenshot or photo. AutoCare never generates one.
+model FuelPass {
+  vehicleId  String   @id
+  vehicle    Vehicle  @relation(fields: [vehicleId], references: [id], onDelete: Cascade)
+  qr         String
+  importedAt DateTime
+  updatedAt  DateTime @updatedAt
+
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model VehicleShare {
+  id          String   @id @default(uuid())
+  vehicleId   String
+  email       String
+  canEdit     Boolean  @default(false)
+  tokenHash   String?  @unique
+  expiresAt   DateTime?
+  recipientId String?
+  vehicle     Vehicle  @relation(fields: [vehicleId], references: [id], onDelete: Cascade)
+  recipient   User?    @relation(fields: [recipientId], references: [id], onDelete: Cascade)
+
+  @@unique([vehicleId, email])
+  @@index([recipientId])
+}
+
+model ProCheckout {
+  id              String    @id @default(uuid())
+  userId          String
+  mode            String
+  subscriptionId  String?
+  status          String    @default("PENDING")
+  paidUntil       DateTime?
+  createdAt       DateTime  @default(now())
+  user            User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, mode, createdAt])
+  @@unique([mode, subscriptionId])
 }

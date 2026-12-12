@@ -1,4 +1,4 @@
-// Ported verbatim from the AutoCare.dc.html design reference's STRINGS dictionary.
+// Ported verbatim from the RiyaLog.dc.html design reference's STRINGS dictionary.
 export type Lang = 'en' | 'si' | 'ta' | 'hi' | 'ru';
 
 export interface Strings {
@@ -44,8 +44,8 @@ export interface Strings {
   permCamera: string; permCameraDesc: string; permStorage: string;
   permStorageDesc: string; allowed: string; denied: string;
   ofFour: string; currentPlan: string; planFree: string;
-  planPro: string; planFleet: string; freeDesc: string;
-  proDesc: string; fleetDesc: string; perMonth: string;
+  planFamily: string; planBusiness: string; freeDesc: string;
+  familyDesc: string; businessDesc: string; priceSoon: string; perMonth: string;
   forever: string; currentLabel: string; planChanged: string;
   vehiclesUsed: string; documents: string; filterAll: string;
   auto: string; docTypeInsurance: string; docTypeLicense: string;
@@ -68,7 +68,7 @@ export interface Strings {
   googleSheetDesc: string; addPass: string; done: string;
   addedApple: string; addedGoogle: string; walletAddedNote: string;
   step1: string; step2: string; step3: string;
-  fuelPrices: string; indicative: string; recentFills: string;
+  fuelPrices: string; indicative: string; pricesFromCpc: string; pricesOffline: string; priceSince: string; recentFills: string;
   addFill: string; noFills: string; addFillTitle: string;
   fuelType: string; litres: string; totalCost: string;
   costPerKm: string; efficiency: string; thisMonth: string;
@@ -144,14 +144,14 @@ export const STRINGS: Record<Lang, Strings> = {
     remindersNote: 'License, insurance, emission & service dates due within 30 days.',
     nothingExpiring: 'Nothing expiring in the next 30 days.', today: 'Today', dLeft: 'd left', name: 'Name',
     phone: 'Phone', saveChanges: 'Save Changes', savedMsg: 'Profile updated',
-    permNote: 'Control what AutoCare can access on this device.', permNotif: 'Notifications',
+    permNote: 'Control what RiyaLog can access on this device.', permNotif: 'Notifications',
     permNotifDesc: 'Expiry and service alerts', permLocation: 'Location',
     permLocationDesc: 'Find nearby service centres', permCamera: 'Camera',
     permCameraDesc: 'Scan documents and plates', permStorage: 'Storage', permStorageDesc: 'Save receipts and photos',
     allowed: 'Allowed', denied: 'Denied', ofFour: 'of 4', currentPlan: 'Current Plan', planFree: 'Free',
-    planPro: 'Pro', planFleet: 'Fleet', freeDesc: '1 vehicle, manual reminders',
-    proDesc: '5 vehicles, auto reminders, receipt storage',
-    fleetDesc: 'Unlimited vehicles, team access, data export', perMonth: '/ month', forever: 'forever',
+    planFamily: 'Family', planBusiness: 'Business', freeDesc: '1 vehicle',
+    familyDesc: 'Up to 3 vehicles',
+    businessDesc: 'Up to 10 vehicles', priceSoon: 'Price soon', perMonth: '/ month', forever: 'forever',
     currentLabel: 'Current', planChanged: 'Plan updated', vehiclesUsed: 'vehicles in use', documents: 'Documents',
     filterAll: 'All', auto: 'Auto', docTypeInsurance: 'Insurance Policy', docTypeLicense: 'Vehicle License',
     docTypeRegistration: 'Certificate of Registration', docTypeEmission: 'Emission Test',
@@ -181,7 +181,7 @@ export const STRINGS: Record<Lang, Strings> = {
     step1: 'The pass carries your plate, vehicle and current quota.',
     step2: 'Nothing leaves your phone — the QR is generated on-device.',
     step3: 'Quota changes sync to the pass automatically.', fuelPrices: 'Fuel Prices',
-    indicative: 'Indicative · today', recentFills: 'Recent Fills', addFill: '+ Add Fill',
+    indicative: 'Indicative · today', pricesFromCpc: 'Live · CEYPETCO', pricesOffline: 'Last saved · CEYPETCO', priceSince: 'Since {date}', recentFills: 'Recent Fills', addFill: '+ Add Fill',
     noFills: 'No fill-ups logged yet.', addFillTitle: 'Log a Fill-up', fuelType: 'Fuel Type', litres: 'Litres',
     totalCost: 'Total', costPerKm: 'Cost / km', efficiency: 'Efficiency', thisMonth: 'This Month',
     costAnalytics: 'Cost Analytics', totalCostOwnership: 'Total Cost of Ownership', perMonthLabel: 'Per month',
@@ -206,7 +206,7 @@ export const STRINGS: Record<Lang, Strings> = {
     verifyDesc: 'Police can confirm your cover directly on the national system using your plate number.',
     dialUssd: 'Dial *1338#', smsVerify: 'SMS 1338', callVerify: 'Call 1338',
     ussdIosNote: 'iPhone blocks apps from dialling USSD codes — use SMS or call instead.',
-    cardIssuerNote: 'AutoCare shows the card your insurer issued. It does not issue or verify insurance.',
+    cardIssuerNote: 'RiyaLog shows the card your insurer issued. It does not issue or verify insurance.',
     expiredLabel: 'EXPIRED', validLabel: 'VALID',
     forgotPassword: 'Forgot password?', forgotPasswordT: 'Reset Password',
     forgotPasswordDesc: "Enter your email and we'll send you a 6-digit code.",
@@ -268,14 +268,14 @@ export const STRINGS: Record<Lang, Strings> = {
     remindersNote: 'දින 30 තුළ කල් ඉකුත් වන බලපත්‍ර, රක්ෂණ, විමෝචන සහ සේවා දින.',
     nothingExpiring: 'ඉදිරි දින 30 තුළ කිසිවක් නැත.', today: 'අද', dLeft: 'දින', name: 'නම', phone: 'දුරකථනය',
     saveChanges: 'වෙනස්කම් සුරකින්න', savedMsg: 'පැතිකඩ යාවත්කාලීන විය',
-    permNote: 'මෙම උපාංගයේ AutoCare වෙත ප්‍රවේශ විය හැකි දේ පාලනය කරන්න.', permNotif: 'දැනුම්දීම්',
+    permNote: 'මෙම උපාංගයේ RiyaLog වෙත ප්‍රවේශ විය හැකි දේ පාලනය කරන්න.', permNotif: 'දැනුම්දීම්',
     permNotifDesc: 'කල් ඉකුත් සහ සේවා ඇඟවීම්', permLocation: 'ස්ථානය',
     permLocationDesc: 'අවට සේවා මධ්‍යස්ථාන සොයන්න', permCamera: 'කැමරාව',
     permCameraDesc: 'ලේඛන සහ අංක තැටි ස්කෑන් කරන්න', permStorage: 'ගබඩාව',
     permStorageDesc: 'රිසිට්පත් සහ ඡායාරූප සුරකින්න', allowed: 'අවසර ඇත', denied: 'අවසර නැත', ofFour: '/ 4',
-    currentPlan: 'වත්මන් සැලසුම', planFree: 'නොමිලේ', planPro: 'ප්‍රෝ', planFleet: 'සමූහය',
-    freeDesc: 'වාහන 1, අතින් සිහිකැඳවීම්', proDesc: 'වාහන 5, ස්වයං සිහිකැඳවීම්, රිසිට්පත්',
-    fleetDesc: 'අසීමිත වාහන, කණ්ඩායම් ප්‍රවේශය, දත්ත නිර්යාත', perMonth: '/ මසකට', forever: 'සදාකාලික',
+    currentPlan: 'වත්මන් සැලසුම', planFree: 'නොමිලේ', planFamily: 'පවුල', planBusiness: 'ව්‍යාපාර',
+    freeDesc: 'වාහන 1', familyDesc: 'වාහන 3ක් දක්වා',
+    businessDesc: 'වාහන 10ක් දක්වා', priceSoon: 'මිල ඉක්මනින්', perMonth: '/ මසකට', forever: 'සදාකාලික',
     currentLabel: 'වත්මන්', planChanged: 'සැලසුම යාවත්කාලීන විය', vehiclesUsed: 'වාහන භාවිතයේ', documents: 'ලේඛන',
     filterAll: 'සියල්ල', auto: 'ස්වයංක්‍රීය', docTypeInsurance: 'රක්ෂණ ඔප්පුව', docTypeLicense: 'වාහන බලපත්‍රය',
     docTypeRegistration: 'ලියාපදිංචි සහතිකය', docTypeEmission: 'විමෝචන පරීක්ෂණය', docTypeOther: 'වෙනත් ලේඛන',
@@ -304,7 +304,7 @@ export const STRINGS: Record<Lang, Strings> = {
     done: 'හරි', addedApple: 'Apple Wallet එකට එකතු විය', addedGoogle: 'Google Wallet එකට එකතු විය',
     walletAddedNote: 'පොම්පයේ පෙන්වීමට පැති බොත්තම දෙවරක් ඔබන්න.', step1: 'පාස් එකේ ඔබේ අංකය, වාහනය සහ කෝටාව ඇත.',
     step2: 'කිසිවක් දුරකථනයෙන් පිටතට නොයයි — QR උපාංගයේම සෑදේ.',
-    step3: 'කෝටා වෙනස්කම් ස්වයංක්‍රීයව පාස් එකට යාවත්කාලීන වේ.', fuelPrices: 'ඉන්ධන මිල', indicative: 'දර්ශක · අද',
+    step3: 'කෝටා වෙනස්කම් ස්වයංක්‍රීයව පාස් එකට යාවත්කාලීන වේ.', fuelPrices: 'ඉන්ධන මිල', indicative: 'දර්ශක · අද', pricesFromCpc: 'සජීවී · CEYPETCO', pricesOffline: 'අවසන් වරට සුරැකි · CEYPETCO', priceSince: '{date} සිට',
     recentFills: 'මෑත පිරවීම්', addFill: '+ පිරවීම එකතු', noFills: 'තවම පිරවීම් නැත.',
     addFillTitle: 'පිරවීමක් සටහන් කරන්න', fuelType: 'ඉන්ධන වර්ගය', litres: 'ලීටර්', totalCost: 'මුළු',
     costPerKm: 'කි.මී. පිරිවැය', efficiency: 'කාර්යක්ෂමතාව', thisMonth: 'මෙම මාසය',
@@ -331,7 +331,7 @@ export const STRINGS: Record<Lang, Strings> = {
     // TODO: translate — kept in English pending review
     ussdIosNote: 'iPhone blocks apps from dialling USSD codes — use SMS or call instead.',
     // TODO: translate — kept in English pending review
-    cardIssuerNote: 'AutoCare shows the card your insurer issued. It does not issue or verify insurance.',
+    cardIssuerNote: 'RiyaLog shows the card your insurer issued. It does not issue or verify insurance.',
     expiredLabel: 'කල් ඉකුත්', validLabel: 'වලංගුයි',
     forgotPassword: 'මුරපදය අමතකද?', forgotPasswordT: 'මුරපදය යළි සකසන්න',
     forgotPasswordDesc: 'ඔබේ විද්‍යුත් තැපෑල ඇතුළත් කරන්න, අපි ඉලක්කම් 6ක කේතයක් එවන්නෙමු.',
@@ -395,14 +395,14 @@ export const STRINGS: Record<Lang, Strings> = {
     remindersNote: '30 நாட்களுக்குள் காலாவதியாகும் உரிமம், காப்பீடு, புகை மற்றும் சேவை தேதிகள்.',
     nothingExpiring: 'அடுத்த 30 நாட்களில் எதுவும் இல்லை.', today: 'இன்று', dLeft: 'நாட்கள்', name: 'பெயர்',
     phone: 'தொலைபேசி', saveChanges: 'மாற்றங்களைச் சேமி', savedMsg: 'சுயவிவரம் புதுப்பிக்கப்பட்டது',
-    permNote: 'இந்த சாதனத்தில் AutoCare அணுகலைக் கட்டுப்படுத்துங்கள்.', permNotif: 'அறிவிப்புகள்',
+    permNote: 'இந்த சாதனத்தில் RiyaLog அணுகலைக் கட்டுப்படுத்துங்கள்.', permNotif: 'அறிவிப்புகள்',
     permNotifDesc: 'காலாவதி மற்றும் சேவை எச்சரிக்கைகள்', permLocation: 'இருப்பிடம்',
     permLocationDesc: 'அருகிலுள்ள சேவை மையங்கள்', permCamera: 'கேமரா',
     permCameraDesc: 'ஆவணங்கள் மற்றும் எண் தகடுகளை ஸ்கேன்', permStorage: 'சேமிப்பு',
     permStorageDesc: 'ரசீதுகள் மற்றும் புகைப்படங்கள்', allowed: 'அனுமதி', denied: 'மறுக்கப்பட்டது', ofFour: '/ 4',
-    currentPlan: 'தற்போதைய திட்டம்', planFree: 'இலவசம்', planPro: 'ப்ரோ', planFleet: 'ஃபிளீட்',
-    freeDesc: '1 வாகனம், கைமுறை நினைவூட்டல்கள்', proDesc: '5 வாகனங்கள், தானியங்கி நினைவூட்டல்கள்',
-    fleetDesc: 'வரம்பற்ற வாகனங்கள், குழு அணுகல், தரவு ஏற்றுமதி', perMonth: '/ மாதம்', forever: 'எப்போதும்',
+    currentPlan: 'தற்போதைய திட்டம்', planFree: 'இலவசம்', planFamily: 'குடும்பம்', planBusiness: 'வணிகம்',
+    freeDesc: '1 வாகனம்', familyDesc: '3 வாகனங்கள் வரை',
+    businessDesc: '10 வாகனங்கள் வரை', priceSoon: 'விலை விரைவில்', perMonth: '/ மாதம்', forever: 'எப்போதும்',
     currentLabel: 'தற்போது', planChanged: 'திட்டம் புதுப்பிக்கப்பட்டது', vehiclesUsed: 'வாகனங்கள் பயன்பாட்டில்',
     documents: 'ஆவணங்கள்', filterAll: 'அனைத்தும்', auto: 'தானியங்கி', docTypeInsurance: 'காப்பீட்டு ஆவணம்',
     docTypeLicense: 'வாகன உரிமம்', docTypeRegistration: 'பதிவுச் சான்றிதழ்', docTypeEmission: 'புகை சோதனை',
@@ -434,7 +434,7 @@ export const STRINGS: Record<Lang, Strings> = {
     step1: 'பாஸில் உங்கள் எண், வாகனம் மற்றும் ஒதுக்கீடு உள்ளது.',
     step2: 'எதுவும் தொலைபேசியை விட்டு வெளியேறாது — QR சாதனத்திலே உருவாகும்.',
     step3: 'ஒதுக்கீடு மாற்றங்கள் தானாக பாஸில் புதுப்பிக்கும்.', fuelPrices: 'எரிபொருள் விலை',
-    indicative: 'சுட்டிக்காட்டு · இன்று', recentFills: 'சமீபத்திய நிரப்புதல்கள்', addFill: '+ சேர்',
+    indicative: 'சுட்டிக்காட்டு · இன்று', pricesFromCpc: 'நேரலை · CEYPETCO', pricesOffline: 'கடைசியாக சேமித்தது · CEYPETCO', priceSince: '{date} முதல்', recentFills: 'சமீபத்திய நிரப்புதல்கள்', addFill: '+ சேர்',
     noFills: 'நிரப்புதல்கள் இல்லை.', addFillTitle: 'நிரப்புதலைப் பதிவு செய்', fuelType: 'எரிபொருள் வகை',
     litres: 'லிட்டர்', totalCost: 'மொத்தம்', costPerKm: 'கி.மீ. செலவு', efficiency: 'செயல்திறன்',
     thisMonth: 'இந்த மாதம்', costAnalytics: 'செலவு பகுப்பாய்வு', totalCostOwnership: 'மொத்த உரிமை செலவு',
@@ -461,7 +461,7 @@ export const STRINGS: Record<Lang, Strings> = {
     // TODO: translate — kept in English pending review
     ussdIosNote: 'iPhone blocks apps from dialling USSD codes — use SMS or call instead.',
     // TODO: translate — kept in English pending review
-    cardIssuerNote: 'AutoCare shows the card your insurer issued. It does not issue or verify insurance.',
+    cardIssuerNote: 'RiyaLog shows the card your insurer issued. It does not issue or verify insurance.',
     expiredLabel: 'காலாவதி', validLabel: 'செல்லுபடி',
     forgotPassword: 'கடவுச்சொல் மறந்துவிட்டதா?', forgotPasswordT: 'கடவுச்சொல்லை மீட்டமை',
     forgotPasswordDesc: 'உங்கள் மின்னஞ்சலை உள்ளிடுங்கள், 6 இலக்க குறியீட்டை அனுப்புவோம்.',
@@ -522,13 +522,13 @@ export const STRINGS: Record<Lang, Strings> = {
     remindersNote: '30 दिनों में समाप्त होने वाली लाइसेंस, बीमा, उत्सर्जन और सर्विस तिथियां।',
     nothingExpiring: 'अगले 30 दिनों में कुछ नहीं।', today: 'आज', dLeft: 'दिन', name: 'नाम', phone: 'फ़ोन',
     saveChanges: 'परिवर्तन सहेजें', savedMsg: 'प्रोफ़ाइल अपडेट हुई',
-    permNote: 'इस डिवाइस पर AutoCare की पहुंच नियंत्रित करें।', permNotif: 'सूचनाएं',
+    permNote: 'इस डिवाइस पर RiyaLog की पहुंच नियंत्रित करें।', permNotif: 'सूचनाएं',
     permNotifDesc: 'समाप्ति और सर्विस अलर्ट', permLocation: 'स्थान', permLocationDesc: 'नज़दीकी सर्विस सेंटर खोजें',
     permCamera: 'कैमरा', permCameraDesc: 'दस्तावेज़ और प्लेट स्कैन करें', permStorage: 'स्टोरेज',
     permStorageDesc: 'रसीदें और फ़ोटो सहेजें', allowed: 'अनुमति', denied: 'अस्वीकृत', ofFour: '/ 4',
-    currentPlan: 'वर्तमान प्लान', planFree: 'मुफ़्त', planPro: 'प्रो', planFleet: 'फ़्लीट',
-    freeDesc: '1 वाहन, मैनुअल रिमाइंडर', proDesc: '5 वाहन, ऑटो रिमाइंडर, रसीद स्टोरेज',
-    fleetDesc: 'असीमित वाहन, टीम एक्सेस, डेटा एक्सपोर्ट', perMonth: '/ माह', forever: 'हमेशा',
+    currentPlan: 'वर्तमान प्लान', planFree: 'मुफ़्त', planFamily: 'फ़ैमिली', planBusiness: 'बिज़नेस',
+    freeDesc: '1 वाहन', familyDesc: '3 वाहन तक',
+    businessDesc: '10 वाहन तक', priceSoon: 'मूल्य जल्द', perMonth: '/ माह', forever: 'हमेशा',
     currentLabel: 'वर्तमान', planChanged: 'प्लान अपडेट हुआ', vehiclesUsed: 'वाहन उपयोग में', documents: 'दस्तावेज़',
     filterAll: 'सभी', auto: 'स्वतः', docTypeInsurance: 'बीमा पॉलिसी', docTypeLicense: 'वाहन लाइसेंस',
     docTypeRegistration: 'रजिस्ट्रेशन प्रमाणपत्र', docTypeEmission: 'उत्सर्जन जांच', docTypeOther: 'अन्य दस्तावेज़',
@@ -558,7 +558,7 @@ export const STRINGS: Record<Lang, Strings> = {
     walletAddedNote: 'पंप पर दिखाने के लिए साइड बटन दो बार दबाएं।',
     step1: 'पास में आपका नंबर, वाहन और कोटा होता है।',
     step2: 'कुछ भी फ़ोन से बाहर नहीं जाता — QR डिवाइस पर बनता है।',
-    step3: 'कोटा बदलाव स्वतः पास में अपडेट होते हैं।', fuelPrices: 'ईंधन मूल्य', indicative: 'संकेतक · आज',
+    step3: 'कोटा बदलाव स्वतः पास में अपडेट होते हैं।', fuelPrices: 'ईंधन मूल्य', indicative: 'संकेतक · आज', pricesFromCpc: 'लाइव · CEYPETCO', pricesOffline: 'अंतिम सहेजा · CEYPETCO', priceSince: '{date} से',
     recentFills: 'हाल की फ़िलिंग', addFill: '+ जोड़ें', noFills: 'कोई फ़िल दर्ज नहीं।',
     addFillTitle: 'फ़िल-अप दर्ज करें', fuelType: 'ईंधन प्रकार', litres: 'लीटर', totalCost: 'कुल',
     costPerKm: 'लागत / कि.मी.', efficiency: 'दक्षता', thisMonth: 'इस माह', costAnalytics: 'लागत विश्लेषण',
@@ -584,7 +584,7 @@ export const STRINGS: Record<Lang, Strings> = {
     // TODO: translate — kept in English pending review
     ussdIosNote: 'iPhone blocks apps from dialling USSD codes — use SMS or call instead.',
     // TODO: translate — kept in English pending review
-    cardIssuerNote: 'AutoCare shows the card your insurer issued. It does not issue or verify insurance.',
+    cardIssuerNote: 'RiyaLog shows the card your insurer issued. It does not issue or verify insurance.',
     expiredLabel: 'समाप्त', validLabel: 'वैध',
     forgotPassword: 'पासवर्ड भूल गए?', forgotPasswordT: 'पासवर्ड रीसेट करें',
     forgotPasswordDesc: 'अपना ईमेल दर्ज करें, हम आपको 6 अंकों का कोड भेजेंगे।',
@@ -644,13 +644,13 @@ export const STRINGS: Record<Lang, Strings> = {
     upcomingReminders: 'Напоминания', remindersNote: 'Права, страховка, техосмотр и ТО — сроки в течение 30 дней.',
     nothingExpiring: 'В следующие 30 дней ничего не истекает.', today: 'Сегодня', dLeft: 'дн.', name: 'Имя',
     phone: 'Телефон', saveChanges: 'Сохранить', savedMsg: 'Профиль обновлён',
-    permNote: 'Управляйте доступом AutoCare на этом устройстве.', permNotif: 'Уведомления',
+    permNote: 'Управляйте доступом RiyaLog на этом устройстве.', permNotif: 'Уведомления',
     permNotifDesc: 'Оповещения о сроках и ТО', permLocation: 'Геолокация', permLocationDesc: 'Поиск сервисов рядом',
     permCamera: 'Камера', permCameraDesc: 'Сканирование документов и номеров', permStorage: 'Память',
     permStorageDesc: 'Хранение чеков и фото', allowed: 'Разрешено', denied: 'Запрещено', ofFour: 'из 4',
-    currentPlan: 'Текущий план', planFree: 'Бесплатно', planPro: 'Pro', planFleet: 'Автопарк',
-    freeDesc: '1 автомобиль, ручные напоминания', proDesc: '5 авто, авто-напоминания, чеки',
-    fleetDesc: 'Без лимита, доступ команды, экспорт', perMonth: '/ месяц', forever: 'навсегда',
+    currentPlan: 'Текущий план', planFree: 'Бесплатно', planFamily: 'Семья', planBusiness: 'Бизнес',
+    freeDesc: '1 автомобиль', familyDesc: 'До 3 автомобилей',
+    businessDesc: 'До 10 автомобилей', priceSoon: 'Цена скоро', perMonth: '/ месяц', forever: 'навсегда',
     currentLabel: 'Текущий', planChanged: 'План обновлён', vehiclesUsed: 'авто используется', documents: 'Документы',
     filterAll: 'Все', auto: 'Авто', docTypeInsurance: 'Страховой полис', docTypeLicense: 'Права на авто',
     docTypeRegistration: 'Свидетельство о регистрации', docTypeEmission: 'Техосмотр',
@@ -681,7 +681,7 @@ export const STRINGS: Record<Lang, Strings> = {
     step1: 'В пропуске — номер, автомобиль и текущая квота.',
     step2: 'Ничего не покидает телефон — QR создаётся на устройстве.',
     step3: 'Изменения квоты синхронизируются с пропуском автоматически.', fuelPrices: 'Цены на топливо',
-    indicative: 'Ориентировочно · сегодня', recentFills: 'Заправки', addFill: '+ Добавить',
+    indicative: 'Ориентировочно · сегодня', pricesFromCpc: 'Онлайн · CEYPETCO', pricesOffline: 'Последние сохранённые · CEYPETCO', priceSince: 'с {date}', recentFills: 'Заправки', addFill: '+ Добавить',
     noFills: 'Заправок пока нет.', addFillTitle: 'Записать заправку', fuelType: 'Тип топлива', litres: 'Литры',
     totalCost: 'Итого', costPerKm: 'Стоимость / км', efficiency: 'Расход', thisMonth: 'Этот месяц',
     costAnalytics: 'Анализ расходов', totalCostOwnership: 'Полная стоимость владения', perMonthLabel: 'В месяц',
@@ -707,7 +707,7 @@ export const STRINGS: Record<Lang, Strings> = {
     // TODO: translate — kept in English pending review
     ussdIosNote: 'iPhone blocks apps from dialling USSD codes — use SMS or call instead.',
     // TODO: translate — kept in English pending review
-    cardIssuerNote: 'AutoCare shows the card your insurer issued. It does not issue or verify insurance.',
+    cardIssuerNote: 'RiyaLog shows the card your insurer issued. It does not issue or verify insurance.',
     expiredLabel: 'ИСТЁК', validLabel: 'ДЕЙСТВУЕТ',
     forgotPassword: 'Забыли пароль?', forgotPasswordT: 'Сброс пароля',
     forgotPasswordDesc: 'Введите эл. почту — мы отправим 6-значный код.',

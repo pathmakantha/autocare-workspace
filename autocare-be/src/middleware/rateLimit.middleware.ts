@@ -47,3 +47,8 @@ export const uploadLimiter = limiter(60_000, 20);
 
 /** Wallet pass creation: signing is CPU work, and nobody needs more than a few passes. */
 export const walletLimiter = limiter(15 * 60_000, 30);
+
+/** Limit outbound vehicle invitations separately from regular garage traffic. */
+export const vehicleInviteLimiter = limiter(60 * 60_000, 12);
+
+export const contactLimiter = limiter(60 * 60_000, 8);

@@ -4,7 +4,7 @@ import bcrypt from 'bcryptjs';
 import { z } from 'zod';
 import prisma from '../prisma';
 import { signResetToken, signToken, verifyResetToken } from '../utils/jwt';
-import { buildResetCodeEmail, sendMail } from '../utils/mailer';
+import { buildResetCodeEmail, sendAccountEmail, sendMail } from '../utils/mailer';
 import { toUserDto } from '../utils/userDto';
 import { hashPassword, isDerivedFromEmail, passwordSchema } from '../utils/password';
 import { emailSchema } from '../utils/validation';
@@ -71,11 +71,10 @@ export async function forgotPassword(req: Request, res: Response) {
   try {
     const result = await sendMail({ to: user.email, ...buildResetCodeEmail(code, CODE_TTL_MINUTES) });
     if (!result.delivered) {
-      console.warn('[password] a reset code was generated but not emailed (SMTP off).');
+      console.warn('[password] a reset code was generated but not emailed (mailer off).');
     }
-  } catch (err) {
-    // A mail failure must not reveal anything to the caller, but we do want it in the logs.
-    console.error('[password] failed to send reset code email:', err);
+  } catch {
+    console.error('[password] Failed to send reset code email');
   }
 
   return res.json(genericResponse);
@@ -170,6 +169,10 @@ export async function resetPassword(req: Request, res: Response) {
       where: { userId: payload.userId, id: { not: record.id } },
     }),
   ]);
+
+  await sendAccountEmail(user.email, 'Your RiyaLog password was changed',
+    'Your RiyaLog password was reset. If you didn’t make this change, reset it again from the sign-in page.',
+    { label: 'Go to sign-in', url: 'https://riyalog.com/sign-in' });
 
   // Freshly signed against the *new* tokenVersion, so the user stays logged in on this
   // device while every other session is revoked.

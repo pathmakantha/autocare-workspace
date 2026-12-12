@@ -1,0 +1,16 @@
+{
+  "name": "riyalog-staging",
+  "main": "worker.js",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS",
+    "run_worker_first": true,
+    "html_handling": "auto-trailing-slash",
+    "not_found_handling": "none"
+  },
+  "vars": { "DEPLOYMENT_ENV": "staging" },
+  "workers_dev": false,
+  "preview_urls": false,
+  "routes": [{ "pattern": "stag.riyalog.com", "custom_domain": true }]
+}

@@ -1,8 +1,63 @@
 {
+  "cleanUrls": true,
+  "redirects": [
+    {
+      "source": "/",
+      "has": [{"type": "host", "value": "riyalog.vercel.app"}],
+      "destination": "https://riyalog.com/",
+      "statusCode": 301
+    },
+    {
+      "source": "/:path*",
+      "has": [{"type": "host", "value": "riyalog.vercel.app"}],
+      "destination": "https://riyalog.com/:path*",
+      "statusCode": 301
+    },
+    {
+      "source": "/",
+      "has": [{"type": "host", "value": "autocare-lk.vercel.app"}],
+      "destination": "https://riyalog.com/",
+      "permanent": true
+    },
+    {
+      "source": "/en",
+      "has": [{"type": "host", "value": "autocare-lk.vercel.app"}],
+      "destination": "https://riyalog.com/",
+      "permanent": true
+    },
+    {
+      "source": "/:lang(si|ta)",
+      "has": [{"type": "host", "value": "autocare-lk.vercel.app"}],
+      "destination": "https://riyalog.com/:lang",
+      "permanent": true
+    },
+    {
+      "source": "/:lang(en|si|ta)/privacy",
+      "has": [{"type": "host", "value": "autocare-lk.vercel.app"}],
+      "destination": "https://riyalog.com/:lang/privacy",
+      "permanent": true
+    },
+    {
+      "source": "/sitemap.xml",
+      "has": [{"type": "host", "value": "autocare-lk.vercel.app"}],
+      "destination": "https://riyalog.com/sitemap.xml",
+      "permanent": true
+    },
+    {
+      "source": "/robots.txt",
+      "has": [{"type": "host", "value": "autocare-lk.vercel.app"}],
+      "destination": "https://riyalog.com/robots.txt",
+      "permanent": true
+    }
+  ],
   "rewrites": [
     {
+      "source": "/cpc/fuel-prices",
+      "destination": "https://api.ceypetco.gov.lk/api/admin/fuel-prices/active?limit=100"
+    },
+    {
       "source": "/(.*)",
-      "destination": "/index.html"
+      "destination": "/app"
     }
   ],
   "headers": [
@@ -20,6 +75,31 @@
         {
           "key": "X-Frame-Options",
           "value": "DENY"
+        },
+        {
+          "key": "Strict-Transport-Security",
+          "value": "max-age=31536000; includeSubDomains"
+        },
+        {
+          "key": "Permissions-Policy",
+          "value": "camera=(self), geolocation=(), microphone=(), payment=(), usb=()"
+        },
+        {
+          "key": "Content-Security-Policy",
+          "value": "frame-ancestors 'none'; object-src 'none'; base-uri 'self'; form-action 'self' https://sandbox.payhere.lk https://www.payhere.lk"
+        },
+        {
+          "key": "Cross-Origin-Opener-Policy",
+          "value": "same-origin-allow-popups"
+        }
+      ]
+    },
+    {
+      "source": "/_next/static/(.*)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=31536000, immutable"
         }
       ]
     },
