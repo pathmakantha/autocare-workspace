@@ -101,6 +101,7 @@ export default function AddDocumentScreen() {
               type,
               fileData: `data:${file.mimeType};base64,${file.base64}`,
               mimeType: file.mimeType,
+              fileName: file.fileName,
               attachmentGroupId: groupId.current,
               expiry: expiry || null,
               issuer: issuer.trim() || null,
