@@ -67,15 +67,15 @@ CAR,Mitsubishi,Outlander,suv,models/mitsubishi-outlander.webp
 CAR,Mitsubishi,Montero,suv,models/mitsubishi-montero.webp
 CAR,Mitsubishi,Pajero,suv,models/mitsubishi-pajero.webp
 CAR,Mitsubishi,Triton,pickup,models/mitsubishi-triton.webp
-CAR,Mazda,Mazda2,hatchback,body-style fallback
-CAR,Mazda,Demio,hatchback,body-style fallback
-CAR,Mazda,Mazda3,sedan,body-style fallback
-CAR,Mazda,Axela,sedan,body-style fallback
-CAR,Mazda,CX-3,suv,body-style fallback
+CAR,Mazda,Mazda2,hatchback,models/mazda-mazda2.webp
+CAR,Mazda,Demio,hatchback,models/mazda-demio.webp
+CAR,Mazda,Mazda3,sedan,models/mazda-mazda3.webp
+CAR,Mazda,Axela,sedan,models/mazda-axela.webp
+CAR,Mazda,CX-3,suv,models/mazda-cx3.webp
 CAR,Mazda,CX-5,suv,models/mazda-cx5.webp
-CAR,Mazda,BT-50,pickup,body-style fallback
-CAR,Hyundai,Grand i10,hatchback,body-style fallback
-CAR,Hyundai,i20,hatchback,body-style fallback
+CAR,Mazda,BT-50,pickup,models/mazda-bt50.webp
+CAR,Hyundai,Grand i10,hatchback,models/hyundai-grandi10.webp
+CAR,Hyundai,i20,hatchback,models/hyundai-i20.webp
 CAR,Hyundai,Elantra,sedan,models/hyundai-elantra.webp
 CAR,Hyundai,Venue,suv,models/hyundai-venue.webp
 CAR,Hyundai,Creta,suv,models/hyundai-creta.webp
@@ -85,7 +85,7 @@ CAR,Kia,Picanto,hatchback,models/kia-picanto.webp
 CAR,Kia,Rio,hatchback,models/kia-rio.webp
 CAR,Kia,Seltos,suv,models/kia-seltos.webp
 CAR,Kia,Sportage,suv,models/kia-sportage.webp
-CAR,Kia,Sorento,suv,body-style fallback
+CAR,Kia,Sorento,suv,models/kia-sorento.webp
 CAR,Daihatsu,Mira,kei,models/daihatsu-mira.webp
 CAR,Daihatsu,Move,kei,models/daihatsu-move.webp
 CAR,Daihatsu,Tanto,kei,models/daihatsu-tanto.webp
@@ -122,40 +122,40 @@ CAR,Volkswagen,Tiguan,suv,models/volkswagen-tiguan.webp
 CAR,Peugeot,208,hatchback,models/peugeot-208.webp
 CAR,Peugeot,3008,suv,models/peugeot-3008.webp
 CAR,Renault,Kwid,hatchback,models/renault-kwid.webp
-CAR,Ford,EcoSport,suv,body-style fallback
+CAR,Ford,EcoSport,suv,models/ford-ecosport.webp
 CAR,Ford,Everest,suv,models/ford-everest.webp
 CAR,Ford,Ranger,pickup,models/ford-ranger.webp
 CAR,Isuzu,MU-X,suv,models/isuzu-mux.webp
 CAR,Isuzu,D-Max,pickup,models/isuzu-dmax.webp
-CAR,Subaru,Impreza,hatchback,body-style fallback
-CAR,Subaru,Legacy,sedan,body-style fallback
-CAR,Subaru,XV,suv,body-style fallback
-CAR,Subaru,Forester,suv,body-style fallback
-CAR,Lexus,IS,sedan,body-style fallback
-CAR,Lexus,ES,sedan,body-style fallback
-CAR,Lexus,UX,suv,body-style fallback
-CAR,Lexus,NX,suv,body-style fallback
-CAR,Lexus,RX,suv,body-style fallback
+CAR,Subaru,Impreza,hatchback,models/subaru-impreza.webp
+CAR,Subaru,Legacy,sedan,models/subaru-legacy.webp
+CAR,Subaru,XV,suv,models/subaru-xv.webp
+CAR,Subaru,Forester,suv,models/subaru-forester.webp
+CAR,Lexus,IS,sedan,models/lexus-is.webp
+CAR,Lexus,ES,sedan,models/lexus-es.webp
+CAR,Lexus,UX,suv,models/lexus-ux.webp
+CAR,Lexus,NX,suv,models/lexus-nx.webp
+CAR,Lexus,RX,suv,models/lexus-rx.webp
 CAR,BMW,i3,hatchback,models/bmw-i3.webp
 CAR,BMW,3 Series,sedan,models/bmw-3series.webp
 CAR,BMW,5 Series,sedan,models/bmw-5series.webp
 CAR,BMW,X1,suv,models/bmw-x1.webp
-CAR,BMW,X3,suv,body-style fallback
-CAR,BMW,X5,suv,body-style fallback
-CAR,Mercedes-Benz,A-Class,hatchback,body-style fallback
-CAR,Mercedes-Benz,C-Class,sedan,body-style fallback
-CAR,Mercedes-Benz,E-Class,sedan,body-style fallback
-CAR,Mercedes-Benz,GLA,suv,body-style fallback
-CAR,Mercedes-Benz,GLC,suv,body-style fallback
-CAR,Audi,A3,sedan,body-style fallback
-CAR,Audi,A4,sedan,body-style fallback
-CAR,Audi,A6,sedan,body-style fallback
-CAR,Audi,Q2,suv,body-style fallback
-CAR,Audi,Q3,suv,body-style fallback
-CAR,Audi,Q5,suv,body-style fallback
-CAR,Land Rover,Defender,suv,body-style fallback
-CAR,Land Rover,Discovery,suv,body-style fallback
-CAR,Land Rover,Range Rover,suv,body-style fallback
+CAR,BMW,X3,suv,models/bmw-x3.webp
+CAR,BMW,X5,suv,models/bmw-x5.webp
+CAR,Mercedes-Benz,A-Class,hatchback,models/mercedesbenz-aclass.webp
+CAR,Mercedes-Benz,C-Class,sedan,models/mercedesbenz-cclass.webp
+CAR,Mercedes-Benz,E-Class,sedan,models/mercedesbenz-eclass.webp
+CAR,Mercedes-Benz,GLA,suv,models/mercedesbenz-gla.webp
+CAR,Mercedes-Benz,GLC,suv,models/mercedesbenz-glc.webp
+CAR,Audi,A3,sedan,models/audi-a3.webp
+CAR,Audi,A4,sedan,models/audi-a4.webp
+CAR,Audi,A6,sedan,models/audi-a6.webp
+CAR,Audi,Q2,suv,models/audi-q2.webp
+CAR,Audi,Q3,suv,models/audi-q3.webp
+CAR,Audi,Q5,suv,models/audi-q5.webp
+CAR,Land Rover,Defender,suv,models/landrover-defender.webp
+CAR,Land Rover,Discovery,suv,models/landrover-discovery.webp
+CAR,Land Rover,Range Rover,suv,models/landrover-rangerover.webp
 VAN,Toyota,HiAce,van,models/toyota-hiace.webp
 VAN,Toyota,KDH,van,models/toyota-hiace.webp
 VAN,Toyota,Noah,van,models/toyota-noah.webp
@@ -169,21 +169,21 @@ VAN,Toyota,LiteAce,van,models/toyota-liteace.webp
 VAN,Toyota,Coaster,van,models/toyota-coaster.webp
 VAN,Nissan,Caravan,van,models/nissan-caravan.webp
 VAN,Nissan,Serena,van,models/nissan-serena.webp
-VAN,Nissan,NV200,van,body-style fallback
-VAN,Nissan,NV350,van,body-style fallback
-VAN,Nissan,Vanette,van,body-style fallback
+VAN,Nissan,NV200,van,models/nissan-nv200.webp
+VAN,Nissan,NV350,van,models/nissan-nv350.webp
+VAN,Nissan,Vanette,van,models/nissan-vanette.webp
 VAN,Suzuki,Every,van,models/suzuki-every.webp
 VAN,Suzuki,APV,van,models/suzuki-apv.webp
 VAN,Honda,Freed,van,models/honda-freed.webp
 VAN,Honda,Stepwgn,van,models/honda-stepwgn.webp
 VAN,Honda,Odyssey,van,models/honda-odyssey.webp
 VAN,Mitsubishi,Delica,van,models/mitsubishi-delica.webp
-VAN,Mazda,Bongo,van,body-style fallback
-VAN,Daihatsu,Hijet,van,body-style fallback
-VAN,Hyundai,H-1,van,body-style fallback
-VAN,Hyundai,Starex,van,body-style fallback
+VAN,Mazda,Bongo,van,models/mazda-bongo.webp
+VAN,Daihatsu,Hijet,van,models/daihatsu-hijet.webp
+VAN,Hyundai,H-1,van,models/hyundai-h1.webp
+VAN,Hyundai,Starex,van,models/hyundai-starex.webp
 VAN,Tata,Ace,pickup,models/tata-ace.webp
-VAN,DFSK,Glory,van,body-style fallback
+VAN,DFSK,Glory,van,models/dfsk-glory.webp
 MOTORCYCLE,Honda,Dio,scooter,models/honda-dio.webp
 MOTORCYCLE,Honda,Grazia,scooter,models/honda-grazia.webp
 MOTORCYCLE,Honda,Activa,scooter,models/honda-activa.webp
@@ -192,9 +192,9 @@ MOTORCYCLE,Honda,PCX,scooter,models/honda-pcx.webp
 MOTORCYCLE,Honda,CD 110 Dream,motorcycle,models/honda-cd110dream.webp
 MOTORCYCLE,Honda,Livo,motorcycle,models/honda-livo.webp
 MOTORCYCLE,Honda,CB Shine,motorcycle,models/honda-cbshine.webp
-MOTORCYCLE,Honda,Hornet,motorcycle,body-style fallback
-MOTORCYCLE,Honda,XR 150,motorcycle,body-style fallback
-MOTORCYCLE,Honda,CBR 150,motorcycle,body-style fallback
+MOTORCYCLE,Honda,Hornet,motorcycle,models/honda-hornet.webp
+MOTORCYCLE,Honda,XR 150,motorcycle,models/honda-xr150.webp
+MOTORCYCLE,Honda,CBR 150,motorcycle,models/honda-cbr150.webp
 MOTORCYCLE,Bajaj,CT100,motorcycle,models/bajaj-ct100.webp
 MOTORCYCLE,Bajaj,Platina,motorcycle,models/bajaj-platina.webp
 MOTORCYCLE,Bajaj,Discover,motorcycle,models/bajaj-discover.webp
@@ -203,43 +203,43 @@ MOTORCYCLE,Bajaj,Pulsar NS200,motorcycle,models/bajaj-pulsarns200.webp
 MOTORCYCLE,Bajaj,Avenger,motorcycle,models/bajaj-avenger.webp
 MOTORCYCLE,Bajaj,Dominar,motorcycle,models/bajaj-dominar.webp
 MOTORCYCLE,TVS,Wego,scooter,models/tvs-wego.webp
-MOTORCYCLE,TVS,Jupiter,scooter,body-style fallback
+MOTORCYCLE,TVS,Jupiter,scooter,models/tvs-jupiter.webp
 MOTORCYCLE,TVS,Ntorq,scooter,models/tvs-ntorq.webp
-MOTORCYCLE,TVS,Scooty Pep+,scooter,body-style fallback
-MOTORCYCLE,TVS,Metro,motorcycle,body-style fallback
-MOTORCYCLE,TVS,Star City,motorcycle,body-style fallback
-MOTORCYCLE,TVS,Raider,motorcycle,body-style fallback
-MOTORCYCLE,TVS,Apache RTR,motorcycle,body-style fallback
+MOTORCYCLE,TVS,Scooty Pep+,scooter,models/tvs-scootypep.webp
+MOTORCYCLE,TVS,Metro,motorcycle,models/tvs-metro.webp
+MOTORCYCLE,TVS,Star City,motorcycle,models/tvs-starcity.webp
+MOTORCYCLE,TVS,Raider,motorcycle,models/tvs-raider.webp
+MOTORCYCLE,TVS,Apache RTR,motorcycle,models/tvs-apachertr.webp
 MOTORCYCLE,Yamaha,Ray ZR,scooter,models/yamaha-rayzr.webp
 MOTORCYCLE,Yamaha,Fascino,scooter,models/yamaha-fascino.webp
 MOTORCYCLE,Yamaha,NMAX,scooter,models/yamaha-nmax.webp
 MOTORCYCLE,Yamaha,FZ,motorcycle,models/yamaha-fz.webp
-MOTORCYCLE,Yamaha,YBR,motorcycle,body-style fallback
-MOTORCYCLE,Yamaha,MT-15,motorcycle,body-style fallback
-MOTORCYCLE,Yamaha,R15,motorcycle,body-style fallback
-MOTORCYCLE,Hero,Pleasure,scooter,body-style fallback
-MOTORCYCLE,Hero,Maestro,scooter,body-style fallback
-MOTORCYCLE,Hero,Destini,scooter,body-style fallback
-MOTORCYCLE,Hero,Splendor,motorcycle,body-style fallback
-MOTORCYCLE,Hero,Passion,motorcycle,body-style fallback
-MOTORCYCLE,Hero,HF Deluxe,motorcycle,body-style fallback
-MOTORCYCLE,Hero,Xpulse,motorcycle,body-style fallback
-MOTORCYCLE,Suzuki,Access,scooter,body-style fallback
-MOTORCYCLE,Suzuki,Burgman,scooter,body-style fallback
-MOTORCYCLE,Suzuki,Avenis,scooter,body-style fallback
-MOTORCYCLE,Suzuki,GN 125,motorcycle,body-style fallback
-MOTORCYCLE,Suzuki,Gixxer,motorcycle,body-style fallback
-MOTORCYCLE,Royal Enfield,Classic 350,motorcycle,body-style fallback
-MOTORCYCLE,Royal Enfield,Hunter 350,motorcycle,body-style fallback
-MOTORCYCLE,Royal Enfield,Meteor 350,motorcycle,body-style fallback
-MOTORCYCLE,Royal Enfield,Himalayan,motorcycle,body-style fallback
-MOTORCYCLE,KTM,Duke 200,motorcycle,body-style fallback
-MOTORCYCLE,KTM,Duke 390,motorcycle,body-style fallback
-MOTORCYCLE,KTM,RC 200,motorcycle,body-style fallback
-MOTORCYCLE,Kawasaki,Ninja 300,motorcycle,body-style fallback
-MOTORCYCLE,Kawasaki,KLX,motorcycle,body-style fallback
-MOTORCYCLE,Vespa,VXL,scooter,body-style fallback
-MOTORCYCLE,Vespa,SXL,scooter,body-style fallback
+MOTORCYCLE,Yamaha,YBR,motorcycle,models/yamaha-ybr.webp
+MOTORCYCLE,Yamaha,MT-15,motorcycle,models/yamaha-mt15.webp
+MOTORCYCLE,Yamaha,R15,motorcycle,models/yamaha-r15.webp
+MOTORCYCLE,Hero,Pleasure,scooter,models/hero-pleasure.webp
+MOTORCYCLE,Hero,Maestro,scooter,models/hero-maestro.webp
+MOTORCYCLE,Hero,Destini,scooter,models/hero-destini.webp
+MOTORCYCLE,Hero,Splendor,motorcycle,models/hero-splendor.webp
+MOTORCYCLE,Hero,Passion,motorcycle,models/hero-passion.webp
+MOTORCYCLE,Hero,HF Deluxe,motorcycle,models/hero-hfdeluxe.webp
+MOTORCYCLE,Hero,Xpulse,motorcycle,models/hero-xpulse.webp
+MOTORCYCLE,Suzuki,Access,scooter,models/suzuki-access.webp
+MOTORCYCLE,Suzuki,Burgman,scooter,models/suzuki-burgman.webp
+MOTORCYCLE,Suzuki,Avenis,scooter,models/suzuki-avenis.webp
+MOTORCYCLE,Suzuki,GN 125,motorcycle,models/suzuki-gn125.webp
+MOTORCYCLE,Suzuki,Gixxer,motorcycle,models/suzuki-gixxer.webp
+MOTORCYCLE,Royal Enfield,Classic 350,motorcycle,models/royalenfield-classic350.webp
+MOTORCYCLE,Royal Enfield,Hunter 350,motorcycle,models/royalenfield-hunter350.webp
+MOTORCYCLE,Royal Enfield,Meteor 350,motorcycle,models/royalenfield-meteor350.webp
+MOTORCYCLE,Royal Enfield,Himalayan,motorcycle,models/royalenfield-himalayan.webp
+MOTORCYCLE,KTM,Duke 200,motorcycle,models/ktm-duke200.webp
+MOTORCYCLE,KTM,Duke 390,motorcycle,models/ktm-duke390.webp
+MOTORCYCLE,KTM,RC 200,motorcycle,models/ktm-rc200.webp
+MOTORCYCLE,Kawasaki,Ninja 300,motorcycle,models/kawasaki-ninja300.webp
+MOTORCYCLE,Kawasaki,KLX,motorcycle,models/kawasaki-klx.webp
+MOTORCYCLE,Vespa,VXL,scooter,models/vespa-vxl.webp
+MOTORCYCLE,Vespa,SXL,scooter,models/vespa-sxl.webp
 THREE_WHEELER,Bajaj,RE 4 Stroke,three-wheeler,models/bajaj-re4stroke.webp
 THREE_WHEELER,Bajaj,RE Compact,three-wheeler,models/bajaj-recompact.webp
 THREE_WHEELER,Bajaj,Maxima,three-wheeler,models/bajaj-maxima.webp
