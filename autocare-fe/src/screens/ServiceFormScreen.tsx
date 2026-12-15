@@ -149,6 +149,7 @@ export default function ServiceFormScreen() {
               type: 'RECEIPT',
               fileData: `data:${receipt.mimeType};base64,${receipt.base64}`,
               mimeType: receipt.mimeType,
+              fileName: receipt.fileName,
               recordId: saved.id,
             },
             setProgress
