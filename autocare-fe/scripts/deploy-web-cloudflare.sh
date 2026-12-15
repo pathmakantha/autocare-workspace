@@ -20,6 +20,7 @@ GA_ID="${GA_ID:-G-Y7VH3QPYKF}"
 case "${1:-}" in
   --staging)
     export NEXT_PUBLIC_SITE_URL=https://stag.riyalog.com
+    export NEXT_PUBLIC_TERMS_PREVIEW=1
     export NEXT_PUBLIC_PLANS_PREVIEW=1
     export EXPO_PUBLIC_PLANS_PREVIEW=1
     export NEXT_PUBLIC_GA_MEASUREMENT_ID=
@@ -32,7 +33,8 @@ case "${1:-}" in
     fi
     ;;
   --preview|--build-only|"")
-    # Production shows the same plans as staging (Home Plus, Business, annual pricing, Terms).
+    # Pricing previews remain; the draft Terms link appears only on staging.
+    export NEXT_PUBLIC_TERMS_PREVIEW=0
     export NEXT_PUBLIC_PLANS_PREVIEW=1
     export EXPO_PUBLIC_PLANS_PREVIEW=1
     export NEXT_PUBLIC_GA_MEASUREMENT_ID="$GA_ID"
