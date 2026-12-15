@@ -2,6 +2,7 @@ export interface PickedFile {
   uri: string;
   base64: string;
   mimeType: string;
+  fileName?: string;
 }
 
 export const ALLOWED_IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/heic'];
