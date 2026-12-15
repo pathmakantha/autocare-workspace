@@ -1,3 +1,4 @@
+import { CarStudio } from '@/components/vehicle/CarStudio';
 import { VehicleShareButton } from '@/components/vehicle/VehicleSharing';
 import { UpgradeNotice } from '@/components/vehicle/UpgradeNotice';
 import { selectVehicles } from '@/hooks/useVehicles';
@@ -275,6 +276,7 @@ export default function VehicleDetailScreen() {
         actionLabel={t.editVehicle}
         onPress={() => navigation.navigate('VehicleForm', { vehicleId })}
       />
+      {process.env.EXPO_PUBLIC_CAR_STUDIO === '1' && <CarStudio key={vehicleId} vehicle={vehicle} />}
       {pro && <VehicleShareButton vehicleId={vehicleId} />}
       {pro && !isPrimary && vehicleCount > 1 && (
         <Button
