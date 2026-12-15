@@ -3,6 +3,8 @@ import { useAppSelector } from '@/redux/hooks';
 const en = {
   pro: 'RiyaLog Home', plans: 'View plans', upgrade: 'Upgrade required',
   limit: 'Free includes one vehicle. Upgrade to RiyaLog Home to add more.',
+  sharingUpgrade: 'Vehicle sharing is included with RiyaLog Home.',
+  limitUpgrade: 'Free includes 1 vehicle. Compare plans for more space.',
   planLogs: 'Log services, fuel and expenses',
   planDocuments: 'Vehicle documents and expiry dates',
   planFuelStats: 'Fuel efficiency and cost per km',
@@ -50,6 +52,8 @@ const en = {
 const si: typeof en = {
   pro: 'RiyaLog Home', plans: 'සැලසුම් බලන්න', upgrade: 'සැලසුම උසස් කරන්න',
   limit: 'Free සැලසුමට වාහනයක් ඇතුළත් වේ. තවත් වාහන එක් කිරීමට RiyaLog Home තෝරන්න.',
+  sharingUpgrade: 'වාහන බෙදාගැනීම RiyaLog Home සැලසුමට ඇතුළත්.',
+  limitUpgrade: 'Free සැලසුමට වාහනයක් ඇතුළත්. තවත් වාහන සඳහා සැලසුම් සසඳන්න.',
   planLogs: 'සේවා, ඉන්ධන සහ වියදම් සටහන් කරන්න',
   planDocuments: 'වාහන ලේඛන සහ කල් ඉකුත් වන දින',
   planFuelStats: 'ඉන්ධන කාර්යක්ෂමතාව සහ කිලෝමීටරයක වියදම',
@@ -97,6 +101,8 @@ const si: typeof en = {
 const ta: typeof en = {
   pro: 'RiyaLog Home', plans: 'திட்டங்களைக் காண்க', upgrade: 'திட்டத்தை மேம்படுத்தவும்',
   limit: 'இலவசத் திட்டத்தில் ஒரு வாகனம் சேர்க்கலாம். மேலும் சேர்க்க RiyaLog Home தேவை.',
+  sharingUpgrade: 'வாகனப் பகிர்வு RiyaLog Home திட்டத்தில் கிடைக்கும்.',
+  limitUpgrade: 'Free திட்டத்தில் ஒரு வாகனம் சேர்க்கலாம். மேலும் சேர்க்க திட்டங்களை ஒப்பிடுங்கள்.',
   planLogs: 'சேவை, எரிபொருள் மற்றும் செலவுகளைப் பதிவு செய்யலாம்',
   planDocuments: 'வாகன ஆவணங்கள் மற்றும் காலாவதித் தேதிகள்',
   planFuelStats: 'எரிபொருள் திறன் மற்றும் கிலோமீட்டருக்கான செலவு',
