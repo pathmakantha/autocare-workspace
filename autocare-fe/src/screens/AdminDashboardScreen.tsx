@@ -146,11 +146,11 @@ function Dashboard({ stats }: { stats: AdminStats }) {
         </StatRow>
       </Section>
 
-      <Section title="Website traffic (Cloudflare, 30 days)">
+      <Section title="Website traffic (Cloudflare zone, 30 days)">
         {!traffic && (
           <Card>
             <AppText variant="small" color="textMuted">
-              Not connected yet. Set CLOUDFLARE_ANALYTICS_TOKEN and CLOUDFLARE_ZONE_ID on the API.
+              Website traffic unavailable. Analytics is not connected on this API environment.
             </AppText>
           </Card>
         )}
