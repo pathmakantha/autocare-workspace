@@ -403,6 +403,7 @@ const en = {
   serviceDueAuto: 'Service due',
   fromVehicle: 'From vehicle renewal dates',
   editDatesHint: 'Change this date by editing the vehicle.',
+  serviceMileageHint: 'Service mileage is estimated from the last service record. Edit the vehicle to update its current mileage.',
 
   // Documents
   documentsWallet: 'Documents wallet',
@@ -921,6 +922,7 @@ const si: UiStrings = {
   serviceDueAuto: 'සේවාව නියමිතයි',
   fromVehicle: 'වාහනයේ අලුත් කිරීමේ දින වලින්',
   editDatesHint: 'වාහනය සංස්කරණය කර මෙම දිනය වෙනස් කරන්න.',
+  serviceMileageHint: 'මීළඟ සේවාවේ දුර ඇස්තමේන්තු කරන්නේ අවසන් සේවා වාර්තාවෙනි. වත්මන් දුර යාවත්කාලීන කිරීමට වාහනය සංස්කරණය කරන්න.',
 
   documentsWallet: 'ලේඛන පසුම්බිය',
   documentsWalletSub: 'ඔබේ අත්‍යවශ්‍ය ලේඛන, එකම තැනක',
@@ -1433,6 +1435,7 @@ const ta: UiStrings = {
   serviceDueAuto: 'சேவை நிலுவை',
   fromVehicle: 'வாகனப் புதுப்பித்தல் தேதிகளிலிருந்து',
   editDatesHint: 'வாகனத்தைத் திருத்தி இந்தத் தேதியை மாற்றவும்.',
+  serviceMileageHint: 'கடந்த சேவைப் பதிவிலிருந்து அடுத்த சேவைக்கான தூரம் மதிப்பிடப்படுகிறது. தற்போதைய தூரத்தை மாற்ற வாகனத்தைத் திருத்தவும்.',
 
   documentsWallet: 'ஆவண வாலட்',
   documentsWalletSub: 'உங்கள் அத்தியாவசிய ஆவணங்கள், ஒரே இடத்தில்',
