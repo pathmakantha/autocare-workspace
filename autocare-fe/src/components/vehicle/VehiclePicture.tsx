@@ -5,7 +5,7 @@ import { vehicleBodyStyle } from '@/domain/bodyStyle';
 import { VehicleIllustration } from './VehicleIllustration';
 
 /**
- * The vehicle's own photo when there is one, otherwise the drawing for its body style.
+ * The vehicle's own photo when there is one, otherwise model-specific art or its body-style fallback.
  * The photo fills a 16:10 frame (the shape the picker crops to).
  */
 export function VehiclePicture({
@@ -25,5 +25,5 @@ export function VehiclePicture({
       </View>
     );
   }
-  return <VehicleIllustration bodyStyle={vehicleBodyStyle(vehicle)} width={w} />;
+  return <VehicleIllustration bodyStyle={vehicleBodyStyle(vehicle)} brand={vehicle.brand} model={vehicle.model} width={w} />;
 }

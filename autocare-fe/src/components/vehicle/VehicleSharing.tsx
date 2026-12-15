@@ -15,7 +15,8 @@ import { SITE_URL } from '@/utils/links';
 import { AppText } from '@/components/ui/AppText';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
-import { useConfirm } from '@/components/ui/ConfirmDialog';
+import { useAppDispatch } from '@/redux/hooks';
+import { setOwnedVehicleShareStatus } from '@/redux/slices/vehicleSlice';
 import { SegmentedControl } from '@/components/ui/SegmentedControl';
 import { Sheet } from '@/components/ui/Sheet';
 import { TextField } from '@/components/ui/TextField';
@@ -33,10 +34,11 @@ export function VehicleShareButton({ vehicleId }: { vehicleId: string }) {
   const copy = usePlanCopy();
   const ui = useUi();
   const toast = useToast();
-  const confirm = useConfirm();
+  const dispatch = useAppDispatch();
   const path = `/vehicles/${encodeURIComponent(vehicleId)}/shares`;
   const [visible, setVisible] = useState(false);
   const [invites, setInvites] = useState<Invite[]>([]);
+  const [revokeTarget, setRevokeTarget] = useState<Invite | null>(null);
   const [email, setEmail] = useState('');
   const [canEdit, setCanEdit] = useState(false);
   const [code, setCode] = useState('');
@@ -49,7 +51,9 @@ export function VehicleShareButton({ vehicleId }: { vehicleId: string }) {
     setError('');
     setCode('');
     try {
-      setInvites((await apiClient.get<{ shares: Invite[] }>(path)).data.shares);
+      const { data } = await apiClient.get<{ shares: Invite[] }>(path);
+      setInvites(data.shares);
+      dispatch(setOwnedVehicleShareStatus({ vehicleId, shared: data.shares.some((entry) => !!entry.recipientId) }));
     } catch (e) {
       setError(errorMessage(e, ui.errorBody));
     } finally {
@@ -64,6 +68,7 @@ export function VehicleShareButton({ vehicleId }: { vehicleId: string }) {
     try {
       const { data } = await apiClient.post<{ share: Invite; code?: string; delivered?: boolean }>(path, { email, canEdit });
       setInvites((items) => [...items.filter((item) => item.id !== data.share.id), data.share]);
+      if (data.share.recipientId) dispatch(setOwnedVehicleShareStatus({ vehicleId, shared: true }));
       setCode(data.code ?? '');
       if (!data.code) toast(data.delivered ? copy.sent : copy.updated);
       setEmail('');
@@ -74,13 +79,16 @@ export function VehicleShareButton({ vehicleId }: { vehicleId: string }) {
     }
   };
 
-  const revoke = async (entry: Invite) => {
-    if (!await confirm({ title: copy.revoke, body: entry.email, confirmLabel: copy.revoke, destructive: true })) return;
+  const revoke = async () => {
+    if (!revokeTarget || busy) return;
     setBusy(true);
     setError('');
     try {
-      await apiClient.delete(`${path}/${entry.id}`);
-      setInvites((items) => items.filter((item) => item.id !== entry.id));
+      await apiClient.delete(`${path}/${revokeTarget.id}`);
+      const remaining = invites.filter((item) => item.id !== revokeTarget.id);
+      setInvites(remaining);
+      dispatch(setOwnedVehicleShareStatus({ vehicleId, shared: remaining.some((entry) => !!entry.recipientId) }));
+      setRevokeTarget(null);
       setCode('');
     } catch (e) {
       setError(errorMessage(e, ui.errorBody));
@@ -89,12 +97,35 @@ export function VehicleShareButton({ vehicleId }: { vehicleId: string }) {
     }
   };
 
+  const close = () => {
+    if (revokeTarget) {
+      if (!busy) {
+        setRevokeTarget(null);
+        setError('');
+      }
+    } else {
+      setVisible(false);
+    }
+  };
+
   return (
     <>
       <Button label={copy.share} icon={Share2} variant="secondary" onPress={open} fullWidth />
-      <Sheet visible={visible} onClose={() => setVisible(false)} title={copy.share} subtitle={copy.sharingScope}
-        footer={<Button label={copy.invite} disabled={!email.trim()} loading={busy} onPress={invite} />}>
-        <View style={{ gap: space[3] }}>
+      {/* One modal: swapping content avoids stacking a global confirmation behind this sheet. */}
+      <Sheet visible={visible} onClose={close} title={revokeTarget ? copy.revoke : copy.share}
+        subtitle={revokeTarget ? copy.revokeWarning : copy.sharingScope}
+        footer={revokeTarget ? (
+          <>
+            <Button label={copy.revoke} variant="danger" loading={busy} onPress={revoke} />
+            <Button label={ui.cancel} variant="secondary" disabled={busy} onPress={close} />
+          </>
+        ) : <Button label={copy.invite} disabled={!email.trim()} loading={busy} onPress={invite} />}>
+        {revokeTarget ? (
+          <View style={{ gap: space[2] }}>
+            <AppText variant="bodyStrong" accessibilityLiveRegion="polite">{revokeTarget.email}</AppText>
+            {error ? <AppText color="dangerText" accessibilityRole="alert">{error}</AppText> : null}
+          </View>
+        ) : <View style={{ gap: space[3] }}>
           <TextField label={copy.email} value={email} onChangeText={setEmail} keyboardType="email-address" autoCapitalize="none" autoComplete="email" />
           <SegmentedControl segments={[{ value: 'view', label: copy.view }, { value: 'edit', label: copy.edit }]}
             value={canEdit ? 'edit' : 'view'} onChange={(value) => setCanEdit(value === 'edit')} />
@@ -121,18 +152,18 @@ export function VehicleShareButton({ vehicleId }: { vehicleId: string }) {
           {invites.map((entry) => (
             <Card key={entry.id}>
               <AppText variant="bodyStrong">{entry.email}</AppText>
-              <AppText variant="small" color="textMuted">{entry.canEdit ? copy.edit : copy.view}{entry.recipientId ? '' : ` · ${copy.pending}`}</AppText>
+              <AppText variant="small" color="textMuted">{entry.canEdit ? copy.edit : copy.view}{` · ${entry.recipientId ? copy.accepted : copy.pending}`}</AppText>
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space[2] }}>
                 <Button label={ui.editVehicle} icon={Pencil} variant="ghost" disabled={busy} onPress={() => {
                   setEmail(entry.email);
                   setCanEdit(entry.canEdit);
                 }} />
-                <Button label={copy.revoke} icon={Trash2} variant="dangerGhost" disabled={busy} onPress={() => revoke(entry)} />
+                <Button label={copy.revoke} icon={Trash2} variant="dangerGhost" disabled={busy} onPress={() => { setError(''); setRevokeTarget(entry); }} />
               </View>
             </Card>
           ))}
           <AppText variant="caption" color="textMuted">{copy.expiry}</AppText>
-        </View>
+        </View>}
       </Sheet>
     </>
   );

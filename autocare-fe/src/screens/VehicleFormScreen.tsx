@@ -100,7 +100,7 @@ function VehicleForm() {
     () =>
       catalogModels(category, make).map((m) => ({
         value: m.name,
-        leading: <VehicleIllustration bodyStyle={m.style} width={52} />,
+        leading: <VehicleIllustration bodyStyle={m.style} brand={make} model={m.name} width={52} />,
       })),
     [category, make]
   );
@@ -212,7 +212,7 @@ function VehicleForm() {
           {photo ? (
             <VehiclePicture vehicle={{ vehicleType: category, brand: make, model, photo }} width={240} />
           ) : (
-            <VehicleIllustration bodyStyle={previewStyle} width={240} />
+            <VehicleIllustration bodyStyle={previewStyle} brand={make} model={model} width={240} />
           )}
         </View>
         {!shared && <>

@@ -1,10 +1,12 @@
+import { randomUUID } from 'expo-crypto';
+import { fmt } from '@/i18n/ui';
+import { useAttachmentAllowance } from '@/hooks/useAttachmentAllowance';
 import { useVehicles } from '@/hooks/useVehicles';
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import { View } from 'react-native';
 import { useNavigation, useRoute, RouteProp } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { CarFront, Upload } from 'lucide-react-native';
-import { useAppSelector } from '@/redux/hooks';
 import { useUi } from '@/hooks/useUi';
 import { useBreakpoint } from '@/hooks/useBreakpoint';
 import { space } from '@/design/tokens';
@@ -18,9 +20,9 @@ import { AppText } from '@/components/ui/AppText';
 import { Button } from '@/components/ui/Button';
 import { FormCard } from '@/components/ui/FormCard';
 import { DateField } from '@/components/ui/DateField';
-import { TextField } from '@/components/ui/TextField';
+import { FieldShell, TextField } from '@/components/ui/TextField';
 import { SelectField } from '@/components/ui/SelectField';
-import { PickedFile, UploadField, pickImage } from '@/components/ui/UploadField';
+import { PickedFile, UploadField, pickImages } from '@/components/ui/UploadField';
 import { EmptyState } from '@/components/ui/Feedback';
 import { useToast } from '@/components/ui/Toast';
 
@@ -37,7 +39,11 @@ export default function AddDocumentScreen() {
 
   const [vehicleId, setVehicleId] = useState<string | null>(route.params?.vehicleId ?? vehicles[0]?.id ?? null);
   const [type, setType] = useState<DocumentType>('INSURANCE');
-  const [file, setFile] = useState<PickedFile | null>(null);
+  const [files, setFiles] = useState<PickedFile[]>([]);
+  const [savedCount, setSavedCount] = useState(0);
+  const groupId = useRef<string>();
+  const { limit, hint } = useAttachmentAllowance('document');
+  const slots = Math.max(0, limit - savedCount - files.length);
   const [fileError, setFileError] = useState<string | null>(null);
   const [expiry, setExpiry] = useState('');
   const [issuer, setIssuer] = useState('');
@@ -46,52 +52,78 @@ export default function AddDocumentScreen() {
   const [progress, setProgress] = useState<number | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const [picking, setPicking] = useState(false);
 
   const vehicleOptions = useMemo(
     () => vehicles.map((v) => ({ value: v.id, label: vehicleDisplayName(v), description: v.registrationNumber })),
     [vehicles]
   );
-  const typeOptions = useMemo(() => DOCUMENT_TYPES.map((d) => ({ value: d, label: documentTypeLabel(d, t) })), [t]);
 
-  const pick = async () => {
+  const pick = async (replaceAt?: number) => {
+    if (picking || saving) return;
+    const available = replaceAt === undefined ? slots : 1;
+    if (!available) return;
     setFileError(null);
-    const r = await pickImage();
-    if (r === null) return;
-    if (r === 'permission') setFileError(t.photoPermission);
-    else if (r === 'type' || r === 'size') setFileError(t.receiptFormats);
-    else setFile(r);
+    setPicking(true);
+    try {
+      const results = await pickImages(available);
+      const picked = results.filter((r): r is PickedFile => typeof r === 'object');
+      if (results.includes('permission')) setFileError(t.photoPermission);
+      else if (results.includes('count')) setFileError(fmt(t.receiptSelectionLimit, { count: available }));
+      else if (results.includes('type') || results.includes('size')) setFileError(t.receiptFormats);
+      if (picked.length) setFiles((prior) => replaceAt === undefined ? [...prior, ...picked]
+        : prior.map((file, index) => index === replaceAt ? picked[0] : file));
+    } finally {
+      setPicking(false);
+    }
   };
 
   const save = async () => {
+    if (picking || saving) return;
     setFormError(null);
     if (!vehicleId) return setFormError(t.selectVehicle);
-    if (!file) {
+    if (savedCount + files.length > limit) return setFileError(hint);
+    if (!files.length) {
       setFileError(t.required);
       return setFormError(t.fixErrors);
     }
     if (expiry && !/^\d{4}-\d{2}-\d{2}$/.test(expiry)) return setFormError(t.dateInvalid);
     setSaving(true);
-    setProgress(0);
     try {
-      await actions.uploadDocument(
-        vehicleId,
-        {
-          type,
-          fileData: `data:${file.mimeType};base64,${file.base64}`,
-          mimeType: file.mimeType,
-          expiry: expiry || null,
-          issuer: issuer.trim() || null,
-          referenceNumber: reference.trim() || null,
-          notes: notes.trim() || null,
-        },
-        setProgress
-      );
+      groupId.current ??= randomUUID();
+      let uploaded = savedCount;
+      for (const file of files) {
+        setProgress(0);
+        try {
+          await actions.uploadDocument(
+            vehicleId,
+            {
+              type,
+              fileData: `data:${file.mimeType};base64,${file.base64}`,
+              mimeType: file.mimeType,
+              attachmentGroupId: groupId.current,
+              expiry: expiry || null,
+              issuer: issuer.trim() || null,
+              referenceNumber: reference.trim() || null,
+              notes: notes.trim() || null,
+            },
+            setProgress
+          );
+        } catch (error) {
+          setFormError(uploaded ? t.documentSomeFailed : errorMessage(error, t.errorBody));
+          return;
+        }
+        uploaded += 1;
+        setSavedCount(uploaded);
+        setFiles((prior) => prior.slice(1));
+      }
       toast(t.saved);
       navigation.goBack();
     } catch (e) {
       setFormError(errorMessage(e, t.errorBody));
       setProgress(null);
     } finally {
+      setProgress(null);
       setSaving(false);
     }
   };
@@ -104,14 +136,28 @@ export default function AddDocumentScreen() {
     );
   }
 
-  const saveButton = <Button label={t.uploadDocument} icon={Upload} onPress={save} loading={saving} fullWidth />;
+  const saveButton = <Button label={t.uploadDocument} icon={Upload} onPress={save} loading={saving} disabled={picking} fullWidth />;
 
   return (
     <Screen back narrow title={t.uploadDocument} subtitle={t.documentsWalletSub} crumbs={[t.documentsWallet, t.uploadDocument]} footer={isMobile ? saveButton : undefined}>
       <FormCard>
-        <SelectField label={t.vehicle} value={vehicleId} options={vehicleOptions} onChange={setVehicleId} placeholder={t.selectVehicle} />
-        <SelectField label={t.category} value={type} options={typeOptions} onChange={setType} />
-        <UploadField label={documentTypeLabel(type, t)} hint={t.receiptFormats} file={file} onPick={pick} onRemove={() => setFile(null)} progress={progress} error={fileError} />
+        <SelectField label={t.vehicle} value={vehicleId} options={vehicleOptions}
+          onChange={(id) => { if (!groupId.current) setVehicleId(id); }} placeholder={t.selectVehicle} disabled={!!groupId.current || saving} />
+        <SelectField label={t.category} value={type} options={DOCUMENT_TYPES.map((d) => ({ value: d, label: documentTypeLabel(d, t) }))}
+          onChange={(category) => { if (!groupId.current) setType(category); }} disabled={!!groupId.current || saving} />
+        <FieldShell label={t.addDocumentPhotos} hint={hint} error={fileError}>
+          {!!savedCount && <AppText variant="caption" color="textMuted">{fmt(t.receiptAttachedCount, { count: savedCount })}</AppText>}
+          {files.map((file, index) => (
+            <UploadField key={index} label={fmt(t.receiptPhotoNumber, { count: savedCount + index + 1 })}
+              hint={t.receiptFormats} file={file} onPick={() => pick(index)}
+              onRemove={() => setFiles((prior) => prior.filter((_, i) => index !== i))}
+              progress={index === 0 ? progress : null} busy={picking || saving} />
+          ))}
+          {slots > 0 && (
+            <UploadField label={limit > 1 ? t.addDocumentPhotos : documentTypeLabel(type, t)}
+              hint={t.receiptFormats} file={null} onPick={() => pick()} onRemove={() => {}} busy={picking || saving} />
+          )}
+        </FieldShell>
         <DateField label={t.expiryDate} value={expiry} onChange={setExpiry} optionalLabel={t.optional} />
         <View style={{ flexDirection: isMobile ? 'column' : 'row', gap: isMobile ? 0 : space[4] }}>
           <View style={{ flex: 1 }}>

@@ -7,6 +7,7 @@ import { CarFront, Save, Trash2 } from 'lucide-react-native';
 import { useAppSelector } from '@/redux/hooks';
 import { useUi } from '@/hooks/useUi';
 import { useBreakpoint } from '@/hooks/useBreakpoint';
+import { useAttachmentAllowance } from '@/hooks/useAttachmentAllowance';
 import { space } from '@/design/tokens';
 import { fmt } from '@/i18n/ui';
 import { RootStackParamList } from '@/navigation/types';
@@ -21,8 +22,11 @@ import { FormCard } from '@/components/ui/FormCard';
 import { ChipGroup } from '@/components/ui/ChipGroup';
 import { DateField } from '@/components/ui/DateField';
 import { FieldShell, TextField } from '@/components/ui/TextField';
+import { SavedReceipt } from '@/components/ui/SavedReceipt';
+import { ServiceNotesField } from '@/components/ui/ServiceNotesField';
+import { readServiceNote, writeServiceNote } from '@/domain/serviceNotes';
 import { SelectField } from '@/components/ui/SelectField';
-import { PickedFile, UploadField, pickImage } from '@/components/ui/UploadField';
+import { PickedFile, UploadField, pickImages } from '@/components/ui/UploadField';
 import { EmptyState } from '@/components/ui/Feedback';
 import { useConfirm } from '@/components/ui/ConfirmDialog';
 import { useToast } from '@/components/ui/Toast';
@@ -42,8 +46,15 @@ export default function ServiceFormScreen() {
   const { isMobile } = useBreakpoint();
   const vehicles = useVehicles();
   const records = useAppSelector((s) => s.maintenance.records);
+  const isGuest = useAppSelector((s) => s.auth.isGuest);
+  const { limit: receiptLimit, hint: receiptLimitHint } = useAttachmentAllowance('receipt');
+  const [savedRecordId, setSavedRecordId] = useState(route.params?.recordId);
+  const documents = useAppSelector((s) => s.documents.documents);
+  const attached = useMemo(() => savedRecordId
+    ? documents.filter((d) => d.recordId === savedRecordId) : [], [documents, savedRecordId]);
+  const attachedCount = attached.length;
   const currency = useAppSelector((s) => s.settings.currency);
-  const existing = route.params?.recordId ? records.find((r) => r.id === route.params?.recordId) : undefined;
+  const existing = savedRecordId ? records.find((r) => r.id === savedRecordId) : undefined;
 
   const [vehicleId, setVehicleId] = useState<string | null>(existing?.vehicleId ?? route.params?.vehicleId ?? vehicles[0]?.id ?? null);
   const vehicle = vehicles.find((v) => v.id === vehicleId);
@@ -52,13 +63,15 @@ export default function ServiceFormScreen() {
   const [categories, setCategories] = useState<ServiceCategory[]>((existing?.categories as ServiceCategory[]) ?? []);
   const [garage, setGarage] = useState(existing?.garageName ?? '');
   const [cost, setCost] = useState(existing ? String(existing.cost) : '');
-  const [notes, setNotes] = useState(existing?.notes ?? '');
-  const [receipt, setReceipt] = useState<PickedFile | null>(null);
+  const [notes, setNotes] = useState(() => readServiceNote(existing?.notes ?? ''));
+  const [receipts, setReceipts] = useState<PickedFile[]>([]);
+  const remainingSlots = Math.max(0, receiptLimit - attachedCount - receipts.length);
   const [receiptError, setReceiptError] = useState<string | null>(null);
   const [progress, setProgress] = useState<number | null>(null);
   const [errors, setErrors] = useState<Errors>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const [picking, setPicking] = useState(false);
 
   const vehicleOptions = useMemo(
     () => vehicles.map((v) => ({ value: v.id, label: vehicleDisplayName(v), description: v.registrationNumber })),
@@ -66,17 +79,33 @@ export default function ServiceFormScreen() {
   );
   const chipOptions = useMemo(() => SERVICE_CATEGORIES.map((c) => ({ value: c, label: serviceCategoryLabel(c, t) })), [t]);
 
-  const pick = async () => {
+  const pick = async (replaceAt?: number) => {
+    if (picking || saving) return;
+    const slots = replaceAt === undefined ? remainingSlots : 1;
+    if (!slots) return;
     setReceiptError(null);
-    const r = await pickImage();
-    if (r === null) return;
-    if (r === 'permission') setReceiptError(t.photoPermission);
-    else if (r === 'type' || r === 'size') setReceiptError(t.receiptFormats);
-    else setReceipt(r);
+    setPicking(true);
+    try {
+      const results = await pickImages(slots);
+      const files = results.filter((r): r is PickedFile => typeof r === 'object');
+      if (results.includes('permission')) setReceiptError(t.photoPermission);
+      else if (results.includes('count')) setReceiptError(fmt(t.receiptSelectionLimit, { count: slots }));
+      else if (results.includes('type') || results.includes('size')) setReceiptError(t.receiptFormats);
+      if (!files.length) return;
+      setReceipts((prior) => replaceAt === undefined ? [...prior, ...files] :
+        prior.map((file, index) => index === replaceAt ? files[0] : file));
+    } finally {
+      setPicking(false);
+    }
   };
 
   const save = async () => {
+    if (picking || saving) return;
     setFormError(null);
+    if (receipts.length && attachedCount + receipts.length > receiptLimit) {
+      setReceiptError(receiptLimitHint);
+      return;
+    }
     const next: Errors = {};
     if (!vehicle) next.vehicle = t.selectVehicle;
     if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) next.date = t.dateInvalid;
@@ -100,15 +129,18 @@ export default function ServiceFormScreen() {
           serviceDate: date,
           mileage: km,
           cost: amount,
-          notes: notes.trim(),
+          notes: writeServiceNote(notes.text, notes.formatted),
           garageName: garage.trim() || null,
           categories,
         },
-        existing?.id
+        savedRecordId
       );
+      setSavedRecordId(saved.id);
       // A higher reading than the odometer on file moves the vehicle forward too.
       if (km > vehicle.mileage) await actions.updateMileage(vehicle, km).catch(() => undefined);
-      if (receipt) {
+      // Send one image per request to keep the existing per-file request budget.
+      // Keep failures queued and reuse the saved record when the user retries.
+      for (const receipt of receipts) {
         setProgress(0);
         try {
           await actions.uploadDocument(
@@ -121,11 +153,10 @@ export default function ServiceFormScreen() {
             },
             setProgress
           );
-        } catch (e) {
-          // The record is saved; only the receipt failed. Say so rather than losing the record.
-          toast(t.receiptFailed, 'error');
+          setReceipts((prior) => prior.slice(1));
+        } catch {
+          setReceiptError(t.receiptSomeFailed);
           setProgress(null);
-          navigation.goBack();
           return;
         }
       }
@@ -167,7 +198,7 @@ export default function ServiceFormScreen() {
       label={progress != null ? fmt(t.uploadingReceipt, { pct: Math.round(progress) }) : t.saveServiceRecord}
       icon={Save}
       onPress={save}
-      loading={saving}
+      loading={saving} disabled={picking}
       fullWidth
     />
   );
@@ -222,26 +253,39 @@ export default function ServiceFormScreen() {
             />
           </View>
         </View>
-        <TextField
-          label={t.notes}
-          optionalLabel={t.optional}
-          value={notes}
-          onChangeText={setNotes}
-          placeholder={t.notesPlaceholder}
-          multiline
-          numberOfLines={3}
-          maxLength={2000}
-          style={{ minHeight: 96, textAlignVertical: 'top' }}
-        />
-        <UploadField
-          label={t.addReceipt}
-          hint={t.receiptFormats}
-          file={receipt}
-          onPick={pick}
-          onRemove={() => setReceipt(null)}
-          progress={progress}
-          error={receiptError}
-        />
+        <ServiceNotesField value={notes.text} formatted={notes.formatted}
+          onChange={(text, formatted) => setNotes({ text, formatted })} />
+        <FieldShell label={t.serviceReceiptPhotos} hint={receiptLimitHint} error={receiptError}>
+          {attachedCount > 0 && (
+            <AppText variant="caption" color="textMuted">{fmt(t.receiptAttachedCount, { count: attachedCount })}</AppText>
+          )}
+          {attached.map((doc, index) => (
+            <SavedReceipt key={doc.id} document={doc} isGuest={isGuest}
+              label={fmt(t.savedReceiptPhoto, { count: index + 1 })} />
+          ))}
+          {receipts.map((receipt, index) => (
+            <UploadField
+              key={index}
+              label={fmt(t.receiptPhotoNumber, { count: attachedCount + index + 1 })}
+              hint={t.receiptFormats}
+              file={receipt}
+              onPick={() => pick(index)}
+              onRemove={() => setReceipts((prior) => prior.filter((_, i) => i !== index))}
+              progress={index === 0 ? progress : null}
+              busy={picking || saving}
+            />
+          ))}
+          {remainingSlots > 0 && (
+            <UploadField
+              label={receiptLimit > 1 ? t.addReceiptPhotos : t.addReceipt}
+              hint={t.receiptFormats}
+              file={null}
+              onPick={() => pick()}
+              onRemove={() => {}}
+              busy={picking || saving}
+            />
+          )}
+        </FieldShell>
       </FormCard>
       {formError && (
         <AppText variant="small" color="dangerText" style={{ marginTop: space[4] }} accessibilityLiveRegion="polite">

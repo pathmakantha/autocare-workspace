@@ -12,7 +12,7 @@ import {
   updateVehicle,
 } from '../controllers/vehicle.controller';
 import { requireAuth } from '../middleware/auth.middleware';
-import { acceptVehicleShare, inviteVehicleShare, listSharedVehicles, listVehicleShares, revokeVehicleShare } from '../controllers/vehicleShare.controller';
+import { acceptVehicleShare, inviteVehicleShare, listOwnedSharingStatus, listSharedVehicles, listVehicleShares, revokeVehicleShare } from '../controllers/vehicleShare.controller';
 import maintenanceRouter from './maintenance.routes';
 import documentRouter from './document.routes';
 import reminderRouter from './reminder.routes';
@@ -24,6 +24,7 @@ router.use(requireAuth);
 
 router.get('/', asyncHandler(listVehicles));
 router.post('/', asyncHandler(createVehicle));
+router.get('/share-status', asyncHandler(listOwnedSharingStatus));
 router.get('/shared', asyncHandler(listSharedVehicles));
 router.post('/shared/accept', asyncHandler(acceptVehicleShare));
 router.get('/:id/shares', asyncHandler(listVehicleShares));
