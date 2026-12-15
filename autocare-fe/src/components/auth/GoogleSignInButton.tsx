@@ -47,6 +47,7 @@ export function GoogleSignInButton({ label, onPress, disabled, loading, dark, he
       accessibilityRole="button"
       accessibilityLabel={label}
       accessibilityState={{ disabled: !!disabled, busy: !!loading }}
+      disabled={!!disabled || !!loading}
       onPress={disabled || loading ? undefined : onPress}
       style={({ pressed }) => ({
         minHeight: height,

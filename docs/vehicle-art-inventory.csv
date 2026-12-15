@@ -1,63 +1,63 @@
 Category,Make,Model,Body style,Default artwork
 CAR,Toyota,Aqua,hatchback,models/toyota-aqua.webp
 CAR,Toyota,Vitz,hatchback,models/toyota-vitz.webp
-CAR,Toyota,Yaris,hatchback,body-style fallback
-CAR,Toyota,Passo,hatchback,body-style fallback
-CAR,Toyota,Roomy,hatchback,body-style fallback
+CAR,Toyota,Yaris,hatchback,models/toyota-yaris.webp
+CAR,Toyota,Passo,hatchback,models/toyota-passo.webp
+CAR,Toyota,Roomy,hatchback,models/toyota-roomy.webp
 CAR,Toyota,Prius,hatchback,models/toyota-prius.webp
 CAR,Toyota,Axio,sedan,models/toyota-axio.webp
 CAR,Toyota,Allion,sedan,models/toyota-allion.webp
 CAR,Toyota,Premio,sedan,models/toyota-premio.webp
-CAR,Toyota,Corolla,sedan,body-style fallback
-CAR,Toyota,Camry,sedan,body-style fallback
-CAR,Toyota,Belta,sedan,body-style fallback
+CAR,Toyota,Corolla,sedan,models/toyota-corolla.webp
+CAR,Toyota,Camry,sedan,models/toyota-camry.webp
+CAR,Toyota,Belta,sedan,models/toyota-belta.webp
 CAR,Toyota,C-HR,suv,models/toyota-chr.webp
 CAR,Toyota,Raize,suv,models/toyota-raize.webp
 CAR,Toyota,Rush,suv,body-style fallback
-CAR,Toyota,RAV4,suv,body-style fallback
+CAR,Toyota,RAV4,suv,models/toyota-rav4.webp
 CAR,Toyota,Corolla Cross,suv,models/toyota-corollacross.webp
-CAR,Toyota,Yaris Cross,suv,body-style fallback
-CAR,Toyota,Harrier,suv,body-style fallback
+CAR,Toyota,Yaris Cross,suv,models/toyota-yariscross.webp
+CAR,Toyota,Harrier,suv,models/toyota-harrier.webp
 CAR,Toyota,Fortuner,suv,body-style fallback
 CAR,Toyota,Land Cruiser Prado,suv,models/toyota-landcruiserprado.webp
 CAR,Toyota,Land Cruiser,suv,body-style fallback
 CAR,Toyota,Hilux,pickup,models/toyota-hilux.webp
 CAR,Suzuki,Alto,hatchback,models/suzuki-alto.webp
-CAR,Suzuki,Celerio,hatchback,body-style fallback
+CAR,Suzuki,Celerio,hatchback,models/suzuki-celerio.webp
 CAR,Suzuki,Swift,hatchback,models/suzuki-swift.webp
-CAR,Suzuki,Baleno,hatchback,body-style fallback
-CAR,Suzuki,Ignis,hatchback,body-style fallback
-CAR,Suzuki,S-Presso,hatchback,body-style fallback
+CAR,Suzuki,Baleno,hatchback,models/suzuki-baleno.webp
+CAR,Suzuki,Ignis,hatchback,models/suzuki-ignis.webp
+CAR,Suzuki,S-Presso,hatchback,models/suzuki-spresso.webp
 CAR,Suzuki,Wagon R,kei,models/suzuki-wagonr.webp
-CAR,Suzuki,Spacia,kei,body-style fallback
-CAR,Suzuki,Hustler,suv,body-style fallback
-CAR,Suzuki,Vitara,suv,body-style fallback
+CAR,Suzuki,Spacia,kei,models/suzuki-spacia.webp
+CAR,Suzuki,Hustler,suv,models/suzuki-hustler.webp
+CAR,Suzuki,Vitara,suv,models/suzuki-vitara.webp
 CAR,Suzuki,Jimny,suv,models/suzuki-jimny.webp
-CAR,Suzuki,XL7,suv,body-style fallback
-CAR,Suzuki,Dzire,sedan,body-style fallback
+CAR,Suzuki,XL7,suv,models/suzuki-xl7.webp
+CAR,Suzuki,Dzire,sedan,models/suzuki-dzire.webp
 CAR,Suzuki,Ciaz,sedan,body-style fallback
 CAR,Honda,Fit,hatchback,models/honda-fit.webp
-CAR,Honda,Jazz,hatchback,body-style fallback
-CAR,Honda,N-Box,kei,body-style fallback
-CAR,Honda,N-WGN,kei,body-style fallback
-CAR,Honda,Grace,sedan,body-style fallback
+CAR,Honda,Jazz,hatchback,models/honda-jazz.webp
+CAR,Honda,N-Box,kei,models/honda-nbox.webp
+CAR,Honda,N-WGN,kei,models/honda-nwgn.webp
+CAR,Honda,Grace,sedan,models/honda-grace.webp
 CAR,Honda,Civic,sedan,models/honda-civic.webp
-CAR,Honda,Insight,sedan,body-style fallback
-CAR,Honda,City,sedan,body-style fallback
+CAR,Honda,Insight,sedan,models/honda-insight.webp
+CAR,Honda,City,sedan,models/honda-city.webp
 CAR,Honda,Vezel,suv,models/honda-vezel.webp
-CAR,Honda,HR-V,suv,body-style fallback
-CAR,Honda,WR-V,suv,body-style fallback
+CAR,Honda,HR-V,suv,models/honda-hrv.webp
+CAR,Honda,WR-V,suv,models/honda-wrv.webp
 CAR,Honda,CR-V,suv,models/honda-crv.webp
-CAR,Nissan,March,hatchback,body-style fallback
+CAR,Nissan,March,hatchback,models/nissan-march.webp
 CAR,Nissan,Note,hatchback,models/nissan-note.webp
 CAR,Nissan,Leaf,hatchback,models/nissan-leaf.webp
-CAR,Nissan,Dayz,kei,body-style fallback
-CAR,Nissan,Sunny,sedan,body-style fallback
-CAR,Nissan,Sylphy,sedan,body-style fallback
-CAR,Nissan,Kicks,suv,body-style fallback
-CAR,Nissan,Juke,suv,body-style fallback
+CAR,Nissan,Dayz,kei,models/nissan-dayz.webp
+CAR,Nissan,Sunny,sedan,models/nissan-sunny.webp
+CAR,Nissan,Sylphy,sedan,models/nissan-sylphy.webp
+CAR,Nissan,Kicks,suv,models/nissan-kicks.webp
+CAR,Nissan,Juke,suv,models/nissan-juke.webp
 CAR,Nissan,X-Trail,suv,models/nissan-xtrail.webp
-CAR,Nissan,Navara,pickup,body-style fallback
+CAR,Nissan,Navara,pickup,models/nissan-navara.webp
 CAR,Mitsubishi,Mirage,hatchback,body-style fallback
 CAR,Mitsubishi,eK Wagon,kei,body-style fallback
 CAR,Mitsubishi,Attrage,sedan,body-style fallback
@@ -160,23 +160,23 @@ VAN,Toyota,HiAce,van,models/toyota-hiace.webp
 VAN,Toyota,KDH,van,models/toyota-hiace.webp
 VAN,Toyota,Noah,van,models/toyota-noah.webp
 VAN,Toyota,Voxy,van,models/toyota-voxy.webp
-VAN,Toyota,Esquire,van,body-style fallback
-VAN,Toyota,Sienta,van,body-style fallback
-VAN,Toyota,Alphard,van,body-style fallback
-VAN,Toyota,Vellfire,van,body-style fallback
-VAN,Toyota,TownAce,van,body-style fallback
-VAN,Toyota,LiteAce,van,body-style fallback
-VAN,Toyota,Coaster,van,body-style fallback
-VAN,Nissan,Caravan,van,body-style fallback
-VAN,Nissan,Serena,van,body-style fallback
+VAN,Toyota,Esquire,van,models/toyota-esquire.webp
+VAN,Toyota,Sienta,van,models/toyota-sienta.webp
+VAN,Toyota,Alphard,van,models/toyota-alphard.webp
+VAN,Toyota,Vellfire,van,models/toyota-vellfire.webp
+VAN,Toyota,TownAce,van,models/toyota-townace.webp
+VAN,Toyota,LiteAce,van,models/toyota-liteace.webp
+VAN,Toyota,Coaster,van,models/toyota-coaster.webp
+VAN,Nissan,Caravan,van,models/nissan-caravan.webp
+VAN,Nissan,Serena,van,models/nissan-serena.webp
 VAN,Nissan,NV200,van,body-style fallback
 VAN,Nissan,NV350,van,body-style fallback
 VAN,Nissan,Vanette,van,body-style fallback
 VAN,Suzuki,Every,van,models/suzuki-every.webp
 VAN,Suzuki,APV,van,body-style fallback
-VAN,Honda,Freed,van,body-style fallback
-VAN,Honda,Stepwgn,van,body-style fallback
-VAN,Honda,Odyssey,van,body-style fallback
+VAN,Honda,Freed,van,models/honda-freed.webp
+VAN,Honda,Stepwgn,van,models/honda-stepwgn.webp
+VAN,Honda,Odyssey,van,models/honda-odyssey.webp
 VAN,Mitsubishi,Delica,van,body-style fallback
 VAN,Mazda,Bongo,van,body-style fallback
 VAN,Daihatsu,Hijet,van,body-style fallback
@@ -185,10 +185,10 @@ VAN,Hyundai,Starex,van,body-style fallback
 VAN,Tata,Ace,pickup,body-style fallback
 VAN,DFSK,Glory,van,body-style fallback
 MOTORCYCLE,Honda,Dio,scooter,models/honda-dio.webp
-MOTORCYCLE,Honda,Grazia,scooter,body-style fallback
-MOTORCYCLE,Honda,Activa,scooter,body-style fallback
-MOTORCYCLE,Honda,Click,scooter,body-style fallback
-MOTORCYCLE,Honda,PCX,scooter,body-style fallback
+MOTORCYCLE,Honda,Grazia,scooter,models/honda-grazia.webp
+MOTORCYCLE,Honda,Activa,scooter,models/honda-activa.webp
+MOTORCYCLE,Honda,Click,scooter,models/honda-click.webp
+MOTORCYCLE,Honda,PCX,scooter,models/honda-pcx.webp
 MOTORCYCLE,Honda,CD 110 Dream,motorcycle,body-style fallback
 MOTORCYCLE,Honda,Livo,motorcycle,body-style fallback
 MOTORCYCLE,Honda,CB Shine,motorcycle,body-style fallback
@@ -202,17 +202,17 @@ MOTORCYCLE,Bajaj,Pulsar 150,motorcycle,models/bajaj-pulsar150.webp
 MOTORCYCLE,Bajaj,Pulsar NS200,motorcycle,body-style fallback
 MOTORCYCLE,Bajaj,Avenger,motorcycle,body-style fallback
 MOTORCYCLE,Bajaj,Dominar,motorcycle,body-style fallback
-MOTORCYCLE,TVS,Wego,scooter,body-style fallback
+MOTORCYCLE,TVS,Wego,scooter,models/tvs-wego.webp
 MOTORCYCLE,TVS,Jupiter,scooter,body-style fallback
-MOTORCYCLE,TVS,Ntorq,scooter,body-style fallback
+MOTORCYCLE,TVS,Ntorq,scooter,models/tvs-ntorq.webp
 MOTORCYCLE,TVS,Scooty Pep+,scooter,body-style fallback
 MOTORCYCLE,TVS,Metro,motorcycle,body-style fallback
 MOTORCYCLE,TVS,Star City,motorcycle,body-style fallback
 MOTORCYCLE,TVS,Raider,motorcycle,body-style fallback
 MOTORCYCLE,TVS,Apache RTR,motorcycle,body-style fallback
-MOTORCYCLE,Yamaha,Ray ZR,scooter,body-style fallback
-MOTORCYCLE,Yamaha,Fascino,scooter,body-style fallback
-MOTORCYCLE,Yamaha,NMAX,scooter,body-style fallback
+MOTORCYCLE,Yamaha,Ray ZR,scooter,models/yamaha-rayzr.webp
+MOTORCYCLE,Yamaha,Fascino,scooter,models/yamaha-fascino.webp
+MOTORCYCLE,Yamaha,NMAX,scooter,models/yamaha-nmax.webp
 MOTORCYCLE,Yamaha,FZ,motorcycle,models/yamaha-fz.webp
 MOTORCYCLE,Yamaha,YBR,motorcycle,body-style fallback
 MOTORCYCLE,Yamaha,MT-15,motorcycle,body-style fallback
