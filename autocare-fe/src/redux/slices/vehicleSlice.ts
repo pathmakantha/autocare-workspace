@@ -1,12 +1,14 @@
 import { isAxiosError } from 'axios';
 import { createAsyncThunk, createSlice, PayloadAction } from '@reduxjs/toolkit';
 import apiClient from '@/api/client';
+import type { AttachmentPolicy } from '@/domain/attachments';
 import { Vehicle, VehiclePayload } from '@/types/vehicle';
 
 interface VehicleState {
   vehicles: Vehicle[];
   accountPlan: 'free' | 'family';
   proUntil: string | null;
+  attachmentPolicy: AttachmentPolicy | null;
   status: 'idle' | 'loading' | 'failed';
   error: string | null;
   /** True once a fetch has finished (or data was set), so empty means really empty. */
@@ -17,6 +19,7 @@ const initialState: VehicleState = {
   vehicles: [],
   accountPlan: 'free',
   proUntil: null,
+  attachmentPolicy: null,
   status: 'idle',
   error: null,
   loaded: false,
@@ -33,8 +36,8 @@ function normalize(raw: any): Vehicle {
 }
 
 export const fetchVehicles = createAsyncThunk('vehicles/fetch', async () => {
-  const { data } = await apiClient.get<{ vehicles: Vehicle[]; plan?: 'family' | 'free'; proUntil?: string | null }>('/vehicles');
-  return { vehicles: data.vehicles.map(normalize), plan: data.plan ?? 'free', proUntil: data.proUntil ?? null };
+  const { data } = await apiClient.get<{ vehicles: Vehicle[]; plan?: 'family' | 'free'; proUntil?: string | null; attachmentPolicy?: AttachmentPolicy }>('/vehicles');
+  return { vehicles: data.vehicles.map(normalize), plan: data.plan ?? 'free', proUntil: data.proUntil ?? null, attachmentPolicy: data.attachmentPolicy ?? null };
 });
 
 export const createVehicle = createAsyncThunk<Vehicle, VehiclePayload, { rejectValue: { code: 'VEHICLE_LIMIT' } }>(
@@ -98,6 +101,7 @@ const vehicleSlice = createSlice({
       state.vehicles = [];
       state.accountPlan = 'free';
       state.proUntil = null;
+      state.attachmentPolicy = null;
       state.status = 'idle';
       state.error = null;
       state.loaded = false;
@@ -115,6 +119,7 @@ const vehicleSlice = createSlice({
         state.vehicles = action.payload.vehicles;
         state.accountPlan = action.payload.plan;
         state.proUntil = action.payload.proUntil;
+        state.attachmentPolicy = action.payload.attachmentPolicy;
       })
       .addCase(fetchVehicles.rejected, (state, action) => {
         state.status = 'failed';

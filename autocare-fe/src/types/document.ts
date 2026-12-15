@@ -18,6 +18,7 @@ export interface VehicleDocument {
   notes: string | null;
   /** Set on RECEIPT documents attached to a service record. */
   recordId?: string | null;
+  attachmentGroupId?: string | null;
   createdAt: string;
   // Only present when a single document is fetched (list responses omit it — it can be a
   // large base64 image and the vault list screen doesn't need it).
@@ -33,6 +34,7 @@ export interface CreateDocumentPayload {
   referenceNumber?: string | null;
   notes?: string | null;
   recordId?: string | null;
+  attachmentGroupId?: string | null;
 }
 
-export type UpdateDocumentPayload = Partial<Omit<CreateDocumentPayload, 'fileData' | 'mimeType' | 'recordId'>>;
+export type UpdateDocumentPayload = Partial<Omit<CreateDocumentPayload, 'fileData' | 'mimeType' | 'recordId' | 'attachmentGroupId'>>;

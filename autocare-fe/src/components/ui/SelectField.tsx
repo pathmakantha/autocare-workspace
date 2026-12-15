@@ -23,6 +23,7 @@ export function SelectField<T extends string>({
   placeholder,
   error,
   hint,
+  disabled = false,
 }: {
   label: string;
   value: T | null;
@@ -31,6 +32,7 @@ export function SelectField<T extends string>({
   placeholder?: string;
   error?: string | null;
   hint?: string;
+  disabled?: boolean;
 }) {
   const { c } = useTheme();
   const [open, setOpen] = useState(false);
@@ -41,10 +43,13 @@ export function SelectField<T extends string>({
         accessibilityRole="button"
         accessibilityLabel={`${label}: ${current?.label ?? placeholder ?? ''}`}
         onPress={() => setOpen(true)}
+        disabled={disabled}
+        accessibilityState={{ disabled }}
         style={(s) => {
           const state = s as InteractionState;
           return [
             {
+              opacity: disabled ? 0.65 : 1,
               minHeight: size.input,
               borderRadius: radius.input,
               borderWidth: error ? 1.5 : 1,
@@ -66,7 +71,7 @@ export function SelectField<T extends string>({
         <ChevronDown size={20} color={c.textMuted} />
       </Pressable>
       <OptionSheet
-        visible={open}
+        visible={open && !disabled}
         title={label}
         options={options}
         value={value}

@@ -1,3 +1,4 @@
+import '@expo/metro-runtime';
 import React, { useCallback, useEffect } from 'react';
 import { Provider } from 'react-redux';
 import { StatusBar } from 'expo-status-bar';

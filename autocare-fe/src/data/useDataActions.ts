@@ -196,6 +196,7 @@ export function useDataActions() {
             referenceNumber: payload.referenceNumber ?? null,
             notes: payload.notes ?? null,
             recordId: payload.recordId ?? null,
+            attachmentGroupId: payload.attachmentGroupId ?? null,
             createdAt: new Date().toISOString(),
             fileData: payload.fileData,
           };
