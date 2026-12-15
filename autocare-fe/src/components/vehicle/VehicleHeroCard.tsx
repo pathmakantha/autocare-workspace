@@ -15,6 +15,8 @@ import { groupDigits } from '@/utils/format';
 import { fuelLabel, plateDisplay, vehicleCategory, vehicleDisplayName } from '@/utils/vehicle';
 import { VehicleIllustration } from './VehicleIllustration';
 import { VehiclePicture } from './VehiclePicture';
+import { SharedVehicleBadge, useIsOwnedVehicleShared } from './SharedVehicleBadge';
+import { usePlanCopy } from '@/hooks/usePlanCopy';
 import { vehicleBodyStyle } from '@/domain/bodyStyle';
 
 /** Navy hero card: name, plate, illustration, mileage and the primary action. */
@@ -34,6 +36,8 @@ export function VehicleHeroCard({
   const { c, dark } = useTheme();
   const heroId = useSvgId('hero');
   const t = useUi();
+  const copy = usePlanCopy();
+  const shared = useIsOwnedVehicleShared(vehicle.id);
   const reduced = useReducedMotion();
   const [w, setW] = useState(340);
   const [h, setH] = useState(360);
@@ -48,7 +52,7 @@ export function VehicleHeroCard({
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`${name}, ${vehicle.registrationNumber}, ${t.currentMileage} ${groupDigits(Math.round(vehicle.mileage))} ${t.km}. ${actionLabel}`}
+      accessibilityLabel={`${name}, ${vehicle.registrationNumber}, ${t.currentMileage} ${groupDigits(Math.round(vehicle.mileage))} ${t.km}. ${shared ? copy.sharedBadge + '. ' : ''}${actionLabel}`}
       onPress={onPress}
       onLayout={onLayout}
       style={(s) => {
@@ -116,7 +120,12 @@ export function VehicleHeroCard({
             </AppText>
           </View>
         </View>
-        {status && <Badge label={status.label} tone={status.tone} />}
+        {(status || shared) && (
+          <View style={{ gap: space[2], alignItems: 'flex-end' }}>
+            {status && <Badge label={status.label} tone={status.tone} />}
+            {shared && <SharedVehicleBadge />}
+          </View>
+        )}
       </View>
 
       <View style={{ alignItems: 'center', marginTop: space[4], marginBottom: space[2] }}>

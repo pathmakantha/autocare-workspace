@@ -13,6 +13,7 @@ interface VehicleState {
   error: string | null;
   /** True once a fetch has finished (or data was set), so empty means really empty. */
   loaded: boolean;
+  ownedSharedVehicleIds: string[];
 }
 
 const initialState: VehicleState = {
@@ -23,6 +24,7 @@ const initialState: VehicleState = {
   status: 'idle',
   error: null,
   loaded: false,
+  ownedSharedVehicleIds: [],
 };
 
 function normalize(raw: any): Vehicle {
@@ -97,7 +99,17 @@ const vehicleSlice = createSlice({
       state.vehicles = action.payload;
       state.loaded = true;
     },
+    setOwnedSharedVehicleIds(state, action: PayloadAction<string[]>) {
+      state.ownedSharedVehicleIds = action.payload;
+    },
+    setOwnedVehicleShareStatus(state, action: PayloadAction<{ vehicleId: string; shared: boolean }>) {
+      const { vehicleId, shared } = action.payload;
+      const ids = state.ownedSharedVehicleIds;
+      if (shared && !ids.includes(vehicleId)) ids.push(vehicleId);
+      if (!shared) state.ownedSharedVehicleIds = ids.filter((id) => id !== vehicleId);
+    },
     clearVehicles(state) {
+      state.ownedSharedVehicleIds = [];
       state.vehicles = [];
       state.accountPlan = 'free';
       state.proUntil = null;
@@ -143,6 +155,6 @@ const vehicleSlice = createSlice({
   },
 });
 
-export const { addVehicleLocal, updateVehicleLocal, removeVehicleLocal, setVehicles, clearVehicles } =
+export const { addVehicleLocal, updateVehicleLocal, removeVehicleLocal, setVehicles, clearVehicles, setOwnedSharedVehicleIds, setOwnedVehicleShareStatus } =
   vehicleSlice.actions;
 export default vehicleSlice.reducer;
