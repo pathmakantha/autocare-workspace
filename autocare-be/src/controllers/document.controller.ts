@@ -35,6 +35,7 @@ const createSchema = z.object({
   // obviously wrong shapes from getting that far.
   fileData: z.string().min(1).startsWith('data:', 'fileData must be a data URI'),
   mimeType: documentMimeSchema,
+  fileName: z.string().max(255).optional().nullable(),
   // The user can also fill these in by hand on the review screen, ahead of (or instead of)
   // whatever the OCR step comes back with.
   expiry: optionalIsoDate,
@@ -45,7 +46,7 @@ const createSchema = z.object({
   attachmentGroupId: z.string().uuid().optional().nullable(),
 });
 
-const updateSchema = createSchema.partial().omit({ fileData: true, mimeType: true, recordId: true, attachmentGroupId: true });
+const updateSchema = createSchema.partial().omit({ fileData: true, mimeType: true, recordId: true, attachmentGroupId: true, fileName: true });
 
 function serialize(doc: any) {
   const fmt = (d: Date | null) => (d ? d.toISOString().split('T')[0] : null);
@@ -70,6 +71,7 @@ export async function listDocuments(req: Request, res: Response) {
       id: true,
       type: true,
       mimeType: true,
+      fileName: true,
       extractedExpiry: true,
       extractedIssuer: true,
       referenceNumber: true,
@@ -82,7 +84,7 @@ export async function listDocuments(req: Request, res: Response) {
       // (a base64 image) and the vault screen only needs it when viewing one document.
     },
   });
-  res.json({ documents: documents.map(serialize) });
+  res.set('Cache-Control', 'private, no-store').json({ documents: documents.map(serialize) });
 }
 
 export async function getDocument(req: Request, res: Response) {
@@ -93,7 +95,7 @@ export async function getDocument(req: Request, res: Response) {
     where: { id: req.params.documentId, vehicleId: vehicle.id },
   });
   if (!document) return res.status(404).json({ message: 'Document not found' });
-  res.json({ document: serialize(document) });
+  res.set('Cache-Control', 'private, no-store').json({ document: serialize(document) });
 }
 
 export async function createDocument(req: Request, res: Response) {
@@ -142,6 +144,7 @@ export async function createDocument(req: Request, res: Response) {
     attachmentGroupId: d.attachmentGroupId ?? null,
     fileData: d.fileData,
     mimeType: payload.mimeType,
+    fileName: d.fileName?.split(/[\\/]/).pop()?.replace(/[\u0000-\u001F\u007F\u202A-\u202E\u2066-\u2069]/g, '').trim().slice(0, 180) || null,
     extractedExpiry: toDate(finalExpiry),
     extractedIssuer: finalIssuer,
     referenceNumber: finalReference,

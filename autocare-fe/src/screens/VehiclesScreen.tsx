@@ -1,12 +1,14 @@
 import { SharedVehicles } from '@/components/vehicle/VehicleSharing';
 import { usePlanCopy } from '@/hooks/usePlanCopy';
 import { useVehicles } from '@/hooks/useVehicles';
-import React from 'react';
+import React, { useState } from 'react';
 import { View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { ArrowRight, CarFront, Lock, Plus } from 'lucide-react-native';
 import { useAppSelector } from '@/redux/hooks';
+import { PLAN_LIMITS } from '@/redux/slices/settingsSlice';
+import { PlanUpgradeSheet, type UpgradeReason } from '@/components/vehicle/PlanUpgradeSheet';
 import { useUi } from '@/hooks/useUi';
 import { useTheme } from '@/hooks/useTheme';
 import { useBreakpoint } from '@/hooks/useBreakpoint';
@@ -78,7 +80,14 @@ export default function VehiclesScreen() {
   const isGuest = useAppSelector((s) => s.auth.isGuest);
   const copy = usePlanCopy();
   const locked = useAppSelector((s) => s.vehicles.vehicles).filter((vehicle) => vehicle.locked);
-  const guestFull = isGuest && vehicles.length >= 1;
+  const plan = useAppSelector((s) => s.vehicles.accountPlan);
+  const vehicleCount = useAppSelector((s) => s.vehicles.vehicles.length);
+  const atLimit = vehicleCount >= PLAN_LIMITS[isGuest ? 'free' : plan];
+  const [upgrade, setUpgrade] = useState<UpgradeReason | null>(null);
+  const addVehicle = () => {
+    if (atLimit) setUpgrade('vehicle-limit');
+    else navigation.navigate('VehicleForm');
+  };
 
   const [primary, ...others] = vehicles;
   const open = (v: Vehicle) => navigation.navigate('VehicleDetail', { vehicleId: v.id });
@@ -88,8 +97,7 @@ export default function VehiclesScreen() {
       icon={Plus}
       variant={isMobile ? 'secondary' : 'primary'}
       fullWidth={isMobile}
-      onPress={() => navigation.navigate('VehicleForm')}
-      disabled={guestFull}
+      onPress={addVehicle}
     />
   );
 
@@ -114,7 +122,7 @@ export default function VehiclesScreen() {
           title={t.noVehiclesTitle}
           body={t.noVehiclesBody}
           actionLabel={t.addVehicle}
-          onAction={() => navigation.navigate('VehicleForm')}
+          onAction={addVehicle}
         />
       ) : (
         <View style={{ gap: space[4] }}>
@@ -137,16 +145,11 @@ export default function VehiclesScreen() {
             )}
           </View>
           {isMobile && addButton}
-          {guestFull && (
-            <AppText variant="small" color="textMuted" align="center">
-              {t.guestLimitBody}
-            </AppText>
-          )}
         </View>
       )}
       {locked.map((vehicle) => (
         <View key={vehicle.id} style={{ marginTop: space[3] }}>
-          <Card onPress={() => open(vehicle)}>
+          <Card onPress={() => setUpgrade('locked-vehicle')}>
             <View style={{ flexDirection: 'row', gap: space[2], alignItems: 'center' }}>
               <Lock size={18} />
               <AppText variant="title">{vehicle.name}</AppText>
@@ -156,6 +159,7 @@ export default function VehiclesScreen() {
         </View>
       ))}
       {!isGuest && <SharedVehicles />}
+      <PlanUpgradeSheet reason={upgrade} atProLimit={!isGuest && plan !== 'free'} onClose={() => setUpgrade(null)} />
     </Screen>
   );
 }

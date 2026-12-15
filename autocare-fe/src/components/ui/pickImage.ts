@@ -8,7 +8,7 @@ async function normalize(asset: ImagePicker.ImagePickerAsset): Promise<PickedFil
     // JPEG signature rather than the original filename or reported MIME.
     if (asset.base64?.startsWith('/9j/')) {
       return byteLength(asset.base64) > MAX_UPLOAD_BYTES ? 'size' :
-        { uri: asset.uri, base64: asset.base64, mimeType: 'image/jpeg' };
+        { uri: asset.uri, base64: asset.base64, mimeType: 'image/jpeg', fileName: asset.fileName?.slice(0, 255) };
     }
     if (isHeicSelection(asset.mimeType, asset.fileName ?? asset.uri)) {
       const converted = await manipulateAsync(asset.uri, [], {
@@ -17,12 +17,12 @@ async function normalize(asset: ImagePicker.ImagePickerAsset): Promise<PickedFil
       const base64 = converted.base64;
       if (!base64?.startsWith('/9j/')) return 'type';
       return byteLength(base64) > MAX_UPLOAD_BYTES ? 'size' :
-        { uri: converted.uri, base64, mimeType: 'image/jpeg' };
+        { uri: converted.uri, base64, mimeType: 'image/jpeg', fileName: asset.fileName?.slice(0, 255) };
     }
     const mimeType = asset.mimeType?.toLowerCase() || '';
     if (!asset.base64 || !ALLOWED_IMAGE_TYPES.includes(mimeType)) return 'type';
     if (byteLength(asset.base64) > MAX_UPLOAD_BYTES) return 'size';
-    return { uri: asset.uri, base64: asset.base64, mimeType };
+    return { uri: asset.uri, base64: asset.base64, mimeType, fileName: asset.fileName?.slice(0, 255) };
   } catch {
     return 'type';
   }
