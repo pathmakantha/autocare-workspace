@@ -114,6 +114,7 @@ model Document {
   type             String // INSURANCE | LICENSE | REGISTRATION | EMISSION | DRIVING_LICENCE | RECEIPT | OTHER
   fileData         String // base64 data URI of the captured/uploaded image
   mimeType         String
+  fileName          String?
   extractedExpiry  DateTime? // filled in by the OCR step (currently a stub — see src/utils/ocr.ts)
   extractedIssuer  String?
   referenceNumber  String?
