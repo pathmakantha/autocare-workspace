@@ -51,7 +51,7 @@ async function normalize(file: File): Promise<PickedFile | PickError> {
     if (blob.size > MAX_UPLOAD_BYTES) return 'size';
     const dataUrl = await readDataUrl(blob);
     const base64 = dataUrl.slice(dataUrl.indexOf(',') + 1);
-    return { uri: `data:${mimeType};base64,${base64}`, base64, mimeType };
+    return { uri: `data:${mimeType};base64,${base64}`, base64, mimeType, fileName: file.name.slice(0, 255) };
   } catch {
     return 'type';
   }
