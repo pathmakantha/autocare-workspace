@@ -13,9 +13,7 @@ import { Badge, Tone } from '@/components/ui/Badge';
 import { focusRing, InteractionState, webCursor } from '@/components/ui/interaction';
 import { groupDigits } from '@/utils/format';
 import { fuelLabel, plateDisplay, vehicleCategory, vehicleDisplayName } from '@/utils/vehicle';
-import { VehicleIllustration } from './VehicleIllustration';
 import { VehiclePicture } from './VehiclePicture';
-import { vehicleBodyStyle } from '@/domain/bodyStyle';
 
 /** Navy hero card: name, plate, illustration, mileage and the primary action. */
 export function VehicleHeroCard({
@@ -120,11 +118,7 @@ export function VehicleHeroCard({
       </View>
 
       <View style={{ alignItems: 'center', marginTop: space[4], marginBottom: space[2] }}>
-        {vehicle.photo ? (
-          <VehiclePicture vehicle={vehicle} width={illoWidth} radius={radius.card} />
-        ) : (
-          <VehicleIllustration bodyStyle={vehicleBodyStyle(vehicle)} width={illoWidth} />
-        )}
+        <VehiclePicture vehicle={vehicle} width={illoWidth} radius={radius.card} />
       </View>
 
       <View style={{ flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', gap: space[3], flexWrap: 'wrap' }}>

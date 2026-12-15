@@ -96,6 +96,11 @@ const CATALOG: Record<VehicleCategory, Record<string, CatalogModel[]>> = Object.
 
 const key = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, '');
 
+/** Stable make/model identity for art and future model-level features. */
+export function vehicleModelKey(brand = '', model = '') {
+  return key(brand) + ':' + key(model);
+}
+
 export function catalogBrands(category: VehicleCategory): string[] {
   return Object.keys(CATALOG[category]).sort((a, b) => a.localeCompare(b));
 }
