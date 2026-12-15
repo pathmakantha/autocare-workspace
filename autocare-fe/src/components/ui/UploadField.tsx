@@ -1,7 +1,6 @@
 import React from 'react';
 import { Image, Pressable, View, ViewStyle } from 'react-native';
 import { Camera, X } from 'lucide-react-native';
-import * as ImagePicker from 'expo-image-picker';
 import { useTheme } from '@/hooks/useTheme';
 import { useUi } from '@/hooks/useUi';
 import { radius, space } from '@/design/tokens';
@@ -10,34 +9,10 @@ import { IconButton } from './Button';
 import { ProgressBar } from './ProgressBar';
 import { focusRing, InteractionState, webCursor } from './interaction';
 
-export interface PickedFile {
-  uri: string;
-  base64: string;
-  mimeType: string;
-}
-
-// Mirrors the server allowlist (autocare-be/src/utils/validation.ts). SVG is excluded
-// on purpose: it can carry script, which would be stored XSS in the web build.
-export const ALLOWED_IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/heic'];
-export const MAX_UPLOAD_BYTES = 8 * 1024 * 1024;
-
-export type PickError = 'permission' | 'type' | 'size';
-
-export async function pickImage(): Promise<PickedFile | PickError | null> {
-  const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
-  if (!perm.granted) return 'permission';
-  const result = await ImagePicker.launchImageLibraryAsync({
-    base64: true,
-    quality: 0.6,
-    mediaTypes: ImagePicker.MediaTypeOptions.Images,
-  });
-  if (result.canceled || !result.assets?.[0]?.base64) return null;
-  const asset = result.assets[0];
-  const mimeType = asset.mimeType || 'image/jpeg';
-  if (!ALLOWED_IMAGE_TYPES.includes(mimeType)) return 'type';
-  if (Math.floor((asset.base64!.length * 3) / 4) > MAX_UPLOAD_BYTES) return 'size';
-  return { uri: asset.uri, base64: asset.base64!, mimeType };
-}
+import type { PickedFile } from './pickImage.types';
+export type { PickedFile, PickError } from './pickImage.types';
+export { ALLOWED_IMAGE_TYPES, MAX_UPLOAD_BYTES } from './pickImage.types';
+export { pickImage, pickImages } from './pickImage';
 
 /** Dashed drop-zone style picker with preview, remove and upload progress. */
 export function UploadField({
@@ -48,6 +23,7 @@ export function UploadField({
   onRemove,
   progress,
   error,
+  busy = false,
 }: {
   label: string;
   hint: string;
@@ -56,6 +32,7 @@ export function UploadField({
   onRemove: () => void;
   progress?: number | null;
   error?: string | null;
+  busy?: boolean;
 }) {
   const { c } = useTheme();
   const t = useUi();
@@ -91,20 +68,22 @@ export function UploadField({
                 </AppText>
               </>
             ) : (
-              <Pressable accessibilityRole="button" onPress={onPick} hitSlop={8}>
+              <Pressable accessibilityRole="button" onPress={onPick} disabled={busy} hitSlop={8}>
                 <AppText variant="caption" color="accent">
-                  {t.replacePhoto}
+                  {busy ? t.previewLoading : t.replacePhoto}
                 </AppText>
               </Pressable>
             )}
           </View>
-          {progress == null && <IconButton icon={X} label={t.removePhoto} onPress={onRemove} />}
+          {!busy && progress == null && <IconButton icon={X} label={t.removePhoto} onPress={onRemove} />}
         </View>
       ) : (
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={`${label}. ${hint}`}
           onPress={onPick}
+          disabled={busy}
+          accessibilityState={{ busy }}
           style={(s) => {
             const state = s as InteractionState;
             return [
@@ -126,7 +105,7 @@ export function UploadField({
         >
           <Camera size={26} color={c.textMuted} strokeWidth={1.8} />
           <AppText variant="body" color="textMuted" align="center">
-            {label}
+            {busy ? t.previewLoading : label}
           </AppText>
           <AppText variant="caption" color="textSubtle" align="center">
             {hint}

@@ -19,6 +19,7 @@ import { vehicleCategory, vehicleDisplayName } from '@/utils/vehicle';
 import type { Vehicle } from '@/types/vehicle';
 import { Screen } from '@/components/shell/Screen';
 import { VehicleHeroCard } from '@/components/vehicle/VehicleHeroCard';
+import { SharedVehicleBadge, useIsOwnedVehicleShared } from '@/components/vehicle/SharedVehicleBadge';
 import { AppText } from '@/components/ui/AppText';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
@@ -34,8 +35,10 @@ function VehicleRowCard({ vehicle, onPress }: { vehicle: Vehicle; onPress: () =>
   const records = useAppSelector((s) => s.maintenance.records);
   const health = vehicleHealth(vehicle, records, t);
   const name = vehicleDisplayName(vehicle);
+  const shared = useIsOwnedVehicleShared(vehicle.id);
+  const copy = usePlanCopy();
   return (
-    <Card onPress={onPress} accessibilityLabel={`${name}, ${vehicle.registrationNumber}, ${health.label}`}>
+    <Card onPress={onPress} accessibilityLabel={`${name}, ${vehicle.registrationNumber}, ${health.label}${shared ? ', ' + copy.sharedBadge : ''}`}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: space[4] }}>
         <View style={{ width: 92, height: 56, borderRadius: radius.input, backgroundColor: vehicle.photo ? c.heroStart : c.surfaceAlt, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
           <VehiclePicture vehicle={vehicle} width={vehicle.photo ? 92 : 84} radius={0} />
@@ -48,7 +51,10 @@ function VehicleRowCard({ vehicle, onPress }: { vehicle: Vehicle; onPress: () =>
             {vehicle.registrationNumber} · {formatKm(vehicle.mileage, t)}
           </AppText>
         </View>
-        <Badge label={health.label} tone={health.tone} />
+        <View style={{ gap: space[2], alignItems: 'flex-end' }}>
+          <Badge label={health.label} tone={health.tone} />
+          {shared && <SharedVehicleBadge />}
+        </View>
       </View>
       <View style={{ height: 1, backgroundColor: c.border, marginVertical: space[3] }} />
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: space[1] }}>
