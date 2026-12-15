@@ -1,7 +1,7 @@
 import { Request, Response } from 'express';
 import { z } from 'zod';
 import prisma from '../prisma';
-import { hasPro } from '../utils/vehiclePlan';
+import { attachmentEntitlements, attachmentPolicy } from '../utils/attachmentPolicy';
 import { extractDocumentFields, DocumentType } from '../utils/ocr';
 import {
   documentMimeSchema,
@@ -42,12 +42,10 @@ const createSchema = z.object({
   referenceNumber: optionalText(80),
   notes: optionalText(2000),
   recordId: z.string().uuid().optional().nullable(),
+  attachmentGroupId: z.string().uuid().optional().nullable(),
 });
 
-const FREE_RECEIPT_LIMIT = 1;
-const PRO_RECEIPT_LIMIT = 5;
-
-const updateSchema = createSchema.partial().omit({ fileData: true, mimeType: true, recordId: true });
+const updateSchema = createSchema.partial().omit({ fileData: true, mimeType: true, recordId: true, attachmentGroupId: true });
 
 function serialize(doc: any) {
   const fmt = (d: Date | null) => (d ? d.toISOString().split('T')[0] : null);
@@ -76,6 +74,7 @@ export async function listDocuments(req: Request, res: Response) {
       extractedIssuer: true,
       referenceNumber: true,
       recordId: true,
+      attachmentGroupId: true,
       notes: true,
       createdAt: true,
       vehicleId: true,
@@ -130,6 +129,9 @@ export async function createDocument(req: Request, res: Response) {
   const finalIssuer = d.issuer ?? extracted.issuer ?? null;
   const finalReference = d.referenceNumber ?? extracted.referenceNumber ?? null;
 
+  if (d.recordId && d.attachmentGroupId) {
+    return res.status(400).json({ message: 'A file cannot belong to a service and a separate document group' });
+  }
   if (d.recordId && d.type !== 'RECEIPT') {
     return res.status(400).json({ message: 'Only receipts can be linked to service records' });
   }
@@ -137,6 +139,7 @@ export async function createDocument(req: Request, res: Response) {
   const data = {
     type: d.type,
     recordId: d.recordId ?? null,
+    attachmentGroupId: d.attachmentGroupId ?? null,
     fileData: d.fileData,
     mimeType: payload.mimeType,
     extractedExpiry: toDate(finalExpiry),
@@ -148,35 +151,47 @@ export async function createDocument(req: Request, res: Response) {
   };
 
   const recordId = d.recordId;
+  const attachmentGroupId = d.attachmentGroupId;
   let document;
-  if (recordId) {
+  if (recordId || attachmentGroupId) {
     const outcome = await prisma.$transaction(async (tx) => {
-      // Serialize attachments to the same record so concurrent requests cannot
-      // both pass the limit. Verify record ownership in the same transaction.
-      const records = await tx.$queryRaw<{ id: string }[]>`
-        SELECT "id" FROM "MaintenanceRecord"
-        WHERE "id" = ${recordId} AND "vehicleId" = ${vehicle.id}
-        FOR UPDATE
-      `;
-      if (!records.length) return { kind: 'missing' } as const;
+      if (recordId) {
+        // Lock only the target record. A second upload must see the first commit.
+        const records = await tx.$queryRaw<{ id: string }[]>`
+          SELECT "id" FROM "MaintenanceRecord"
+          WHERE "id" = ${recordId} AND "vehicleId" = ${vehicle.id}
+          FOR UPDATE
+        `;
+        if (!records.length) return { kind: 'missing' } as const;
+      } else {
+        // Serializes a new document group across concurrent requests, including
+        // its first upload, without requiring a separate group table.
+        const vehicles = await tx.$queryRaw<{ id: string }[]>`
+          SELECT "id" FROM "Vehicle" WHERE "id" = ${vehicle.id} AND "userId" = ${req.userId!}
+          FOR UPDATE
+        `;
+        if (!vehicles.length) return { kind: 'missing' } as const;
+      }
       const owner = await tx.user.findUniqueOrThrow({
-        where: { id: req.userId! }, select: { proUntil: true },
+        where: { id: req.userId! }, select: attachmentEntitlements,
       });
-      const pro = hasPro(owner.proUntil);
-      const limit = pro ? PRO_RECEIPT_LIMIT : FREE_RECEIPT_LIMIT;
-      // Count any linked legacy documents as well, even if reclassified.
-      const count = await tx.document.count({ where: { vehicleId: vehicle.id, recordId } });
-      if (count >= limit) return { kind: 'limit', pro, limit } as const;
+      const { tier, limit } = attachmentPolicy(owner);
+      const count = await tx.document.count({
+        where: { vehicleId: vehicle.id, ...(recordId ? { recordId } : { attachmentGroupId }) },
+      });
+      if (count >= limit) return { kind: 'limit', tier, limit } as const;
       return { kind: 'created', document: await tx.document.create({ data }) } as const;
     }, { isolationLevel: 'ReadCommitted' });
-    if (outcome.kind === 'missing') return res.status(404).json({ message: 'Service record not found' });
+    if (outcome.kind === 'missing') {
+      return res.status(404).json({ message: recordId ? 'Service record not found' : 'Vehicle not found' });
+    }
     if (outcome.kind === 'limit') {
-      return res.status(outcome.pro ? 409 : 403).json({
-        code: 'SERVICE_RECEIPT_LIMIT',
+      return res.status(outcome.tier === 'homePlus' ? 409 : 403).json({
+        code: 'ATTACHMENT_LIMIT',
         limit: outcome.limit,
-        message: outcome.pro
-          ? 'A service record can have up to 5 receipts.'
-          : 'Free includes one receipt per service record. Multiple receipts require Pro.',
+        tier: outcome.tier,
+        message: 'Current plan allows ' + outcome.limit + ' photo(s) per ' +
+          (recordId ? 'service record.' : 'document group.'),
       });
     }
     document = outcome.document;

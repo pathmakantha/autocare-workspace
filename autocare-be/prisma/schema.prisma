@@ -22,7 +22,9 @@ model User {
   /// Choices that should follow the account to every device (primary vehicle, country,
   /// units, language, reminder timing, plan). Validated by preferences.controller.ts.
   preferences Json?
-  proUntil DateTime?
+  proUntil      DateTime?
+  /// Server-managed Home Plus entitlement used by attachment limits.
+  homePlusUntil DateTime?
   vehicleShares VehicleShare[]
   proCheckouts  ProCheckout[]
   createdAt   DateTime @default(now())
@@ -119,6 +121,8 @@ model Document {
   /// Set on RECEIPT documents attached to a service record. Plain id, no FK: deleting a
   /// record leaves its receipt in the wallet rather than silently destroying it.
   recordId         String?
+  /// Groups images from a single document upload. Old documents are standalone.
+  attachmentGroupId String?
   createdAt        DateTime  @default(now())
   updatedAt        DateTime  @updatedAt
 
@@ -130,6 +134,7 @@ model Document {
 
   @@index([vehicleId])
   @@index([userId])
+  @@index([vehicleId, attachmentGroupId])
 }
 
 // A one-time, short-lived code emailed to a user who is resetting their password.

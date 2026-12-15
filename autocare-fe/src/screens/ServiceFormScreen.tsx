@@ -7,6 +7,7 @@ import { CarFront, Save, Trash2 } from 'lucide-react-native';
 import { useAppSelector } from '@/redux/hooks';
 import { useUi } from '@/hooks/useUi';
 import { useBreakpoint } from '@/hooks/useBreakpoint';
+import { useAttachmentAllowance } from '@/hooks/useAttachmentAllowance';
 import { space } from '@/design/tokens';
 import { fmt } from '@/i18n/ui';
 import { RootStackParamList } from '@/navigation/types';
@@ -46,14 +47,12 @@ export default function ServiceFormScreen() {
   const vehicles = useVehicles();
   const records = useAppSelector((s) => s.maintenance.records);
   const isGuest = useAppSelector((s) => s.auth.isGuest);
-  const { accountPlan, proUntil } = useAppSelector((s) => s.vehicles);
+  const { limit: receiptLimit, hint: receiptLimitHint } = useAttachmentAllowance('receipt');
   const [savedRecordId, setSavedRecordId] = useState(route.params?.recordId);
   const documents = useAppSelector((s) => s.documents.documents);
   const attached = useMemo(() => savedRecordId
     ? documents.filter((d) => d.recordId === savedRecordId) : [], [documents, savedRecordId]);
   const attachedCount = attached.length;
-  const hasPro = !isGuest && accountPlan === 'family' && !!proUntil && Date.parse(proUntil) > Date.now();
-  const receiptLimit = hasPro ? 5 : 1;
   const currency = useAppSelector((s) => s.settings.currency);
   const existing = savedRecordId ? records.find((r) => r.id === savedRecordId) : undefined;
 
@@ -104,7 +103,7 @@ export default function ServiceFormScreen() {
     if (picking || saving) return;
     setFormError(null);
     if (receipts.length && attachedCount + receipts.length > receiptLimit) {
-      setReceiptError(hasPro ? t.receiptProLimit : t.receiptFreeLimit);
+      setReceiptError(receiptLimitHint);
       return;
     }
     const next: Errors = {};
@@ -256,7 +255,7 @@ export default function ServiceFormScreen() {
         </View>
         <ServiceNotesField value={notes.text} formatted={notes.formatted}
           onChange={(text, formatted) => setNotes({ text, formatted })} />
-        <FieldShell label={t.serviceReceiptPhotos} hint={hasPro ? t.receiptProLimit : t.receiptFreeLimit} error={receiptError}>
+        <FieldShell label={t.serviceReceiptPhotos} hint={receiptLimitHint} error={receiptError}>
           {attachedCount > 0 && (
             <AppText variant="caption" color="textMuted">{fmt(t.receiptAttachedCount, { count: attachedCount })}</AppText>
           )}
@@ -278,7 +277,7 @@ export default function ServiceFormScreen() {
           ))}
           {remainingSlots > 0 && (
             <UploadField
-              label={hasPro ? t.addReceiptPhotos : t.addReceipt}
+              label={receiptLimit > 1 ? t.addReceiptPhotos : t.addReceipt}
               hint={t.receiptFormats}
               file={null}
               onPick={() => pick()}
