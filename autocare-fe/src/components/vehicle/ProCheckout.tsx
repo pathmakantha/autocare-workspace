@@ -3,6 +3,7 @@ import { Platform, View } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import apiClient from '@/api/client';
 import { Button } from '@/components/ui/Button';
+import { Badge } from '@/components/ui/Badge';
 import { AppText } from '@/components/ui/AppText';
 import { Sheet } from '@/components/ui/Sheet';
 import { TextField } from '@/components/ui/TextField';
@@ -40,7 +41,7 @@ function openPayHere(action: string, fields: Record<string, string>) {
 // Paid plans stay "Coming soon" until payments are ready. Set EXPO_PUBLIC_CHECKOUT_ENABLED=1 to open checkout.
 const checkoutEnabled = process.env.EXPO_PUBLIC_CHECKOUT_ENABLED === '1';
 
-export function ProCheckout() {
+export function ProCheckout({ currentPlan = false }: { currentPlan?: boolean }) {
   const copy = usePlanCopy();
   const ui = useUi();
   const confirm = useConfirm();
@@ -118,11 +119,11 @@ export function ProCheckout() {
   const labels = { firstName: copy.billingFirstName, lastName: copy.billingLastName, phone: copy.billingPhone, address: copy.billingAddress, city: copy.billingCity };
   const renews = !!status?.active;
   if (!checkoutEnabled && !renews) {
-    return <AppText variant="small" color="textMuted" style={{ marginTop: space[2] }}>{copy.coming}</AppText>;
+    return currentPlan ? null : <Badge label={copy.homePlusStatus} />;
   }
   return (
     <View style={{ gap: space[2], marginTop: space[2] }}>
-      <AppText variant="label">{copy.proPrice}</AppText>
+      {(status?.available || renews) && <AppText variant="label">{copy.proPrice}</AppText>}
       {status?.sandbox && <AppText variant="caption">{copy.sandbox}</AppText>}
       {payment === 'returned' && <AppText variant="small">{copy.verifyingPayment}</AppText>}
       {payment === 'cancelled' && <AppText variant="small">{copy.checkoutCancelled}</AppText>}
@@ -130,7 +131,7 @@ export function ProCheckout() {
         renews ? <Button label={copy.cancelRenewal} variant="secondary" loading={loading} onPress={cancel} />
           : status.covered ? <AppText variant="small">{copy.cancelRenewalBody}</AppText>
           : <Button label={status.pending ? copy.verifyingPayment : copy.payHere} loading={loading} disabled={status.pending} onPress={() => { setError(''); setOpen(true); }} />
-      ) : <AppText variant="small" color="textMuted">{copy.coming}</AppText>}
+      ) : !currentPlan && <Badge label={copy.homePlusStatus} />}
       {error && !open ? <AppText color="dangerText" accessibilityRole="alert">{error}</AppText> : null}
       <Sheet visible={open} onClose={() => setOpen(false)} title={copy.payHere} subtitle={copy.renewsMonthly}
         footer={<Button label={copy.payHere} loading={loading} disabled={billingFields.some((field) => !values[field].trim())} onPress={start} />}>

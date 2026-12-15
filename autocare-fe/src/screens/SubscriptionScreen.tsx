@@ -1,9 +1,11 @@
-import { ProCheckout } from '@/components/vehicle/ProCheckout';
-import React from 'react';
-import { Check } from 'lucide-react-native';
+import type { ReactNode } from 'react';
+import { CarFront, Check, Layers3, Users } from 'lucide-react-native';
+import type { LucideIcon } from 'lucide-react-native';
 import { View } from 'react-native';
+import { ProCheckout } from '@/components/vehicle/ProCheckout';
 import { useAppSelector } from '@/redux/hooks';
 import { PLAN_LIMITS } from '@/redux/slices/settingsSlice';
+import { useBreakpoint } from '@/hooks/useBreakpoint';
 import { useTheme } from '@/hooks/useTheme';
 import { useTranslation } from '@/hooks/useTranslation';
 import { useUi } from '@/hooks/useUi';
@@ -13,82 +15,84 @@ import { Screen } from '@/components/shell/Screen';
 import { AppText } from '@/components/ui/AppText';
 import { Badge } from '@/components/ui/Badge';
 import { Card } from '@/components/ui/Card';
-import { HeroSurface } from '@/components/ui/HeroSurface';
 import { ProgressBar } from '@/components/ui/ProgressBar';
-
-function PlanFeatures({ items, included }: { items: string[]; included?: string }) {
-  const { c } = useTheme();
-  return (
-    <View style={{ gap: space[2] }}>
-      {included && <AppText variant="label">{included}</AppText>}
-      {items.map((item) => (
-        <View key={item} style={{ flexDirection: 'row', alignItems: 'flex-start', gap: space[2] }}>
-          <Check size={16} color={c.accent} style={{ marginTop: 3 }} />
-          <AppText variant="small" style={{ flex: 1 }}>{item}</AppText>
-        </View>
-      ))}
-    </View>
-  );
-}
 
 const showPlanPreview = process.env.EXPO_PUBLIC_PLANS_PREVIEW === '1';
 
+function PlanCard({ title, capacity, icon: Icon, highlighted, status, items, supplement, action }: {
+  title: string; capacity: string; icon: LucideIcon; highlighted?: boolean;
+  status?: string; items: string[]; supplement?: ReactNode; action?: ReactNode;
+}) {
+  const { c } = useTheme();
+  return (
+    <Card flat style={{ flex: 1, minWidth: 0, padding: space[4], gap: space[3], borderColor: highlighted ? c.accent : c.border }}>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space[2] }}>
+        <View style={{ width: 36, height: 36, alignItems: 'center', justifyContent: 'center', borderRadius: radius.sm, backgroundColor: highlighted ? c.accentSoft : c.surfaceAlt }}>
+          <Icon size={18} color={highlighted ? c.accent : c.textMuted} />
+        </View>
+        <AppText variant="title" accessibilityRole="header" style={{ flexShrink: 1 }}>{title}</AppText>
+        {status && <Badge label={status} tone={highlighted ? 'info' : 'neutral'} />}
+      </View>
+      <AppText variant="h2">{capacity}</AppText>
+      {supplement}
+      <View style={{ borderTopWidth: 1, borderTopColor: c.border, paddingTop: space[3], gap: space[2], flexGrow: 1 }}>
+        {items.map((item) => (
+          <View key={item} style={{ flexDirection: 'row', alignItems: 'flex-start', gap: space[2] }}>
+            <Check size={15} color={c.accent} style={{ marginTop: 3 }} />
+            <AppText variant="small" style={{ flex: 1 }}>{item}</AppText>
+          </View>
+        ))}
+      </View>
+      {action}
+    </Card>
+  );
+}
+
 export default function SubscriptionScreen() {
   const { c } = useTheme();
+  const { width } = useBreakpoint();
+  const columns = width >= 1200;
   const t = useTranslation();
   const ui = useUi();
   const copy = usePlanCopy();
   const plan = useAppSelector((s) => s.vehicles.accountPlan);
   const vehicleCount = useAppSelector((s) => s.vehicles.vehicles.filter((v) => !v.locked).length);
   const limit = PLAN_LIMITS[plan];
-  const current = plan === 'family' ? copy.pro : t.planFree;
+  const isHome = plan === 'family';
 
   return (
-    <Screen back narrow title={t.subscription} crumbs={[ui.profileTitle, t.subscription]}>
-      <HeroSurface style={{ padding: space[5], borderRadius: radius.card, gap: space[2] }}>
-        <AppText variant="overline" color={c.onHeroMuted}>{t.currentPlan}</AppText>
-        <AppText variant="h2" color={c.onHero}>{current}</AppText>
-        <AppText variant="label" color={c.onHero} tabular>{vehicleCount} / {limit} {t.vehiclesUsed}</AppText>
-        <ProgressBar value={Math.min(100, (vehicleCount / limit) * 100)} color={c.onHero} trackColor="rgba(255,255,255,0.22)" label={t.vehiclesUsed} />
-      </HeroSurface>
-      <View style={{ gap: space[3], marginTop: space[5] }}>
-        <Card style={{ gap: space[3] }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: space[2] }}>
-            <AppText variant="title">{t.planFree}</AppText>
-            {plan === 'free' && <Badge label={t.currentLabel} tone="info" />}
+    <Screen back title={t.subscription} crumbs={[ui.profileTitle, t.subscription]}>
+      <View style={{ gap: space[4] }}>
+        <Card flat style={{ padding: space[4], flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space[3] }}>
+          <View style={{ flexGrow: 1, gap: space[1] }}>
+            <AppText variant="caption" color="textMuted">{t.currentPlan}</AppText>
+            <AppText variant="title">{isHome ? copy.pro : t.planFree}</AppText>
           </View>
-          <PlanFeatures items={[
-            t.freeDesc, copy.planLogs, copy.planInAppReminders,
-            copy.planDocuments, copy.planFuelStats, copy.planReports,
-          ]} />
-          <AppText variant="small" color="textMuted">{copy.planEmailProOnly}</AppText>
-        </Card>
-        <Card style={{ gap: space[3] }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: space[2] }}>
-            <AppText variant="title">{copy.pro}</AppText>
-            {plan === 'family' ? <Badge label={t.currentLabel} tone="info" /> : <Badge label={copy.homePlusStatus} tone="info" />}
+          <View style={{ minWidth: 138, maxWidth: 250, flexGrow: 1, gap: space[2] }}>
+            <AppText variant="small" color="textMuted" tabular>{vehicleCount} / {limit} {t.vehiclesUsed}</AppText>
+            <ProgressBar value={(vehicleCount / limit) * 100} color={c.accent} label={t.vehiclesUsed} />
           </View>
-          <PlanFeatures included={copy.includesFree} items={[copy.proLimit, copy.planSharing, copy.planEmailReminders]} />
-          {showPlanPreview && <View style={{ gap: space[1], padding: space[3], borderRadius: radius.input, backgroundColor: c.surfaceAlt }}>
-            <AppText variant="label">{copy.upcomingPro}</AppText>
-            <AppText variant="small">{copy.upcomingProPrice}</AppText>
-            <AppText variant="small" color="accent">{copy.upcomingProSavings}</AppText>
-          </View>}
-          <ProCheckout />
         </Card>
-        {showPlanPreview && <>
-        <Card style={{ gap: space[3] }}>
-          <AppText variant="title">RiyaLog Home Plus</AppText>
-          <Badge label={copy.homePlusStatus} tone="info" />
-          <PlanFeatures included={copy.includesHome} items={[copy.homePlusLimit, copy.planSharing, copy.planEmailReminders]} />
-          <AppText variant="small">{copy.homePlusPrice}</AppText>
-          <AppText variant="small" color="accent">{copy.homePlusSavings}</AppText>
-        </Card>
-        <Card style={{ gap: space[2] }}>
+
+        <View style={{ flexDirection: columns ? 'row' : 'column', alignItems: 'stretch', gap: space[3] }}>
+          <PlanCard title={t.planFree} capacity={copy.freeVehicles} icon={CarFront}
+            status={isHome ? undefined : t.currentLabel} items={[copy.planLogs, copy.planInAppReminders, copy.planDocuments, copy.planFuelStats, copy.planReports]} />
+          <PlanCard title={copy.pro} capacity={copy.homeVehicles} icon={Users} highlighted
+            status={isHome ? t.currentLabel : undefined} items={[copy.includesFree, copy.planSharing, copy.planEmailReminders]}
+            supplement={showPlanPreview && <View style={{ gap: space[1] }}>
+              <AppText variant="label">{copy.upcomingProPrice}</AppText>
+              <AppText variant="caption" color="textMuted">{copy.upcomingPro}</AppText>
+            </View>}
+            action={<ProCheckout currentPlan={isHome} />} />
+          <PlanCard title="RiyaLog Home Plus" capacity={copy.plusVehicles} icon={Layers3} status={copy.homePlusStatus}
+            items={[copy.includesHome]}
+            supplement={showPlanPreview && <AppText variant="label">{copy.homePlusPrice}</AppText>} />
+        </View>
+
+        {showPlanPreview && <Card flat style={{ padding: space[4], flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: space[2] }}>
           <AppText variant="title">RiyaLog Business</AppText>
           <AppText variant="small" color="textMuted">{copy.businessQuote}</AppText>
-        </Card>
-        </>}
+        </Card>}
       </View>
     </Screen>
   );
