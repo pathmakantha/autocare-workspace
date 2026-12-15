@@ -1,6 +1,7 @@
 import { Request, Response } from 'express';
 import { z } from 'zod';
 import prisma from '../prisma';
+import { hasPro } from '../utils/vehiclePlan';
 import { extractDocumentFields, DocumentType } from '../utils/ocr';
 import {
   documentMimeSchema,
@@ -42,6 +43,9 @@ const createSchema = z.object({
   notes: optionalText(2000),
   recordId: z.string().uuid().optional().nullable(),
 });
+
+const FREE_RECEIPT_LIMIT = 1;
+const PRO_RECEIPT_LIMIT = 5;
 
 const updateSchema = createSchema.partial().omit({ fileData: true, mimeType: true, recordId: true });
 
@@ -126,29 +130,59 @@ export async function createDocument(req: Request, res: Response) {
   const finalIssuer = d.issuer ?? extracted.issuer ?? null;
   const finalReference = d.referenceNumber ?? extracted.referenceNumber ?? null;
 
-  // A receipt may point at a service record, but only one on this same vehicle — the id
-  // comes from the client, so it is checked rather than trusted.
-  let recordId: string | null = null;
-  if (d.recordId) {
-    const record = await prisma.maintenanceRecord.findFirst({ where: { id: d.recordId, vehicleId: vehicle.id } });
-    if (!record) return res.status(404).json({ message: 'Service record not found' });
-    recordId = record.id;
+  if (d.recordId && d.type !== 'RECEIPT') {
+    return res.status(400).json({ message: 'Only receipts can be linked to service records' });
   }
 
-  const document = await prisma.document.create({
-    data: {
-      type: d.type,
-      recordId,
-      fileData: d.fileData,
-      mimeType: payload.mimeType,
-      extractedExpiry: toDate(finalExpiry),
-      extractedIssuer: finalIssuer,
-      referenceNumber: finalReference,
-      notes: d.notes || null,
-      vehicleId: vehicle.id,
-      userId: req.userId!,
-    },
-  });
+  const data = {
+    type: d.type,
+    recordId: d.recordId ?? null,
+    fileData: d.fileData,
+    mimeType: payload.mimeType,
+    extractedExpiry: toDate(finalExpiry),
+    extractedIssuer: finalIssuer,
+    referenceNumber: finalReference,
+    notes: d.notes || null,
+    vehicleId: vehicle.id,
+    userId: req.userId!,
+  };
+
+  const recordId = d.recordId;
+  let document;
+  if (recordId) {
+    const outcome = await prisma.$transaction(async (tx) => {
+      // Serialize attachments to the same record so concurrent requests cannot
+      // both pass the limit. Verify record ownership in the same transaction.
+      const records = await tx.$queryRaw<{ id: string }[]>`
+        SELECT "id" FROM "MaintenanceRecord"
+        WHERE "id" = ${recordId} AND "vehicleId" = ${vehicle.id}
+        FOR UPDATE
+      `;
+      if (!records.length) return { kind: 'missing' } as const;
+      const owner = await tx.user.findUniqueOrThrow({
+        where: { id: req.userId! }, select: { proUntil: true },
+      });
+      const pro = hasPro(owner.proUntil);
+      const limit = pro ? PRO_RECEIPT_LIMIT : FREE_RECEIPT_LIMIT;
+      // Count any linked legacy documents as well, even if reclassified.
+      const count = await tx.document.count({ where: { vehicleId: vehicle.id, recordId } });
+      if (count >= limit) return { kind: 'limit', pro, limit } as const;
+      return { kind: 'created', document: await tx.document.create({ data }) } as const;
+    }, { isolationLevel: 'ReadCommitted' });
+    if (outcome.kind === 'missing') return res.status(404).json({ message: 'Service record not found' });
+    if (outcome.kind === 'limit') {
+      return res.status(outcome.pro ? 409 : 403).json({
+        code: 'SERVICE_RECEIPT_LIMIT',
+        limit: outcome.limit,
+        message: outcome.pro
+          ? 'A service record can have up to 5 receipts.'
+          : 'Free includes one receipt per service record. Multiple receipts require Pro.',
+      });
+    }
+    document = outcome.document;
+  } else {
+    document = await prisma.document.create({ data });
+  }
 
   const vehicleField = VEHICLE_EXPIRY_FIELD[d.type as keyof typeof VEHICLE_EXPIRY_FIELD];
   if (vehicleField && finalExpiry) {

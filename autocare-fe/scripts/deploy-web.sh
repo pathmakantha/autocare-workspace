@@ -21,6 +21,12 @@ cp scripts/web-vercel.json "$OUT/vercel.json"
 if [ -d "$OUT/assets/node_modules" ]; then
   mv "$OUT/assets/node_modules" "$OUT/assets/vendor"
   for f in "$OUT"/_expo/static/js/web/*.js; do
+    # Leave unchanged split bundles at the names embedded in Metro's loader.
+    grep -Fq '/assets/node_modules/' "$f" || continue
+    if [[ "$(basename "$f")" != AppEntry-* ]]; then
+      echo "Unexpected font paths in split web bundle: $(basename "$f")" >&2
+      exit 1
+    fi
     sed -i.bak 's#/assets/node_modules/#/assets/vendor/#g' "$f" && rm "$f.bak"
     new="$(dirname "$f")/AppEntry-$(shasum "$f" | cut -c1-32).js"
     mv "$f" "$new"
