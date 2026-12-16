@@ -41,3 +41,7 @@ export function localizedUrls(path: (locale: Locale) => string) {
     'x-default': siteUrl(path('en')),
   };
 }
+
+export function refundsPath(locale: Locale) {
+  return `/${locale}/refunds`;
+}

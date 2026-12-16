@@ -20,11 +20,13 @@ CI runs both commands on pull requests and before web deployment. Failed browser
 
 ## Deployed staging
 
-Run manually after a successful staging deployment. This uses stag.riyalog.com and the staging API, creates four disposable Free accounts, and deletes them afterward. Registration is rate limited, so avoid repeated full runs in a short window. For a read-only Guest check use the second command.
+Run manually after a successful staging deployment. This uses stag.riyalog.com and the staging API, creates five disposable accounts, and deletes them afterward. Registration is rate limited, so avoid repeated full runs in a short window. For a read-only Guest check use the second command.
 
 ```sh
 npm run staging --prefix qa
 RIYALOG_STAGING=1 QA_CHROME=chrome npm run browser --prefix qa -- --grep 'guest|translations'
 ```
+
+The payment test intercepts the sandbox form locally and verifies signed notifications using disposable keys. To run the simulator instead set QA_SIMULATE=1 and pass -- --grep prepaid to the browser command. On deployed staging the test never submits a form to PayHere. It exercises the simulator when enabled.
 
 The suite has no production target. It does not exercise checkout, external OAuth, email delivery, or native builds.

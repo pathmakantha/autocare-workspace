@@ -90,7 +90,7 @@ export default {
     }), { 'Cache-Control': 'no-cache', 'X-Robots-Tag': staging ? 'noindex, nofollow' : 'noindex, follow' });
 
     // The localized terms are drafts; keep them unpublished in production.
-    if (!staging && /^\/(?:en|si|ta)\/terms(?:[/.]|$)/.test(url.pathname)) {
+    if (!staging && /^\/(?:en|si|ta)\/(?:terms|refunds)(?:[/.]|$)/.test(url.pathname)) {
       return ['GET', 'HEAD'].includes(request.method) ? notFound() : respond(new Response('Not found', { status: 404 }));
     }
 

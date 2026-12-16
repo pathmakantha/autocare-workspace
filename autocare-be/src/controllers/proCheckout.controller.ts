@@ -9,14 +9,14 @@ import {
 const site = 'https://riyalog.com';
 const api = 'https://autocare-be.vercel.app/api';
 const checkoutWindow = 45 * 60_000;
-const billing = z.object({
+export const billing = z.object({
   firstName: z.string().trim().min(1).max(80),
   lastName: z.string().trim().min(1).max(80),
   phone: z.string().trim().regex(/^\+?[0-9 ()-]{9,20}$/),
   address: z.string().trim().min(3).max(180),
   city: z.string().trim().min(2).max(80),
 });
-const callback = z.object({
+export const callback = z.object({
   merchant_id: z.string().max(40),
   order_id: z.string().uuid(),
   subscription_id: z.string().regex(/^\d{1,16}$/).optional(),

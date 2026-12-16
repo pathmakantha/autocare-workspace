@@ -44,9 +44,32 @@ test('draft Terms are staging-only and staging is not indexed', async () => {
   for (const lang of ['en', 'si', 'ta']) {
     const path = '/' + lang + '/terms';
     assert.equal((await visit(path)).status, 404);
+    assert.equal((await visit('/' + lang + '/refunds')).status, 404);
     const preview = await visit(path, true);
     assert.equal(preview.status, 200);
     assert.match(preview.headers.get('X-Robots-Tag'), /noindex/);
   }
   assert.match(await (await visit('/robots.txt', true)).text(), /Disallow: \//);
+});
+
+import { expiry, offers, stagingBilling } from '../autocare-be/src/billing/prepaid.ts';
+
+test('prepaid prices and calendar periods match the plan cards', () => {
+  assert.deepEqual(Object.values(offers).map(x => [x.amount, x.months, x.plus]), [
+    ['390.00', 1, false], ['3900.00', 12, false], ['990.00', 1, true], ['9900.00', 12, true],
+  ]);
+  assert.equal(expiry(new Date('2027-01-31T03:00Z'), 1).toISOString(), '2027-02-28T03:00:00.000Z');
+  assert.equal(expiry(new Date('2028-02-29T03:00Z'), 12).toISOString(), '2029-02-28T03:00:00.000Z');
+});
+
+test('prepaid test routes require explicit staging opt-in and reject other Vercel projects', () => {
+  const env = process.env;
+  try {
+    process.env = {};
+    assert.equal(stagingBilling(), false);
+    process.env = { VERCEL: '1', RIYALOG_LITE_STAGE: '1', VERCEL_PROJECT_PRODUCTION_URL: 'autocare-be.vercel.app' };
+    assert.equal(stagingBilling(), false);
+    process.env.VERCEL_PROJECT_PRODUCTION_URL = 'riyalog-staging-api.vercel.app';
+    assert.equal(stagingBilling(), true);
+  } finally { process.env = env; }
 });
