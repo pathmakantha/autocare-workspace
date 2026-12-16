@@ -123,7 +123,7 @@ async function withAccount(request, run) {
   async function call(path, method = 'GET', data, status = 200) {
     const response = await request.fetch(api + path, { method, headers, data, maxRedirects: 0 });
     expect([].concat(status), method + ' ' + path).toContain(response.status());
-    if (status !== 204) return response.json();
+    if (response.headers()['content-type']?.includes('application/json')) return response.json();
   }
   try {
     const { vehicle: created } = await call('/vehicles', 'POST', vehicle, 201);
@@ -180,7 +180,8 @@ test('signed-in wallet loads a private file on demand and opens the saved bytes'
   });
 });
 
-test('service, reminders, expenses and concurrent Free uploads', async ({ request }) => {
+test('service, reminders, expenses and concurrent Free uploads', async ({ request }, info) => {
+  test.skip(info.project.name !== 'chrome-1440');
   await withAccount(request, async ({ path, call }) => {
     const date = '2026-12-01';
     for (const [type, key, data, change] of [
@@ -239,4 +240,93 @@ test('guest PNG thumbnail and detail preview both decode', async ({ page }) => {
   await expect.poll(decoded).toBeGreaterThanOrEqual(1);
   await text(page, name).click();
   await expect.poll(decoded).toBeGreaterThanOrEqual(2);
+});
+
+// One checkout per viewport, within the five-registration budget.
+test('prepaid checkout only activates after confirmation', async ({ page, request }) => {
+  await withAccount(request, async ({ token, call }) => {
+    await session(page, 'en', token);
+    await page.goto('/profile/plan');
+    await expect(text(page, 'Test prepaid access')).toBeVisible();
+    const base = '/billing/lite';
+    const status = await call(base);
+    await call(base, 'POST', { offer: 'homeMonth', amount: '1.00' }, 400);
+    if (status.simulation) {
+      await text(page, 'Home · 1 month · LKR 390').click();
+      await text(page, 'Start simulation').click();
+      await text(page, 'Simulate failure').click();
+      await expect(text(page, /Payment failed · Home/)).toBeVisible();
+      await text(page, 'Home · 1 year · LKR 3,900').click();
+      await text(page, 'Start simulation').click();
+      await text(page, 'Cancel simulation').click();
+      await expect(text(page, /Cancelled · Home/)).toBeVisible();
+      expect((await call('/vehicles')).plan).toBe('free');
+      await text(page, 'Home Plus · 1 year · LKR 9,900').click();
+      await text(page, 'Start simulation').click();
+      await text(page, 'Simulate success').click();
+      await expect(text(page, /Payment confirmed · Home Plus/)).toBeVisible();
+      await expect(text(page, /1 \/ 10/)).toBeVisible();
+      expect((await call('/vehicles')).attachmentPolicy.limit).toBe(5);
+      return;
+    }
+    if (staging) {
+      // Never submit merchant forms from unattended CI.
+      await text(page, 'Home · 1 month · LKR 390').click();
+      await expect(text(page, 'Continue to PayHere')).toBeVisible();
+      return;
+    }
+    const { createHash } = require('node:crypto');
+    const md5 = v => createHash('md5').update(v).digest('hex').toUpperCase();
+    const secret = md5('temporary-local-test-key');
+    const billing = { firstName: 'QA', lastName: 'Fixture', phone: '0000000000', address: 'Test address', city: 'Colombo' };
+    async function notify(id, amount, code, invalid = false) {
+      const response = await request.post(api + base + '/notify', { form: {
+        merchant_id: 'local-fixture', order_id: id, payhere_currency: 'LKR', payhere_amount: amount,
+        status_code: code, md5sig: invalid ? '0'.repeat(32) : md5('local-fixture' + id + amount + 'LKR' + code + secret),
+      } });
+      return response.status();
+    }
+    // Intercept the hosted form locally. No card data or test orders leave the machine.
+    await text(page, 'Home · 1 month · LKR 390').click();
+    const inputs = page.locator('input:visible');
+    await expect(inputs).toHaveCount(5);
+    for (const [index, value] of Object.values(billing).entries()) await inputs.nth(index).fill(value);
+    const sandbox = 'https://sandbox.payhere.lk/pay/checkout';
+    await page.route(sandbox, route => route.fulfill({ contentType: 'text/html', body: 'Test checkout' }));
+    const post = page.waitForRequest(sandbox);
+    await text(page, 'Continue to PayHere').click();
+    const form = new URLSearchParams((await post).postData());
+    expect(form.get('amount')).toBe('390.00');
+    expect(form.has('recurrence')).toBe(false);
+    expect(form.get('return_url')).toBe('https://stag.riyalog.com/profile/plan?lite=returned');
+    expect(await notify(form.get('order_id'), '390.00', '-1')).toBe(200);
+    for (const [offer, amount, code] of [['homeMonth', '390.00', '-1'], ['homeYear', '3900.00', '-2'],
+      ['plusMonth', '990.00', '2'], ['plusYear', '9900.00', '2']]) {
+      const body = { offer, billing };
+      const { fields, action } = await call(base, 'POST', body, 201);
+      expect(action).toBe('https://sandbox.payhere.lk/pay/checkout');
+      const id = fields.order_id;
+      expect(fields.amount).toBe(amount);
+      expect(fields.hash).toBe(md5('local-fixture' + id + amount + 'LKR' + secret));
+      expect(fields).not.toHaveProperty('recurrence');
+      expect(fields).not.toHaveProperty('duration');
+      expect(fields.notify_url).toBe('https://riyalog-staging-api.vercel.app/api/billing/lite/notify');
+      await call(base, 'POST', body, 409);
+      await call(base + '/simulate', 'POST', { id, code: '2' }, 404);
+      expect(await notify(id, '1.00', '2')).toBe(403);
+      expect(await notify(id, amount, '2', true)).toBe(403);
+      expect(await notify(id, amount, '0')).toBe(200);
+      expect((await call('/vehicles')).plan).toBe('free');
+      expect(await notify(id, amount, code)).toBe(200);
+      const result = (await call(base)).orders[0];
+      expect(result.status).toBe(code === '2' ? 'PAID' : code === '-1' ? 'CANCELLED' : 'FAILED');
+      if (code === '2') {
+        expect(await notify(id, amount, code)).toBe(200);
+        expect((await call(base)).orders[0].paidUntil).toBe(result.paidUntil);
+        expect((await call('/vehicles')).attachmentPolicy.limit).toBe(5);
+        expect(await notify(id, amount, '-3')).toBe(200);
+        expect((await call('/vehicles')).plan).toBe('free');
+      }
+    }
+  });
 });

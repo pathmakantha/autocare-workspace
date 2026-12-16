@@ -150,5 +150,7 @@ const ta: typeof en = {
 
 export function usePlanCopy() {
   const language = useAppSelector((state) => state.settings.language);
-  return language === 'si' ? si : language === 'ta' ? ta : en;
+  const plus = useAppSelector(state => state.vehicles.attachmentPolicy?.tier === 'homePlus');
+  const copy = language === 'si' ? si : language === 'ta' ? ta : en;
+  return plus ? { ...copy, proLimit: 'RiyaLog Home Plus · ' + copy.plusVehicles } : copy;
 }

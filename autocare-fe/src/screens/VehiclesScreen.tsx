@@ -81,8 +81,9 @@ export default function VehiclesScreen() {
   const copy = usePlanCopy();
   const locked = useAppSelector((s) => s.vehicles.vehicles).filter((vehicle) => vehicle.locked);
   const plan = useAppSelector((s) => s.vehicles.accountPlan);
+  const plus = useAppSelector(s => s.vehicles.attachmentPolicy?.tier === 'homePlus') && plan === 'family';
   const vehicleCount = useAppSelector((s) => s.vehicles.vehicles.length);
-  const atLimit = vehicleCount >= PLAN_LIMITS[isGuest ? 'free' : plan];
+  const atLimit = vehicleCount >= (plus && !isGuest ? 10 : PLAN_LIMITS[isGuest ? 'free' : plan]);
   const [upgrade, setUpgrade] = useState<UpgradeReason | null>(null);
   const addVehicle = () => {
     if (atLimit) setUpgrade('vehicle-limit');

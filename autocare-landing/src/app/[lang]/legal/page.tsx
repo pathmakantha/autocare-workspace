@@ -1,3 +1,4 @@
+import { prepaid } from '@/i18n/prepaid';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
@@ -6,7 +7,7 @@ import { getDictionary, hasLocale } from '@/i18n';
 import { publicInfo } from '@/i18n/publicInfo';
 import { APP_URL } from '@/lib/media';
 import { pageMetadata } from '@/lib/metadata';
-import { contactPath, legalPath, privacyPath, termsPath } from '@/lib/site';
+import { contactPath, legalPath, privacyPath, refundsPath, termsPath } from '@/lib/site';
 
 type Props = { params: Promise<{ lang: string }> };
 
@@ -28,6 +29,7 @@ export default async function LegalPage({ params }: Props) {
       <div className="public-links">
         <Link href={privacyPath(lang)}>{getDictionary(lang).footer.privacy}</Link>
         {process.env.NEXT_PUBLIC_TERMS_PREVIEW === '1' && <Link href={termsPath(lang)}>{t.terms}</Link>}
+        {process.env.NEXT_PUBLIC_TERMS_PREVIEW === '1' && <Link href={refundsPath(lang)}>{prepaid[lang].title}</Link>}
         <a href={`${APP_URL}/profile/privacy?lang=${lang}`}>{t.accountPrivacy}</a>
         <Link href={contactPath(lang)}>{t.contact}</Link>
       </div>

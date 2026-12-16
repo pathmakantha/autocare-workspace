@@ -22,11 +22,11 @@ export type PayHereConfig = NonNullable<ReturnType<typeof payHereConfig>>;
 
 const md5 = (value: string) => createHash('md5').update(value).digest('hex').toUpperCase();
 
-export function checkoutHash(config: PayHereConfig, orderId: string) {
-  return md5(config.merchantId + orderId + PRO_AMOUNT + PRO_CURRENCY + md5(config.secret));
+export function checkoutHash(config: Pick<PayHereConfig, 'merchantId' | 'secret'>, orderId: string, amount = PRO_AMOUNT) {
+  return md5(config.merchantId + orderId + amount + PRO_CURRENCY + md5(config.secret));
 }
 
-export function validNotification(config: PayHereConfig, orderId: string, amount: string, currency: string, status: string, signature: string) {
+export function validNotification(config: Pick<PayHereConfig, 'merchantId' | 'secret'>, orderId: string, amount: string, currency: string, status: string, signature: string) {
   if (!/^[0-9a-f]{32}$/i.test(signature)) return false;
   const expected = md5(config.merchantId + orderId + amount + currency + status + md5(config.secret));
   return timingSafeEqual(Buffer.from(expected, 'hex'), Buffer.from(signature, 'hex'));

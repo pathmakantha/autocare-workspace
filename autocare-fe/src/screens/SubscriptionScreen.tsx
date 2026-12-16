@@ -1,7 +1,8 @@
+import { PrepaidCheckout } from '@/components/vehicle/PrepaidCheckout';
 import type { ReactNode } from 'react';
 import { CarFront, Check, Layers3, Users } from 'lucide-react-native';
 import type { LucideIcon } from 'lucide-react-native';
-import { View } from 'react-native';
+import { Platform, View } from 'react-native';
 import { ProCheckout } from '@/components/vehicle/ProCheckout';
 import { useAppSelector } from '@/redux/hooks';
 import { PLAN_LIMITS } from '@/redux/slices/settingsSlice';
@@ -56,8 +57,11 @@ export default function SubscriptionScreen() {
   const ui = useUi();
   const copy = usePlanCopy();
   const plan = useAppSelector((s) => s.vehicles.accountPlan);
+  const plus = useAppSelector(s => s.vehicles.attachmentPolicy?.tier === 'homePlus') && plan === 'family';
   const vehicleCount = useAppSelector((s) => s.vehicles.vehicles.filter((v) => !v.locked).length);
-  const limit = PLAN_LIMITS[plan];
+  const limit = plus ? 10 : PLAN_LIMITS[plan];
+  const guest = useAppSelector(s => s.auth.isGuest);
+  const lite = !guest && Platform.OS === 'web' && process.env.EXPO_PUBLIC_LITE_SANDBOX === '1';
   const isHome = plan === 'family';
 
   return (
@@ -66,7 +70,7 @@ export default function SubscriptionScreen() {
         <Card flat style={{ padding: space[4], flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space[3] }}>
           <View style={{ flexGrow: 1, gap: space[1] }}>
             <AppText variant="caption" color="textMuted">{t.currentPlan}</AppText>
-            <AppText variant="title">{isHome ? copy.pro : t.planFree}</AppText>
+            <AppText variant="title">{plus ? 'RiyaLog Home Plus' : isHome ? copy.pro : t.planFree}</AppText>
           </View>
           <View style={{ minWidth: 138, maxWidth: 250, flexGrow: 1, gap: space[2] }}>
             <AppText variant="small" color="textMuted" tabular>{vehicleCount} / {limit} {t.vehiclesUsed}</AppText>
@@ -78,17 +82,18 @@ export default function SubscriptionScreen() {
           <PlanCard title={t.planFree} capacity={copy.freeVehicles} icon={CarFront}
             status={isHome ? undefined : t.currentLabel} items={[copy.planLogs, copy.planInAppReminders, copy.planDocuments, copy.planFuelStats, copy.planReports]} />
           <PlanCard title={copy.pro} capacity={copy.homeVehicles} icon={Users} highlighted
-            status={isHome ? t.currentLabel : undefined} items={[copy.includesFree, copy.planSharing, copy.planEmailReminders]}
+            status={isHome && !plus ? t.currentLabel : undefined} items={[copy.includesFree, copy.planSharing, copy.planEmailReminders]}
             supplement={showPlanPreview && <View style={{ gap: space[1] }}>
               <AppText variant="label">{copy.upcomingProPrice}</AppText>
               <AppText variant="caption" color="textMuted">{copy.upcomingPro}</AppText>
             </View>}
-            action={<ProCheckout currentPlan={isHome} />} />
-          <PlanCard title="RiyaLog Home Plus" capacity={copy.plusVehicles} icon={Layers3} status={copy.homePlusStatus}
+            action={!lite && <ProCheckout currentPlan={isHome} />} />
+          <PlanCard title="RiyaLog Home Plus" capacity={copy.plusVehicles} icon={Layers3} status={plus ? t.currentLabel : lite ? undefined : copy.homePlusStatus}
             items={[copy.includesHome]}
             supplement={showPlanPreview && <AppText variant="label">{copy.homePlusPrice}</AppText>} />
         </View>
 
+        {lite && <PrepaidCheckout active={isHome} />}
         {showPlanPreview && <Card flat style={{ padding: space[4], flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: space[2] }}>
           <AppText variant="title">RiyaLog Business</AppText>
           <AppText variant="small" color="textMuted">{copy.businessQuote}</AppText>

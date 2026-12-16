@@ -1,5 +1,6 @@
+import { prepaid } from '@/i18n/prepaid';
 import Link from 'next/link';
-import { SITE_ORIGIN, contactPath, homePath, legalPath, plansPath, privacyPath, termsPath } from '@/lib/site';
+import { SITE_ORIGIN, contactPath, homePath, legalPath, plansPath, privacyPath, refundsPath, termsPath } from '@/lib/site';
 import { LOCALES, LOCALE_NAMES, type Dict, type Locale } from '@/i18n';
 import { publicInfo } from '@/i18n/publicInfo';
 import { appLinks } from '@/lib/links';
@@ -70,6 +71,7 @@ export function Footer({ t, lang, localePath = homePath }: { t: Dict; lang: Loca
           <Link href={legalPath(lang)}>{info.legalCentre}</Link>
           <Link href={privacyPath(lang)}>{t.footer.privacy}</Link>
           {process.env.NEXT_PUBLIC_TERMS_PREVIEW === '1' && <Link href={termsPath(lang)}>{info.terms}</Link>}
+          {process.env.NEXT_PUBLIC_TERMS_PREVIEW === '1' && <Link href={refundsPath(lang)}>{prepaid[lang].title}</Link>}
         </nav>
       </div>
       <div className="footer-row">

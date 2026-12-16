@@ -20,6 +20,7 @@ GA_ID="${GA_ID:-G-Y7VH3QPYKF}"
 case "${1:-}" in
   --staging)
     export NEXT_PUBLIC_SITE_URL=https://stag.riyalog.com
+    export EXPO_PUBLIC_LITE_SANDBOX=1
     export EXPO_PUBLIC_CAR_STUDIO=1
     export NEXT_PUBLIC_TERMS_PREVIEW=1
     export NEXT_PUBLIC_PLANS_PREVIEW=1
