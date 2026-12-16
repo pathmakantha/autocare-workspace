@@ -30,7 +30,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const [mileageOpen, setMileageOpen] = useState(false);
 
   const inApp = !!route && !!TAB_FOR_ROUTE[route];
-  const showFab = inApp && !isDesktop && !FORM_ROUTES.includes(route!);
+  const showFab = inApp && !isDesktop && route !== 'Subscription' && !FORM_ROUTES.includes(route!);
   const params = navigationRef.isReady() ? (navigationRef.getCurrentRoute()?.params as { vehicleId?: string } | undefined) : undefined;
   const contextVehicleId = params?.vehicleId;
 

@@ -2,6 +2,7 @@ import { Request, Response } from 'express';
 import { z } from 'zod';
 import prisma from '../prisma';
 import { vehiclePlan } from '../utils/vehiclePlan';
+import { attachmentEntitlements, attachmentPolicy } from '../utils/attachmentPolicy';
 import { boundedString, optionalIsoDate, parseDataUri, toDate } from '../utils/validation';
 
 // Every field is explicitly bounded. Unbounded text columns let one request store
@@ -38,8 +39,12 @@ export async function listVehicles(req: Request, res: Response) {
     where: { userId: req.userId },
     orderBy: { createdAt: 'desc' },
   });
-  const plan = await vehiclePlan(req.userId!);
+  const [plan, entitlement] = await Promise.all([
+    vehiclePlan(req.userId!),
+    prisma.user.findUniqueOrThrow({ where: { id: req.userId! }, select: attachmentEntitlements }),
+  ]);
   res.json({
+    attachmentPolicy: attachmentPolicy(entitlement),
     plan: plan.pro ? 'family' : 'free',
     proUntil: plan.pro ? plan.proUntil : null,
     primaryVehicleId: plan.primaryId ?? null,

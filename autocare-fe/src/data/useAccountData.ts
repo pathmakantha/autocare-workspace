@@ -1,7 +1,8 @@
 import { AppState } from 'react-native';
 import { useCallback, useEffect, useRef } from 'react';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
-import { fetchVehicles } from '@/redux/slices/vehicleSlice';
+import { fetchVehicles, setOwnedSharedVehicleIds } from '@/redux/slices/vehicleSlice';
+import apiClient from '@/api/client';
 import { fetchAllRecords } from '@/redux/slices/maintenanceSlice';
 import { fetchReminders } from '@/redux/slices/remindersSlice';
 import { fetchExpenses } from '@/redux/slices/expensesSlice';
@@ -17,6 +18,7 @@ export function useAccountData() {
   const dispatch = useAppDispatch();
   const userId = useAppSelector((s) => s.auth.user?.id);
   const isAuthenticated = useAppSelector((s) => s.auth.isAuthenticated);
+  const plan = useAppSelector((s) => s.vehicles.accountPlan);
   const proUntil = useAppSelector((s) => s.vehicles.proUntil);
   const isGuest = useAppSelector((s) => s.auth.isGuest);
   const loadedFor = useRef<string | null>(null);
@@ -61,6 +63,37 @@ export function useAccountData() {
       subscription.remove();
     };
   }, [proUntil, userId, isAuthenticated, isGuest, refresh]);
+
+  useEffect(() => {
+    if (!userId || !isAuthenticated || isGuest || plan !== 'family') {
+      dispatch(setOwnedSharedVehicleIds([]));
+      return;
+    }
+    const controller = new AbortController();
+    let pending = false;
+    const updateBadges = async () => {
+      if (controller.signal.aborted || pending || (AppState.currentState && AppState.currentState !== 'active')) return;
+      pending = true;
+      try {
+        const { data } = await apiClient.get<{ vehicleIds: string[] }>('/vehicles/share-status', { signal: controller.signal });
+        if (!controller.signal.aborted && Array.isArray(data.vehicleIds)) dispatch(setOwnedSharedVehicleIds(data.vehicleIds));
+      } catch {
+        // Keep the last known status through a temporary network failure.
+      } finally {
+        pending = false;
+      }
+    };
+    void updateBadges();
+    const timer = setInterval(updateBadges, 30_000);
+    const listener = AppState.addEventListener('change', (state) => {
+      if (state === 'active') void updateBadges();
+    });
+    return () => {
+      controller.abort();
+      clearInterval(timer);
+      listener.remove();
+    };
+  }, [dispatch, userId, isAuthenticated, isGuest, plan]);
 
   return refresh;
 }

@@ -1,12 +1,14 @@
 import { SharedVehicles } from '@/components/vehicle/VehicleSharing';
 import { usePlanCopy } from '@/hooks/usePlanCopy';
 import { useVehicles } from '@/hooks/useVehicles';
-import React from 'react';
+import React, { useState } from 'react';
 import { View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { ArrowRight, CarFront, Lock, Plus } from 'lucide-react-native';
 import { useAppSelector } from '@/redux/hooks';
+import { PLAN_LIMITS } from '@/redux/slices/settingsSlice';
+import { PlanUpgradeSheet, type UpgradeReason } from '@/components/vehicle/PlanUpgradeSheet';
 import { useUi } from '@/hooks/useUi';
 import { useTheme } from '@/hooks/useTheme';
 import { useBreakpoint } from '@/hooks/useBreakpoint';
@@ -19,13 +21,12 @@ import { vehicleCategory, vehicleDisplayName } from '@/utils/vehicle';
 import type { Vehicle } from '@/types/vehicle';
 import { Screen } from '@/components/shell/Screen';
 import { VehicleHeroCard } from '@/components/vehicle/VehicleHeroCard';
+import { SharedVehicleBadge, useIsOwnedVehicleShared } from '@/components/vehicle/SharedVehicleBadge';
 import { AppText } from '@/components/ui/AppText';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
-import { VehicleIllustration } from '@/components/vehicle/VehicleIllustration';
 import { VehiclePicture } from '@/components/vehicle/VehiclePicture';
-import { vehicleBodyStyle } from '@/domain/bodyStyle';
 import { EmptyState, ErrorState, Skeleton } from '@/components/ui/Feedback';
 
 type Nav = NativeStackNavigationProp<RootStackParamList>;
@@ -36,11 +37,13 @@ function VehicleRowCard({ vehicle, onPress }: { vehicle: Vehicle; onPress: () =>
   const records = useAppSelector((s) => s.maintenance.records);
   const health = vehicleHealth(vehicle, records, t);
   const name = vehicleDisplayName(vehicle);
+  const shared = useIsOwnedVehicleShared(vehicle.id);
+  const copy = usePlanCopy();
   return (
-    <Card onPress={onPress} accessibilityLabel={`${name}, ${vehicle.registrationNumber}, ${health.label}`}>
+    <Card onPress={onPress} accessibilityLabel={`${name}, ${vehicle.registrationNumber}, ${health.label}${shared ? ', ' + copy.sharedBadge : ''}`}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: space[4] }}>
         <View style={{ width: 92, height: 56, borderRadius: radius.input, backgroundColor: vehicle.photo ? c.heroStart : c.surfaceAlt, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
-          {vehicle.photo ? <VehiclePicture vehicle={vehicle} width={92} radius={0} /> : <VehicleIllustration bodyStyle={vehicleBodyStyle(vehicle)} width={84} />}
+          <VehiclePicture vehicle={vehicle} width={vehicle.photo ? 92 : 84} radius={0} />
         </View>
         <View style={{ flex: 1, minWidth: 0 }}>
           <AppText variant="title" numberOfLines={1}>
@@ -50,7 +53,10 @@ function VehicleRowCard({ vehicle, onPress }: { vehicle: Vehicle; onPress: () =>
             {vehicle.registrationNumber} · {formatKm(vehicle.mileage, t)}
           </AppText>
         </View>
-        <Badge label={health.label} tone={health.tone} />
+        <View style={{ gap: space[2], alignItems: 'flex-end' }}>
+          <Badge label={health.label} tone={health.tone} />
+          {shared && <SharedVehicleBadge />}
+        </View>
       </View>
       <View style={{ height: 1, backgroundColor: c.border, marginVertical: space[3] }} />
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: space[1] }}>
@@ -74,7 +80,14 @@ export default function VehiclesScreen() {
   const isGuest = useAppSelector((s) => s.auth.isGuest);
   const copy = usePlanCopy();
   const locked = useAppSelector((s) => s.vehicles.vehicles).filter((vehicle) => vehicle.locked);
-  const guestFull = isGuest && vehicles.length >= 1;
+  const plan = useAppSelector((s) => s.vehicles.accountPlan);
+  const vehicleCount = useAppSelector((s) => s.vehicles.vehicles.length);
+  const atLimit = vehicleCount >= PLAN_LIMITS[isGuest ? 'free' : plan];
+  const [upgrade, setUpgrade] = useState<UpgradeReason | null>(null);
+  const addVehicle = () => {
+    if (atLimit) setUpgrade('vehicle-limit');
+    else navigation.navigate('VehicleForm');
+  };
 
   const [primary, ...others] = vehicles;
   const open = (v: Vehicle) => navigation.navigate('VehicleDetail', { vehicleId: v.id });
@@ -84,8 +97,7 @@ export default function VehiclesScreen() {
       icon={Plus}
       variant={isMobile ? 'secondary' : 'primary'}
       fullWidth={isMobile}
-      onPress={() => navigation.navigate('VehicleForm')}
-      disabled={guestFull}
+      onPress={addVehicle}
     />
   );
 
@@ -110,7 +122,7 @@ export default function VehiclesScreen() {
           title={t.noVehiclesTitle}
           body={t.noVehiclesBody}
           actionLabel={t.addVehicle}
-          onAction={() => navigation.navigate('VehicleForm')}
+          onAction={addVehicle}
         />
       ) : (
         <View style={{ gap: space[4] }}>
@@ -133,16 +145,11 @@ export default function VehiclesScreen() {
             )}
           </View>
           {isMobile && addButton}
-          {guestFull && (
-            <AppText variant="small" color="textMuted" align="center">
-              {t.guestLimitBody}
-            </AppText>
-          )}
         </View>
       )}
       {locked.map((vehicle) => (
         <View key={vehicle.id} style={{ marginTop: space[3] }}>
-          <Card onPress={() => open(vehicle)}>
+          <Card onPress={() => setUpgrade('locked-vehicle')}>
             <View style={{ flexDirection: 'row', gap: space[2], alignItems: 'center' }}>
               <Lock size={18} />
               <AppText variant="title">{vehicle.name}</AppText>
@@ -152,6 +159,7 @@ export default function VehiclesScreen() {
         </View>
       ))}
       {!isGuest && <SharedVehicles />}
+      <PlanUpgradeSheet reason={upgrade} atProLimit={!isGuest && plan !== 'free'} onClose={() => setUpgrade(null)} />
     </Screen>
   );
 }

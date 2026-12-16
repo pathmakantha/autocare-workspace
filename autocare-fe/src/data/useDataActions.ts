@@ -191,11 +191,13 @@ export function useDataActions() {
             vehicleId,
             type: payload.type,
             mimeType: payload.mimeType,
+            fileName: payload.fileName ?? null,
             extractedExpiry: payload.expiry ?? null,
             extractedIssuer: payload.issuer ?? null,
             referenceNumber: payload.referenceNumber ?? null,
             notes: payload.notes ?? null,
             recordId: payload.recordId ?? null,
+            attachmentGroupId: payload.attachmentGroupId ?? null,
             createdAt: new Date().toISOString(),
             fileData: payload.fileData,
           };

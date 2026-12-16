@@ -1,7 +1,7 @@
 import type { Request, Response } from 'express';
 import prisma from '../prisma';
 import { PRO_AMOUNT, PRO_CURRENCY } from '../billing/payhere';
-import { cloudflareTraffic } from '../admin/cloudflare';
+import { cloudflareTraffic, CloudflareTrafficUnavailable } from '../admin/cloudflare';
 import { spendings } from '../admin/spendings';
 
 const DAY_MS = 86_400_000;
@@ -46,7 +46,9 @@ export async function adminStats(_req: Request, res: Response) {
   ]);
 
   const byDay = new Map(signupRows.map((r) => [r.day, Number(r.count)]));
-  const traffic = await cloudflareTraffic().catch((e: Error) => ({ error: e.message }));
+  const traffic = await cloudflareTraffic().catch((error: unknown) => ({
+    error: error instanceof CloudflareTrafficUnavailable ? error.message : 'Website traffic unavailable. Cloudflare could not return analytics.',
+  }));
   const costs = spendings();
 
   res.json({

@@ -47,17 +47,16 @@ let webCallback = readGoogleCallback();
 // Whether the current platform actually has a client ID configured for it.
 // expo-auth-session throws synchronously if the platform-specific client ID is missing,
 // so we must know this before calling the hook, not just check the returned `request`.
-const isPlatformConfigured =
-  Platform.OS === 'web' ? !!webClientId : Platform.OS === 'ios' ? !!iosClientId : !!androidClientId;
+const isPlatformConfigured = !!firebaseAuth &&
+  (Platform.OS === 'web' ? !!webClientId : Platform.OS === 'ios' ? !!iosClientId : !!androidClientId);
 
 interface UseGoogleAuthOptions {
   onIdToken: (idToken: string) => void;
   onError: (message: string) => void;
 }
 
-export function useGoogleAuth({ onIdToken, onError }: UseGoogleAuthOptions) {
-  // Fall back to webClientId so the hook never throws on a platform we haven't configured yet;
-  // isPlatformConfigured gates whether we actually let the user trigger the (non-functional) flow.
+function useConfiguredGoogleAuth({ onIdToken, onError }: UseGoogleAuthOptions) {
+  // This hook is selected only when the required platform client ID is configured.
   const [request, response, promptAsync] = Google.useIdTokenAuthRequest({
     iosClientId,
     androidClientId,
@@ -70,7 +69,7 @@ export function useGoogleAuth({ onIdToken, onError }: UseGoogleAuthOptions) {
     const callback = webCallback;
     webCallback = undefined;
     const idToken = callback?.idToken ?? (response?.type === 'success' ? response.params.id_token : undefined);
-    if (idToken) {
+    if (idToken && firebaseAuth) {
       const credential = GoogleAuthProvider.credential(idToken);
       signInWithCredential(firebaseAuth, credential)
         .then((result) => result.user.getIdToken())
@@ -103,3 +102,13 @@ export function useGoogleAuth({ onIdToken, onError }: UseGoogleAuthOptions) {
     },
   };
 }
+
+// Select the implementation once at module load; an unconfigured build does
+// not call the Expo Google hook, which requires a client ID.
+export const useGoogleAuth = isPlatformConfigured
+  ? useConfiguredGoogleAuth
+  : (_options: UseGoogleAuthOptions) => ({
+      isReady: false,
+      isPlatformConfigured: false,
+      promptGoogleSignIn: async () => undefined,
+    });

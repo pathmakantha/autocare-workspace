@@ -11,6 +11,21 @@ const inviteSchema = z.object({ email: z.string().trim().email().max(254).toLowe
 const hash = (code: string) => createHash('sha256').update(code).digest('hex');
 const shareFields = { id: true, email: true, canEdit: true, recipientId: true, expiresAt: true } as const;
 
+// For the owner's garage badges only. Return IDs, not recipient identities.
+export async function listOwnedSharingStatus(req: Request, res: Response) {
+  if (!req.userId) return res.sendStatus(401);
+  const vehicles = await prisma.vehicle.findMany({
+    where: {
+      userId: req.userId,
+      user: { proUntil: { gt: new Date() } },
+      shares: { some: { recipientId: { not: null } } },
+    },
+    select: { id: true },
+  });
+  res.set('Cache-Control', 'private, no-store');
+  res.json({ vehicleIds: vehicles.map(({ id }) => id) });
+}
+
 export async function listVehicleShares(req: Request, res: Response) {
   const vehicle = await prisma.vehicle.findFirst({ where: { id: req.params.id, userId: req.userId }, select: { id: true } });
   if (!vehicle) return res.sendStatus(404);

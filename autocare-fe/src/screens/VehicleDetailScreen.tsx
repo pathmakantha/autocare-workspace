@@ -1,11 +1,14 @@
+import { CarStudio } from '@/components/vehicle/CarStudio';
 import { VehicleShareButton } from '@/components/vehicle/VehicleSharing';
+import { PlanUpgradeSheet } from '@/components/vehicle/PlanUpgradeSheet';
+import { usePlanCopy } from '@/hooks/usePlanCopy';
 import { UpgradeNotice } from '@/components/vehicle/UpgradeNotice';
 import { selectVehicles } from '@/hooks/useVehicles';
 import React, { useMemo, useState } from 'react';
 import { View } from 'react-native';
 import { useNavigation, useRoute, RouteProp } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { CarFront, FileText, Gauge, Pencil, Plus, Star, Trash2, Upload, Wrench } from 'lucide-react-native';
+import { CarFront, FileText, Gauge, Pencil, Plus, Share2, Star, Trash2, Upload, Wrench } from 'lucide-react-native';
 import { setPrimaryVehicle } from '@/redux/slices/settingsSlice';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import { useUi } from '@/hooks/useUi';
@@ -58,6 +61,9 @@ export default function VehicleDetailScreen() {
   const reminders = useAppSelector((s) => s.reminders.reminders);
   const allDocuments = useAppSelector((s) => s.documents.documents);
   const currency = useAppSelector((s) => s.settings.currency);
+  const copy = usePlanCopy();
+  const isGuest = useAppSelector((s) => s.auth.isGuest);
+  const [showShareUpgrade, setShowShareUpgrade] = useState(false);
   const [tab, setTab] = useState<Tab>('history');
   const [mileageOpen, setMileageOpen] = useState(false);
 
@@ -275,7 +281,11 @@ export default function VehicleDetailScreen() {
         actionLabel={t.editVehicle}
         onPress={() => navigation.navigate('VehicleForm', { vehicleId })}
       />
-      {pro && <VehicleShareButton vehicleId={vehicleId} />}
+      {process.env.EXPO_PUBLIC_CAR_STUDIO === '1' && <CarStudio key={vehicleId} vehicle={vehicle} />}
+      {pro ? <VehicleShareButton vehicleId={vehicleId} /> : !isGuest && (
+        <Button label={copy.share} icon={Share2} variant="secondary" fullWidth onPress={() => setShowShareUpgrade(true)} />
+      )}
+      <PlanUpgradeSheet reason={showShareUpgrade ? 'sharing' : null} onClose={() => setShowShareUpgrade(false)} />
       {pro && !isPrimary && vehicleCount > 1 && (
         <Button
           label={t.setAsPrimary}
