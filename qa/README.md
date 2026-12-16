@@ -1,0 +1,30 @@
+# RiyaLog regression checks
+
+Use Node 22, Chrome and PostgreSQL 16. From the repository root install both app packages with Yarn and the QA package with npm.
+
+```sh
+yarn --cwd autocare-fe install --frozen-lockfile
+yarn --cwd autocare-be install --frozen-lockfile
+npm ci --prefix qa
+npm test --prefix qa
+```
+
+The browser suite starts its own API and Expo servers on ports 19644 and 19645. Use a fresh local database called riyalog_test. The suite applies the checked-in migrations, creates test accounts and vehicles, and deletes the accounts in finally blocks. It simulates Home and Home Plus entitlements only on this database. Use a clean shell without real service configuration.
+
+```sh
+createdb -h 127.0.0.1 riyalog_test
+QA_CHROME=chrome QA_DATABASE_URL="postgresql://$USER@127.0.0.1:5432/riyalog_test" npm run browser --prefix qa
+```
+
+CI runs both commands on pull requests and before web deployment. Failed browser screenshots are available in the browser-failures artifact for seven days. To rerun one scenario, append `-- --grep 'guest wallet'` to the browser command.
+
+## Deployed staging
+
+Run manually after a successful staging deployment. This uses stag.riyalog.com and the staging API, creates four disposable Free accounts, and deletes them afterward. Registration is rate limited, so avoid repeated full runs in a short window. For a read-only Guest check use the second command.
+
+```sh
+npm run staging --prefix qa
+RIYALOG_STAGING=1 QA_CHROME=chrome npm run browser --prefix qa -- --grep 'guest|translations'
+```
+
+The suite has no production target. It does not exercise checkout, external OAuth, email delivery, or native builds.

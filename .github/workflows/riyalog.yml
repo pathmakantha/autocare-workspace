@@ -13,6 +13,16 @@ permissions:
 jobs:
   checks:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: riyalog_test
+          POSTGRES_PASSWORD: disposable
+        ports:
+          - 5432/tcp
+        options: --health-cmd "pg_isready -U postgres -d riyalog_test" --health-interval 5s --health-timeout 5s --health-retries 10
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -22,6 +32,21 @@ jobs:
       - run: yarn --cwd autocare-fe typecheck
       - run: yarn --cwd autocare-be install --frozen-lockfile
       - run: yarn --cwd autocare-be typecheck
+
+      - run: npm ci --prefix qa
+      - run: npm test --prefix qa
+      - name: Test Chrome against an isolated API and PostgreSQL
+        run: npm run browser --prefix qa
+        env:
+          QA_CHROME: chrome
+          QA_DATABASE_URL: postgresql://postgres:disposable@127.0.0.1:${{ job.services.postgres.ports[5432] }}/riyalog_test
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: browser-failures
+          path: qa/test-results/**/*.png
+          if-no-files-found: ignore
+          retention-days: 7
 
   deploy-web:
     needs: checks
