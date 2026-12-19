@@ -59,6 +59,7 @@ export function Footer({ t, lang, localePath = homePath }: { t: Dict; lang: Loca
           <Link href={`${home}#how`}>{t.nav.how}</Link>
           <Link href={`${home}#demo`}>{t.nav.demo}</Link>
           <Link href={contactPath(lang)}>{info.contact}</Link>
+          <Link href={`${home}#install`}>{t.install.link}</Link>
         </nav>
         <nav className="footer-group" aria-label={t.footer.account}>
           <h2>{t.footer.account}</h2>

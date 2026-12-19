@@ -12,6 +12,7 @@ import { Features } from '@/components/sections/Features';
 import { Pricing } from '@/components/sections/Pricing';
 import { FinalCta } from '@/components/sections/FinalCta';
 import { Footer } from '@/components/Footer';
+import { HomeScreenGuide } from '@/components/sections/HomeScreenGuide';
 
 export async function generateMetadata({ params }: PageProps<'/[lang]'>): Promise<Metadata> {
   const { lang } = await params;
@@ -71,6 +72,7 @@ export default async function Page({ params }: PageProps<'/[lang]'>) {
         <Gallery t={t} />
         <Features t={t} lang={lang} />
         <Pricing t={t} lang={lang} />
+        <HomeScreenGuide t={t} lang={lang} />
         <FinalCta t={t} lang={lang} />
       </main>
       <Footer t={t} lang={lang} />

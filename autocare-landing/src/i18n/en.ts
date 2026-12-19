@@ -146,6 +146,14 @@ const en = {
       documents: 'The documents wallet: revenue licence, emission certificate, insurance policy and registration.',
     },
   },
+  install: {
+    title: "Add RiyaLog to your Home Screen",
+    intro: "Open the web app on your phone, then follow the steps for your browser. Next time, tap the RiyaLog icon to open your garage.",
+    open: "Open RiyaLog",
+    link: "Home Screen guide",
+    iphone: ["Open RiyaLog in Safari using the button here.","Tap Share, either on the toolbar or in the page menu. Select Add to Home Screen.","If Open as Web App appears, turn it on. Tap Add."],
+    android: ["Use the button here to open RiyaLog in Chrome.","In the ⋮ menu, choose Add to Home screen or Install and create shortcut.","Select Install or Create shortcut and confirm."],
+  },
   cta: {
     title: 'Add your first vehicle.',
     body: 'Works in English, Sinhala and Tamil, on your phone or your computer.',
