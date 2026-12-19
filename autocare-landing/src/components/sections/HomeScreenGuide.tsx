@@ -1,3 +1,5 @@
+import { InstallStep } from './InstallStep';
+import styles from './InstallStep.module.css';
 import Image from 'next/image';
 import type { Dict, Locale } from '@/i18n';
 import { appLinks } from '@/lib/links';
@@ -17,9 +19,16 @@ export function HomeScreenGuide({ t, lang }: { t: Dict; lang: Locale }) {
           { device: 'iPhone', browser: 'Safari', steps: guide.iphone },
           { device: 'Android', browser: 'Chrome', steps: guide.android },
         ].map(({ device, browser, steps }) => (
-          <details key={device}>
+          <details key={device} open={device === 'iPhone'}>
             <summary><strong>{device}</strong><span>{browser}</span></summary>
-            <ol>{steps.map(step => <li key={step}>{step}</li>)}</ol>
+            <ol className={styles.list} role="list">
+              {[...steps, guide.launch].map((step, index) => (
+                <li key={step}>
+                  <InstallStep index={index} safari={browser === 'Safari'} />
+                  <span><b aria-hidden="true" className={styles.number}>{index + 1}.</b>{step}</span>
+                </li>
+              ))}
+            </ol>
           </details>
         ))}
       </div>
