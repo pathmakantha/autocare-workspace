@@ -1,5 +1,6 @@
 export interface Vehicle {
   id: string;
+  locked?: boolean;
   name: string;
   registrationNumber: string;
   vehicleType: string;
@@ -12,9 +13,11 @@ export interface Vehicle {
   insuranceExpiry: string; // YYYY-MM-DD
   emissionTestExpiry: string; // YYYY-MM-DD
   serviceReminderDate: string; // YYYY-MM-DD
+  /** Optional photo, a small image data URI. Set through its own endpoint, never in PATCH. */
+  photo?: string | null;
 }
 
-export type VehiclePayload = Omit<Vehicle, 'id'>;
+export type VehiclePayload = Omit<Vehicle, 'id' | 'locked'>;
 
 
 export type VehicleFormData = {

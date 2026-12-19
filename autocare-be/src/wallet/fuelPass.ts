@@ -25,5 +25,5 @@ export const PASS_COLORS = {
 
 export const PASS_BACK_NOTE =
   'This pass carries the QR code you imported from your official National Fuel Pass. ' +
-  'AutoCare did not issue it and cannot change your quota. If you re-register your ' +
-  'vehicle or get a new QR, import it again in AutoCare and add the new pass.';
+  'RiyaLog did not issue it and cannot change your quota. If you re-register your ' +
+  'vehicle or get a new QR, import it again in RiyaLog and add the new pass.';

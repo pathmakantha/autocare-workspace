@@ -1,4 +1,5 @@
-import React, { useMemo } from 'react';
+import { useVehicles } from '@/hooks/useVehicles';
+import React, { useMemo, useState } from 'react';
 import { View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
@@ -16,6 +17,7 @@ import { firstName, greeting } from '@/utils/format';
 import { vehicleDisplayName } from '@/utils/vehicle';
 import { Screen, TwoColumn } from '@/components/shell/Screen';
 import { VehicleHeroCard } from '@/components/vehicle/VehicleHeroCard';
+import { VehicleSwitcher } from '@/components/vehicle/VehicleSwitcher';
 import { NextServiceCard } from '@/components/vehicle/NextServiceCard';
 import { FuelPassQuickCard } from '@/components/fuel/FuelPassQuickCard';
 import { CostRow, ReminderRow } from '@/components/vehicle/rows';
@@ -32,7 +34,7 @@ export default function HomeScreen() {
   const refresh = useRefreshAccount();
   const { isDesktop } = useBreakpoint();
   const user = useAppSelector((s) => s.auth.user);
-  const vehicles = useAppSelector((s) => s.vehicles.vehicles);
+  const vehicles = useVehicles();
   const vehicleStatus = useAppSelector((s) => s.vehicles.status);
   const records = useAppSelector((s) => s.maintenance.records);
   const recordsStatus = useAppSelector((s) => s.maintenance.allStatus);
@@ -41,12 +43,23 @@ export default function HomeScreen() {
   const fuelLogs = useAppSelector((s) => s.fuel.logs);
   const currency = useAppSelector((s) => s.settings.currency);
 
-  const primary = vehicles[0];
+  // The vehicle the page is about. Defaults to the primary vehicle (first in the
+  // ordered list); every card on the page follows it.
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const primary = vehicles.find((v) => v.id === selectedId) ?? vehicles[0];
+  const isPrimary = !!primary && primary.id === vehicles[0]?.id;
+  const multi = vehicles.length > 1;
   const upcoming = useMemo(
-    () => buildReminderItems(vehicles, records, reminders, t).filter((i) => !i.completed && i.source !== 'service').slice(0, 3),
-    [vehicles, records, reminders, t]
+    () =>
+      buildReminderItems(vehicles, records, reminders, t)
+        .filter((i) => !i.completed && i.source !== 'service' && (!primary || i.vehicleId === primary.id))
+        .slice(0, 3),
+    [vehicles, records, reminders, t, primary]
   );
-  const recent = useMemo(() => buildCostEntries(records, expenses, fuelLogs, t).slice(0, 3), [records, expenses, fuelLogs, t]);
+  const recent = useMemo(
+    () => buildCostEntries(records, expenses, fuelLogs, t).filter((e) => !primary || e.vehicleId === primary.id).slice(0, 3),
+    [records, expenses, fuelLogs, t, primary]
+  );
   const vehicleName = (id: string) => {
     const v = vehicles.find((x) => x.id === id);
     return v ? vehicleDisplayName(v) : undefined;
@@ -87,12 +100,12 @@ export default function HomeScreen() {
     <>
       <VehicleHeroCard
         vehicle={primary}
-        eyebrow={t.primaryVehicle}
+        eyebrow={isPrimary ? t.primaryVehicle : undefined}
         status={heroStatus(primary, records, t)}
         actionLabel={t.viewVehicle}
         onPress={() => navigation.navigate('VehicleDetail', { vehicleId: primary.id })}
       />
-      <FuelPassQuickCard vehicles={vehicles} onOpenFuel={() => navigation.navigate('FuelPass')} />
+      {primary.fuelType !== 'ELECTRIC' && <FuelPassQuickCard key={primary.id} vehicles={[primary]} onOpenFuel={() => navigation.navigate('FuelPass')} />}
       {recordsStatus === 'loading' ? (
         <Skeleton height={180} rounded={16} style={{ marginTop: space[4] }} />
       ) : (
@@ -123,7 +136,7 @@ export default function HomeScreen() {
       ) : upcoming.length ? (
         <ListGroup>
           {upcoming.map((item) => (
-            <ReminderRow key={item.key} item={item} t={t} showVehicle={vehicles.length > 1} onPress={() => navigation.navigate('VehicleDetail', { vehicleId: item.vehicleId })} />
+            <ReminderRow key={item.key} item={item} t={t} showVehicle={false} onPress={() => navigation.navigate('VehicleDetail', { vehicleId: item.vehicleId })} />
           ))}
         </ListGroup>
       ) : (
@@ -136,7 +149,7 @@ export default function HomeScreen() {
       ) : recent.length ? (
         <ListGroup>
           {recent.map((e) => (
-            <CostRow key={e.key} entry={e} t={t} vehicleName={vehicleName(e.vehicleId)} currency={currency} />
+            <CostRow key={e.key} entry={e} t={t} vehicleName={multi ? undefined : vehicleName(e.vehicleId)} currency={currency} />
           ))}
         </ListGroup>
       ) : (
@@ -154,6 +167,9 @@ export default function HomeScreen() {
 
   return (
     <Screen title={title} subtitle={t.dashboardSub} crumbs={[t.personalGarage, t.overviewCrumb]} onRefresh={refresh}>
+      {!loading && primary && (
+        <VehicleSwitcher vehicles={vehicles} selectedId={primary.id} onSelect={setSelectedId} label={t.myVehicles} />
+      )}
       <TwoColumn main={main} aside={aside} asideWidth={420} />
     </Screen>
   );

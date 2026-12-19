@@ -1,33 +1,23 @@
 import React from 'react';
-import { View } from 'react-native';
-import { CarFront } from 'lucide-react-native';
-import { useTheme } from '@/hooks/useTheme';
-import { radius, space } from '@/design/tokens';
+import { Image, View } from 'react-native';
+import { useUi } from '@/hooks/useUi';
+import { space } from '@/design/tokens';
 import { AppText } from '@/components/ui/AppText';
 
+const logo = require('../../../assets/brand/riyalog-icon.png');
+
+export function BrandIcon({ size = 44 }: { size?: number }) {
+  return <Image source={logo} accessible={false} aria-hidden style={{ width: size, height: size }} resizeMode="contain" />;
+}
+
 export function BrandMark({ compact }: { compact?: boolean }) {
-  const { c, dark } = useTheme();
+  const { appName } = useUi();
   return (
-    <View
-      accessibilityRole="header"
-      accessibilityLabel="AutoCare"
-      style={{ flexDirection: 'row', alignItems: 'center', gap: space[3] }}
-    >
-      <View
-        style={{
-          width: 44,
-          height: 44,
-          borderRadius: radius.input,
-          backgroundColor: dark ? '#1C4A78' : '#123B63',
-          alignItems: 'center',
-          justifyContent: 'center',
-        }}
-      >
-        <CarFront size={24} color="#FFFFFF" strokeWidth={2} />
-      </View>
+    <View accessibilityRole="header" accessibilityLabel={appName} style={{ flexDirection: 'row', alignItems: 'center', gap: space[2] }}>
+      <BrandIcon />
       {!compact && (
-        <AppText variant="h2" weight="bold" style={{ letterSpacing: -0.6 }} accessibilityElementsHidden>
-          AutoCare
+        <AppText variant="h2" weight="bold" aria-hidden style={{ letterSpacing: -0.6 }}>
+          {appName}
         </AppText>
       )}
     </View>

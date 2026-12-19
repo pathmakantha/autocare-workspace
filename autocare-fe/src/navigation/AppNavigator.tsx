@@ -8,6 +8,7 @@ import { RootStackParamList } from './types';
 import { navigationRef } from './navigationRef';
 import { CurrentRouteProvider, RouteName } from '@/components/shell/RouteContext';
 import { AppShell } from '@/components/shell/AppShell';
+import { setAuthIntent, takeStartRedirect } from '@/utils/authIntent';
 
 import SplashScreen from '@/screens/SplashScreen';
 import CountryScreen from '@/screens/CountryScreen';
@@ -37,6 +38,7 @@ import EmergencyScreen from '@/screens/EmergencyScreen';
 import WelcomeScreen from '@/screens/WelcomeScreen';
 import NotificationsScreen from '@/screens/NotificationsScreen';
 import HelpScreen from '@/screens/HelpScreen';
+import AdminDashboardScreen from '@/screens/AdminDashboardScreen';
 import PrivacyScreen from '@/screens/PrivacyScreen';
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
@@ -46,7 +48,8 @@ const linking: LinkingOptions<RootStackParamList> = {
   prefixes: ['autocare://'],
   config: {
     screens: {
-      Home: '',
+      // The site's root is the public website (served next to the app); the app starts here.
+      Home: 'home',
       Vehicles: 'vehicles',
       VehicleForm: 'vehicles/edit/:vehicleId?',
       VehicleDetail: 'vehicles/:vehicleId',
@@ -64,8 +67,10 @@ const linking: LinkingOptions<RootStackParamList> = {
       Emergency: 'emergency',
       Notifications: 'notifications',
       Help: 'help',
+      AdminDashboard: 'admin',
       Privacy: 'profile/privacy',
       Welcome: 'welcome',
+      Country: 'country',
       FuelPass: 'fuel-pass',
       InsuranceCard: 'insurance-card/:vehicleId',
       Auth: 'sign-in',
@@ -78,7 +83,7 @@ const linking: LinkingOptions<RootStackParamList> = {
 function initialWebPath(): string | null {
   if (Platform.OS !== 'web' || typeof window === 'undefined') return null;
   const path = window.location.pathname + window.location.search;
-  return path === '/' ? null : path;
+  return path === '/' || path.startsWith('/home') ? null : path;
 }
 
 const PUBLIC_ROUTES = new Set(['Welcome', 'Auth', 'ForgotPassword', 'VerifyCode', 'ResetPassword', 'Splash', 'Country']);
@@ -91,6 +96,13 @@ export default function AppNavigator() {
   const [route, setRoute] = useState<RouteName>(undefined);
   const pendingPath = useRef(initialWebPath());
   const appReady = onboarded && loggedIn && !mustSetPassword;
+  // Arriving from the website's sign-up / sign-in buttons (?start=) or at an in-app link
+  // while signed out: open the sign-in screen on the right tab once it shows.
+  useState(() => {
+    const start = takeStartRedirect();
+    if (start) setAuthIntent(start);
+    return null;
+  });
 
   // The signed-in screens only exist once the session is restored, so the URL opened on
   // a reload cannot be resolved up front. Replay it, with Home underneath, once they mount.
@@ -125,7 +137,7 @@ export default function AppNavigator() {
       ref={navigationRef}
       theme={navTheme}
       linking={linking}
-      documentTitle={{ formatter: () => 'AutoCare' }}
+      documentTitle={{ formatter: () => 'RiyaLog' }}
       onReady={() => setRoute(navigationRef.getCurrentRoute()?.name as RouteName)}
       onStateChange={() => setRoute(navigationRef.getCurrentRoute()?.name as RouteName)}
     >
@@ -174,6 +186,7 @@ export default function AppNavigator() {
                 <Stack.Screen name="Notifications" component={NotificationsScreen} />
                 <Stack.Screen name="Help" component={HelpScreen} />
                 <Stack.Screen name="Privacy" component={PrivacyScreen} />
+                <Stack.Screen name="AdminDashboard" component={AdminDashboardScreen} />
               </>
             )}
           </Stack.Navigator>

@@ -1,0 +1,13 @@
+{
+  "asOf": "2026-03-21",
+  "weekStartsOn": 0,
+  "source": "Ceylon Petroleum Corporation, revised QR quotas from 21 March 2026",
+  "litresPerWeek": {
+    "MOTORCYCLE": 8,
+    "THREE_WHEELER": 20,
+    "CAR": 25,
+    "VAN": 50,
+    "BUS": 100,
+    "LORRY": 200
+  }
+}

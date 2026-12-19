@@ -1,3 +1,4 @@
+import { useVehicles } from '@/hooks/useVehicles';
 import React, { useMemo, useState } from 'react';
 import { View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
@@ -42,7 +43,7 @@ export default function ExpensesScreen() {
   const actions = useDataActions();
   const refresh = useRefreshAccount();
   const { isDesktop, isMobile } = useBreakpoint();
-  const vehicles = useAppSelector((s) => s.vehicles.vehicles);
+  const vehicles = useVehicles();
   const vehicleStatus = useAppSelector((s) => s.vehicles.status);
   const records = useAppSelector((s) => s.maintenance.records);
   const recordsStatus = useAppSelector((s) => s.maintenance.allStatus);

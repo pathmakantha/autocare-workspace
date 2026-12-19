@@ -1,5 +1,5 @@
 import { AmbientBackdrop } from '@/components/ui/AmbientBackdrop';
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
@@ -20,6 +20,7 @@ import { HeroSurface } from '@/components/ui/HeroSurface';
 import { IconTile } from '@/components/ui/IconTile';
 import { focusRing, InteractionState, webCursor } from '@/components/ui/interaction';
 import { VehicleIllustration } from '@/components/vehicle/VehicleIllustration';
+import { hasAuthIntent, startLang } from '@/utils/authIntent';
 
 type Nav = NativeStackNavigationProp<RootStackParamList, 'Welcome'>;
 const LANGS: Lang[] = ['en', 'si', 'ta'];
@@ -33,6 +34,16 @@ export default function WelcomeScreen() {
   const { isMobile, width } = useBreakpoint();
   const language = useAppSelector((s) => s.settings.language);
   const [picked, setPicked] = useState(false);
+
+  // Coming from the website's sign-up or sign-in button: the visitor has already seen what
+  // AutoCare does and picked a language there, so go straight to the country question.
+  useEffect(() => {
+    if (!hasAuthIntent()) return;
+    const lang = startLang();
+    if (lang) dispatch(setLanguage(lang));
+    navigation.replace('Country', { keepLanguage: !!lang });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const features = [
     { icon: Gauge, text: t.welcomeFeature1 },

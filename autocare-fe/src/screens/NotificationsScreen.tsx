@@ -1,3 +1,4 @@
+import { useVehicles } from '@/hooks/useVehicles';
 import React, { useMemo } from 'react';
 import { View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
@@ -20,7 +21,7 @@ type Nav = NativeStackNavigationProp<RootStackParamList>;
 export default function NotificationsScreen() {
   const navigation = useNavigation<Nav>();
   const t = useUi();
-  const vehicles = useAppSelector((s) => s.vehicles.vehicles);
+  const vehicles = useVehicles();
   const vehicleStatus = useAppSelector((s) => s.vehicles.status);
   const records = useAppSelector((s) => s.maintenance.records);
   const reminders = useAppSelector((s) => s.reminders.reminders);

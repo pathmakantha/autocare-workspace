@@ -1,3 +1,5 @@
+import { matchesVehicleFuel } from '@/domain/fuelPriceFilter';
+import { useVehicles } from '@/hooks/useVehicles';
 import React, { useMemo, useState } from 'react';
 import { View } from 'react-native';
 import { Fuel, Plus } from 'lucide-react-native';
@@ -20,17 +22,22 @@ import { Card } from '@/components/ui/Card';
 import { ChipGroup } from '@/components/ui/ChipGroup';
 import { EmptyState } from '@/components/ui/Feedback';
 import { HeroSurface } from '@/components/ui/HeroSurface';
+import { ProgressBar } from '@/components/ui/ProgressBar';
 import { ListGroup, ListRow } from '@/components/ui/ListRow';
 import { SectionHeader } from '@/components/ui/SectionHeader';
 import { Sheet } from '@/components/ui/Sheet';
 import { TextField } from '@/components/ui/TextField';
 import { useToast } from '@/components/ui/Toast';
 import { FuelPassWalletCard } from '@/components/fuel/FuelPassWalletCard';
+import { useFuelPrices } from '@/hooks/useFuelPrices';
+import { useFuelQuotas } from '@/hooks/useFuelQuotas';
+import { quotaClass, quotaWeekStart } from '@/api/fuelQuotas';
 
 /**
  * Fuel log: fills, cost per km, efficiency and monthly spend, kept on the device.
- * In Sri Lanka it also shows the National Fuel Pass quota and indicative pump prices.
- * The official pass QR is issued by the government app. AutoCare never makes one up: the
+ * In Sri Lanka it also shows the National Fuel Pass quota and CEYPETCO's current pump
+ * prices (read from its price feed; the built-in list is only used until that first loads).
+ * The official pass QR is issued by the government app. RiyaLog never makes one up: the
  * user imports their own (FuelPassWalletCard), and only that decoded QR is shown or put in a wallet.
  */
 export default function FuelPassScreen() {
@@ -40,29 +47,36 @@ export default function FuelPassScreen() {
   const ui = useUi();
   const toast = useToast();
   const { isDesktop } = useBreakpoint();
-  const vehicles = useAppSelector((s) => s.vehicles.vehicles);
+  const vehicles = useVehicles();
   const fuelLogs = useAppSelector((s) => s.fuel.logs);
   const settings = useAppSelector((s) => s.settings);
   const unit = settings.distanceUnit === 'km' ? 'km' : 'mi';
   const toDisplayDistance = (km: number) => (settings.distanceUnit === 'km' ? km : km * 0.621371);
 
   const regionInfo = REGIONS[settings.region] || REGIONS.OTHER;
-  const hasFuelPass = regionInfo.features.fuelPass;
-  const fuelPrices = regionInfo.fuelPrices ?? [];
-  const fuelTypeOptions: [string, number | null][] = fuelPrices.length ? fuelPrices.map(([n, p]) => [n, p] as [string, number | null]) : [['Petrol', null], ['Diesel', null]];
+  const [selectedVehicleId, setSelectedVehicleId] = useState<string | null>(null);
+  const fuelVehicle = vehicles.find((v) => v.id === selectedVehicleId) || vehicles[0];
+  const kind = fuelVehicle?.fuelType;
+  const electric = kind === 'ELECTRIC';
+  const hasFuelPass = regionInfo.features.fuelPass && !electric;
+  const live = useFuelPrices(settings.region === 'LK' && !electric);
+  const allPrices: [string, number][] = live.prices.length ? live.prices.map((p) => [p.name, p.pricePerLitre]) : (regionInfo.fuelPrices ?? []);
+  const fuelPrices = allPrices.filter(([name]) => matchesVehicleFuel(name, kind));
+  const priceSince = (name: string) => live.prices.find((p) => p.name === name)?.since;
+  const fallback: [string, number | null][] = [['Petrol', null], ['Diesel', null]];
+  const fuelTypeOptions: [string, number | null][] = fuelPrices.length ? fuelPrices : fallback.filter(([name]) => matchesVehicleFuel(name, kind));
+  if (kind === 'OTHER') fuelTypeOptions.push([t.fuel, null]);
   const shortName = (name: string) => name.replace(' Octane', '');
-  const defaultFuelName = shortName(fuelTypeOptions[0][0]);
-  const defaultFuelPrice = fuelTypeOptions[0][1] != null ? String(fuelTypeOptions[0][1]) : '';
+  const [defaultName, defaultPrice] = fuelTypeOptions[0] ?? ['', null];
+  const defaultFuelName = shortName(defaultName);
+  const defaultFuelPrice = defaultPrice == null ? '' : String(defaultPrice);
 
-  const [selectedVehicleId, setSelectedVehicleId] = useState<string | null>(vehicles[0]?.id ?? null);
   const [sheetOpen, setSheetOpen] = useState(false);
   const [fFuelType, setFFuelType] = useState(defaultFuelName);
   const [fLitres, setFLitres] = useState('');
   const [fPrice, setFPrice] = useState(defaultFuelPrice);
   const [fOdo, setFOdo] = useState('');
   const [fError, setFError] = useState('');
-
-  const fuelVehicle = vehicles.find((v) => v.id === selectedVehicleId) || vehicles[0];
 
   const vehicleFuelLogs = useMemo(
     () => (fuelVehicle ? fuelLogs.filter((f) => f.vehicleId === fuelVehicle.id).sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()) : []),
@@ -90,9 +104,18 @@ export default function FuelPassScreen() {
     return vehicleFuelLogs.filter((f) => new Date(f.date) >= monthStart).reduce((sum, f) => sum + f.litres * f.pricePerLitre, 0);
   }, [vehicleFuelLogs]);
 
-  const quotaLabel = regionInfo.fuelQuota ? `${regionInfo.fuelQuota.litres} L · ${regionInfo.fuelQuota.period === 'week' ? t.quotaPerWeek : t.quotaPerMonth}` : null;
+  // Weekly Fuel Pass quota for this vehicle's class, and how much of it the fills logged in
+  // RiyaLog this week add up to (the official balance is only in the government app).
+  const quotas = useFuelQuotas(hasFuelPass);
+  const quotaLitres = hasFuelPass && fuelVehicle ? quotas.litresPerWeek[quotaClass(fuelVehicle)] : null;
+  const loggedThisWeek = useMemo(() => {
+    const start = quotaWeekStart(quotas.weekStartsOn);
+    return vehicleFuelLogs.filter((f) => new Date(`${f.date}T00:00:00`) >= start).reduce((sum, f) => sum + f.litres, 0);
+  }, [vehicleFuelLogs, quotas.weekStartsOn]);
+  const quotaLabel = quotaLitres != null ? ui.quotaPerWeekN.replace('{n}', String(quotaLitres)) : null;
 
   const openSheet = () => {
+    if (electric) return;
     setFFuelType(defaultFuelName);
     setFLitres('');
     setFPrice(defaultFuelPrice);
@@ -107,7 +130,7 @@ export default function FuelPassScreen() {
     const litres = parseFloat(fLitres);
     const price = parseFloat(fPrice);
     const odo = parseInt(fOdo, 10);
-    if (!litres || litres <= 0 || !price || price <= 0 || !odo || !fuelVehicle) {
+    if (!litres || litres <= 0 || !price || price <= 0 || !odo || !fuelVehicle || electric || !fuelTypeOptions.some(([name]) => shortName(name) === fFuelType)) {
       setFError(t.fillRequired);
       return;
     }
@@ -145,13 +168,15 @@ export default function FuelPassScreen() {
       title={title}
       subtitle={t.fuelLogSub}
       crumbs={[ui.profileTitle, title]}
-      actions={isDesktop ? <Button label={addFillLabel} icon={Plus} onPress={openSheet} /> : undefined}
+      actions={isDesktop && !electric ? <Button label={addFillLabel} icon={Plus} onPress={openSheet} /> : undefined}
     >
       {vehicles.length > 1 && (
         <View style={{ marginBottom: space[4] }}>
           <ChipGroup options={vehicles.map((v) => ({ value: v.id, label: v.name }))} selected={[fuelVehicle.id]} onChange={(v) => v[0] && setSelectedVehicleId(v[0])} accessibilityLabel={ui.vehicle} />
         </View>
       )}
+
+      {electric && <EmptyState icon={Fuel} title={t.fuel} body={ui.electricFuelNote} />}
 
       {hasFuelPass && (
         <HeroSurface style={{ borderRadius: radius.lg, padding: space[5], marginBottom: space[5] }}>
@@ -175,39 +200,58 @@ export default function FuelPassScreen() {
             </View>
             <View style={{ alignItems: 'flex-end' }}>
               <AppText variant="caption" color={c.onHeroMuted}>
-                {t.lastFill}
+                {ui.loggedThisWeek}
               </AppText>
               <AppText variant="bodyStrong" color={c.onHero} tabular>
-                {vehicleFuelLogs[0] ? `${vehicleFuelLogs[0].litres} L` : '—'}
+                {quotaLitres != null ? `${+loggedThisWeek.toFixed(1)} / ${quotaLitres} L` : '—'}
               </AppText>
             </View>
           </View>
+          {quotaLitres != null && (
+            <View style={{ marginTop: space[3], gap: space[2] }}>
+              <ProgressBar value={quotaLitres ? Math.min(100, (loggedThisWeek / quotaLitres) * 100) : 0} color={c.onHero} trackColor="rgba(255,255,255,0.22)" label={ui.loggedThisWeek} />
+              <AppText variant="caption" color={c.onHeroMuted}>
+                {ui.quotaAsOf.replace('{date}', formatDate(quotas.asOf, ui, { year: true }))}
+              </AppText>
+            </View>
+          )}
         </HeroSurface>
       )}
 
       {hasFuelPass && <FuelPassWalletCard vehicle={fuelVehicle} quotaLabel={quotaLabel} />}
 
-      <View style={{ flexDirection: 'row', gap: space[3] }}>
+      {!electric && <View style={{ flexDirection: 'row', gap: space[3] }}>
         {stat(costPerKm ? fmtRate(costPerKm, settings.currency) : '—', t.costPerKm)}
         {stat(kmPerL ? `${kmPerL.toFixed(1)} ${unit}/L` : '—', t.efficiency)}
         {stat(fmtMoneyShort(fuelThisMonth, settings.currency), t.thisMonth)}
-      </View>
+      </View>}
 
       {fuelPrices.length > 0 && (
         <View style={{ marginTop: space[6] }}>
           <SectionHeader title={t.fuelPrices} />
           <ListGroup>
-            {fuelPrices.map(([name, price]) => (
-              <ListRow key={name} title={name} right={<AppText variant="bodyStrong" tabular>{`${fmtMoney(price, settings.currency)} / L`}</AppText>} />
-            ))}
+            {fuelPrices.map(([name, price]) => {
+              const since = priceSince(name);
+              return (
+                <ListRow
+                  key={name}
+                  title={name}
+                  subtitle={since ? t.priceSince.replace('{date}', formatDate(since, ui, { year: true })) : undefined}
+                  right={<AppText variant="bodyStrong" tabular>{`${fmtMoney(price, settings.currency)} / L`}</AppText>}
+                />
+              );
+            })}
           </ListGroup>
           <View style={{ marginTop: space[2] }}>
-            <Badge label={t.indicative} tone="neutral" />
+            <Badge
+              label={live.source === 'live' ? t.pricesFromCpc : live.source === 'saved' ? t.pricesOffline : t.indicative}
+              tone={live.source === 'live' ? 'success' : 'neutral'}
+            />
           </View>
         </View>
       )}
 
-      <View style={{ marginTop: space[6] }}>
+      {!electric && <View style={{ marginTop: space[6] }}>
         <SectionHeader title={t.recentFills} actionLabel={isDesktop ? undefined : addFillLabel} onAction={isDesktop ? undefined : openSheet} />
         {vehicleFuelLogs.length === 0 ? (
           <EmptyState icon={Fuel} title={t.noFills} actionLabel={addFillLabel} onAction={openSheet} />
@@ -224,10 +268,10 @@ export default function FuelPassScreen() {
             ))}
           </ListGroup>
         )}
-      </View>
+      </View>}
 
       <Sheet
-        visible={sheetOpen}
+        visible={sheetOpen && !electric}
         onClose={() => setSheetOpen(false)}
         title={t.addFillTitle}
         footer={

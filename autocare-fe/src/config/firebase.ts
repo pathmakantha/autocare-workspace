@@ -19,14 +19,19 @@ const firebaseConfig = {
 };
 
 const alreadyInitialized = getApps().length > 0;
-const app = alreadyInitialized ? getApps()[0] : initializeApp(firebaseConfig);
+// Staging may intentionally have no Google OAuth app. Firebase must not
+// prevent the email sign-in and guest flows from rendering in that case.
+const app = firebaseConfig.apiKey
+  ? alreadyInitialized ? getApps()[0] : initializeApp(firebaseConfig)
+  : null;
 
 // initializeAuth throws if called more than once on the same app (e.g. Fast Refresh),
 // so fall back to the existing auth instance in that case. On web, always use plain
 // getAuth() (browser-local persistence) since getReactNativePersistence isn't available there.
-export const firebaseAuth =
-  alreadyInitialized || Platform.OS === 'web'
+export const firebaseAuth = app
+  ? alreadyInitialized || Platform.OS === 'web'
     ? getAuth(app)
-    : initializeAuth(app, { persistence: getReactNativePersistence(AsyncStorage) });
+    : initializeAuth(app, { persistence: getReactNativePersistence(AsyncStorage) })
+  : null;
 
 export default app;

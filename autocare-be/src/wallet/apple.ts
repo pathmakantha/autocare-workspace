@@ -17,7 +17,7 @@ export function buildApplePass(cfg: AppleWalletConfig, input: FuelPassInput): Bu
     passTypeIdentifier: cfg.passTypeIdentifier,
     teamIdentifier: cfg.teamIdentifier,
     serialNumber: crypto.randomUUID(),
-    organizationName: 'AutoCare',
+    organizationName: 'RiyaLog',
     description: `Fuel Pass QR · ${input.registrationNumber}`,
     logoText: 'Fuel Pass',
     backgroundColor: hexToRgb(PASS_COLORS.background),

@@ -1,3 +1,4 @@
+import { useVehicles } from '@/hooks/useVehicles';
 import React, { useMemo, useState } from 'react';
 import { View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
@@ -35,7 +36,7 @@ export default function RemindersScreen() {
   const actions = useDataActions();
   const refresh = useRefreshAccount();
   const { isMobile } = useBreakpoint();
-  const vehicles = useAppSelector((s) => s.vehicles.vehicles);
+  const vehicles = useVehicles();
   const vehicleStatus = useAppSelector((s) => s.vehicles.status);
   const records = useAppSelector((s) => s.maintenance.records);
   const reminders = useAppSelector((s) => s.reminders.reminders);
@@ -51,8 +52,7 @@ export default function RemindersScreen() {
   const completed = items.filter((i) => i.completed);
 
   const open = (i: ReminderItem) => {
-    if (i.source === 'custom') setSelected(i);
-    else if (i.source === 'service') navigation.navigate('ServiceForm', { vehicleId: i.vehicleId });
+    if (i.source === 'custom' || i.source === 'service') setSelected(i);
     else navigation.navigate('VehicleForm', { vehicleId: i.vehicleId });
   };
 
@@ -123,6 +123,16 @@ export default function RemindersScreen() {
   }
 
   const r = selected?.reminder;
+  const mileageService = selected?.source === 'service' ? selected : null;
+  const goToServiceVehicle = (destination: 'VehicleForm' | 'ServiceForm') => {
+    if (!mileageService) return;
+    const { vehicleId } = mileageService;
+    setSelected(null);
+    if (destination === 'VehicleForm') navigation.navigate('VehicleForm', { vehicleId });
+    else navigation.navigate('ServiceForm', { vehicleId });
+  };
+  const showEditDatesHint = upcoming.some((i) => i.source === 'vehicle');
+  const showServiceMileageHint = upcoming.some((i) => i.source === 'service');
   return (
     <Screen
       title={t.remindersTitle}
@@ -149,9 +159,14 @@ export default function RemindersScreen() {
       {isMobile && vehicles.length > 0 && (
         <Button label={t.createReminder} icon={Plus} variant="secondary" onPress={create} style={{ marginTop: space[5] }} />
       )}
-      {upcoming.some((i) => i.source !== 'custom') && tab === 'upcoming' && (
+      {tab === 'upcoming' && showEditDatesHint && (
         <AppText variant="caption" color="textMuted" style={{ marginTop: space[4] }}>
           {t.editDatesHint}
+        </AppText>
+      )}
+      {tab === 'upcoming' && showServiceMileageHint && (
+        <AppText variant="caption" color="textMuted" style={{ marginTop: space[4] }}>
+          {t.serviceMileageHint}
         </AppText>
       )}
 
@@ -160,14 +175,30 @@ export default function RemindersScreen() {
         onClose={() => setSelected(null)}
         title={selected?.title ?? ''}
         subtitle={selected ? [selected.vehicleName, selected.dateIso ? formatDate(selected.dateIso, t, { year: true }) : null, selected.dueKm != null ? formatKm(selected.dueKm, t) : null].filter(Boolean).join(' · ') : undefined}
-        footer={
+        footer={mileageService ? (
+          <View style={{ gap: space[3] }}>
+            <Button label={t.editVehicle} variant="secondary" onPress={() => goToServiceVehicle('VehicleForm')} fullWidth />
+            <Button label={t.addServiceRecord} icon={Plus} onPress={() => goToServiceVehicle('ServiceForm')} fullWidth />
+          </View>
+        ) : (
           <View style={{ gap: space[3] }}>
             <Button label={r?.completedAt ? t.reopen : t.markDone} icon={r?.completedAt ? RotateCcw : CircleCheck} onPress={toggleDone} loading={busy} fullWidth />
             <Button label={t.delete} icon={Trash2} variant="dangerGhost" onPress={remove} fullWidth />
           </View>
-        }
+        )}
       >
-        {r?.notes ? (
+        {mileageService ? (
+          <View style={{ gap: space[2] }}>
+            {mileageService.kmLeft != null && (
+              <AppText variant="bodyStrong">
+                {mileageService.kmLeft > 0
+                  ? formatKm(mileageService.kmLeft, t) + ' ' + t.kmRemaining
+                  : t.serviceDueAuto}
+              </AppText>
+            )}
+            <AppText variant="body" color="textMuted">{t.serviceMileageHint}</AppText>
+          </View>
+        ) : r?.notes ? (
           <AppText variant="body" color="textMuted">
             {r.notes}
           </AppText>
