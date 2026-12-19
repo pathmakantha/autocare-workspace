@@ -147,6 +147,7 @@ const en = {
     },
   },
   install: {
+    launch: "Tap the RiyaLog icon on your Home Screen to open your garage.",
     title: "Add RiyaLog to your Home Screen",
     intro: "Open the web app on your phone, then follow the steps for your browser. Next time, tap the RiyaLog icon to open your garage.",
     open: "Open RiyaLog",
