@@ -99,7 +99,7 @@ export async function updateVehicle(req: Request, res: Response) {
     where: { id: req.params.id, userId: req.userId },
   });
   const share = existing ? null : await prisma.vehicleShare.findFirst({
-    where: { vehicleId: req.params.id, recipientId: req.userId, canEdit: true, vehicle: { user: { proUntil: { gt: new Date() } } } },
+    where: { vehicleId: req.params.id, recipientId: req.userId, canEdit: true, recipient: { proUntil: { gt: new Date() } }, vehicle: { user: { proUntil: { gt: new Date() } } } },
     select: { id: true, vehicleId: true },
   });
   const vehicleId = existing?.id ?? share?.vehicleId;
@@ -114,7 +114,7 @@ export async function updateVehicle(req: Request, res: Response) {
     where: {
       id: vehicleId,
       ...(share && {
-        shares: { some: { id: share.id, recipientId: req.userId, canEdit: true } },
+        shares: { some: { id: share.id, recipientId: req.userId, canEdit: true, recipient: { proUntil: { gt: new Date() } } } },
         user: { proUntil: { gt: new Date() } },
       }),
     },

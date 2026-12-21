@@ -80,7 +80,7 @@ export default function SubscriptionScreen() {
 
         <View style={{ flexDirection: columns ? 'row' : 'column', alignItems: 'stretch', gap: space[3] }}>
           <PlanCard title={t.planFree} capacity={copy.freeVehicles} icon={CarFront}
-            status={isHome ? undefined : t.currentLabel} items={[copy.planLogs, copy.planInAppReminders, copy.planDocuments, copy.planFuelStats, copy.planReports]} />
+            status={isHome ? undefined : t.currentLabel} items={[copy.sharedFree, copy.planLogs, copy.planInAppReminders, copy.planDocuments, copy.planFuelStats, copy.planReports]} />
           <PlanCard title={copy.pro} capacity={copy.homeVehicles} icon={Users} highlighted
             status={isHome && !plus ? t.currentLabel : undefined} items={[copy.includesFree, copy.planSharing, copy.planEmailReminders]}
             supplement={showPlanPreview && <View style={{ gap: space[1] }}>
