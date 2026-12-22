@@ -30,9 +30,9 @@ async function authenticate(req: Request, res: Response, next: NextFunction) {
 
   const user = await prisma.user.findUnique({
     where: { id: payload.userId },
-    select: { id: true, tokenVersion: true },
+    select: { id: true, tokenVersion: true, suspendedAt: true },
   });
-  if (!user || user.tokenVersion !== payload.tokenVersion) {
+  if (!user || user.suspendedAt || user.tokenVersion !== payload.tokenVersion) {
     return res.status(401).json(UNAUTHORIZED);
   }
 

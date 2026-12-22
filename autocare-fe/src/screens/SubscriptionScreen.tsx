@@ -1,10 +1,11 @@
-import type { ReactNode } from 'react';
+import { useCallback, type ReactNode } from 'react';
+import { useFocusEffect } from '@react-navigation/native';
+import { useRefreshAccount } from '@/data/AccountDataContext';
 import { CarFront, Check, Layers3, Users } from 'lucide-react-native';
 import type { LucideIcon } from 'lucide-react-native';
 import { View } from 'react-native';
 import { ProCheckout } from '@/components/vehicle/ProCheckout';
 import { useAppSelector } from '@/redux/hooks';
-import { PLAN_LIMITS } from '@/redux/slices/settingsSlice';
 import { useBreakpoint } from '@/hooks/useBreakpoint';
 import { useTheme } from '@/hooks/useTheme';
 import { useTranslation } from '@/hooks/useTranslation';
@@ -19,13 +20,13 @@ import { ProgressBar } from '@/components/ui/ProgressBar';
 
 const showPlanPreview = process.env.EXPO_PUBLIC_PLANS_PREVIEW === '1';
 
-function PlanCard({ title, capacity, icon: Icon, highlighted, status, items, supplement, action }: {
+function PlanCard({ title, capacity, icon: Icon, highlighted, status, items, supplement, action, columns }: {
   title: string; capacity: string; icon: LucideIcon; highlighted?: boolean;
-  status?: string; items: string[]; supplement?: ReactNode; action?: ReactNode;
+  status?: string; columns: boolean; items: string[]; supplement?: ReactNode; action?: ReactNode;
 }) {
   const { c } = useTheme();
   return (
-    <Card flat style={{ flex: 1, minWidth: 0, padding: space[4], gap: space[3], borderColor: highlighted ? c.accent : c.border }}>
+    <Card flat style={{ flexGrow: columns ? 1 : 0, flexShrink: 0, flexBasis: columns ? 0 : 'auto', minWidth: 0, padding: space[4], gap: space[3], borderColor: highlighted ? c.accent : c.border }}>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space[2] }}>
         <View style={{ width: 36, height: 36, alignItems: 'center', justifyContent: 'center', borderRadius: radius.sm, backgroundColor: highlighted ? c.accentSoft : c.surfaceAlt }}>
           <Icon size={18} color={highlighted ? c.accent : c.textMuted} />
@@ -55,10 +56,14 @@ export default function SubscriptionScreen() {
   const t = useTranslation();
   const ui = useUi();
   const copy = usePlanCopy();
-  const plan = useAppSelector((s) => s.vehicles.accountPlan);
-  const vehicleCount = useAppSelector((s) => s.vehicles.vehicles.filter((v) => !v.locked).length);
-  const limit = PLAN_LIMITS[plan];
-  const isHome = plan === 'family';
+  const refresh = useRefreshAccount();
+  const isGuest = useAppSelector((s) => s.auth.isGuest);
+  useFocusEffect(useCallback(() => { if (!isGuest) void refresh(); }, [isGuest, refresh]));
+  const { planTier: plan, vehicleLimit: limit, planLimits: limits } = useAppSelector((s) => s.vehicles);
+  const vehicleCount = useAppSelector((s) => s.vehicles.vehicles.length);
+  const isHome = plan === 'home';
+  const isPlus = plan === 'homePlus';
+  const over = vehicleCount > limit;
 
   return (
     <Screen back title={t.subscription} crumbs={[ui.profileTitle, t.subscription]}>
@@ -66,25 +71,26 @@ export default function SubscriptionScreen() {
         <Card flat style={{ padding: space[4], flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space[3] }}>
           <View style={{ flexGrow: 1, gap: space[1] }}>
             <AppText variant="caption" color="textMuted">{t.currentPlan}</AppText>
-            <AppText variant="title">{isHome ? copy.pro : t.planFree}</AppText>
+            <AppText variant="title">{isPlus ? 'RiyaLog Home Plus' : isHome ? copy.pro : t.planFree}</AppText>
           </View>
           <View style={{ minWidth: 138, maxWidth: 250, flexGrow: 1, gap: space[2] }}>
-            <AppText variant="small" color="textMuted" tabular>{vehicleCount} / {limit} {t.vehiclesUsed}</AppText>
-            <ProgressBar value={(vehicleCount / limit) * 100} color={c.accent} label={t.vehiclesUsed} />
+            <AppText variant="small" color={over ? "dangerText" : "textMuted"} tabular>{vehicleCount} / {limit} {t.vehiclesUsed}</AppText>
+            <ProgressBar value={(vehicleCount / limit) * 100} color={over ? c.danger : c.accent} label={t.vehiclesUsed} />
+            {over && <AppText variant="caption" color="dangerText">Vehicle limit exceeded. New vehicles cannot be added.</AppText>}
           </View>
         </Card>
 
         <View style={{ flexDirection: columns ? 'row' : 'column', alignItems: 'stretch', gap: space[3] }}>
-          <PlanCard title={t.planFree} capacity={copy.freeVehicles} icon={CarFront}
-            status={isHome ? undefined : t.currentLabel} items={[copy.planLogs, copy.planInAppReminders, copy.planDocuments, copy.planFuelStats, copy.planReports]} />
-          <PlanCard title={copy.pro} capacity={copy.homeVehicles} icon={Users} highlighted
+          <PlanCard columns={columns} title={t.planFree} capacity={limits.free === 1 ? copy.freeVehicles : String(limits.free) + " vehicles"} icon={CarFront}
+            status={plan === "free" ? t.currentLabel : undefined} items={[copy.planLogs, copy.planInAppReminders, copy.planDocuments, copy.planFuelStats, copy.planReports]} />
+          <PlanCard columns={columns} title={copy.pro} capacity={limits.home === 3 ? copy.homeVehicles : String(limits.home) + " vehicles"} icon={Users} highlighted
             status={isHome ? t.currentLabel : undefined} items={[copy.includesFree, copy.planSharing, copy.planEmailReminders]}
             supplement={showPlanPreview && <View style={{ gap: space[1] }}>
               <AppText variant="label">{copy.upcomingProPrice}</AppText>
               <AppText variant="caption" color="textMuted">{copy.upcomingPro}</AppText>
             </View>}
-            action={<ProCheckout currentPlan={isHome} />} />
-          <PlanCard title="RiyaLog Home Plus" capacity={copy.plusVehicles} icon={Layers3} status={copy.homePlusStatus}
+            action={<ProCheckout currentPlan={isHome || isPlus} />} />
+          <PlanCard columns={columns} title="RiyaLog Home Plus" capacity={limits.homePlus === 10 ? copy.plusVehicles : String(limits.homePlus) + " vehicles"} icon={Layers3} status={isPlus ? t.currentLabel : copy.homePlusStatus}
             items={[copy.includesHome]}
             supplement={showPlanPreview && <AppText variant="label">{copy.homePlusPrice}</AppText>} />
         </View>

@@ -26,6 +26,7 @@ export async function sendReminderEmails(req: Request, res: Response) {
   const today = Date.parse(day);
   const daysUntil = (date: Date) => Math.round((Date.parse(date.toISOString().slice(0, 10)) - today) / DAY_MS);
   const where = {
+    suspendedAt: null,
     proUntil: { gt: new Date() },
     preferences: { path: ['emailReminders'], equals: true },
   };
