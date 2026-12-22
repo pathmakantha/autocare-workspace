@@ -1,3 +1,4 @@
+import { useVehicles } from '@/hooks/useVehicles';
 import React from 'react';
 import { View } from 'react-native';
 import { Bell, FileText, Gauge, Wallet, Wrench } from 'lucide-react-native';
@@ -25,7 +26,7 @@ export function AddRecordSheet({
   contextVehicleId?: string;
 }) {
   const t = useUi();
-  const vehicles = useAppSelector((s) => s.vehicles.vehicles);
+  const vehicles = useVehicles();
   const vehicleId = contextVehicleId ?? vehicles[0]?.id;
 
   const go = (fn: () => void) => {

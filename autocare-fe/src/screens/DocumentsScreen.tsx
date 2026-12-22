@@ -1,10 +1,16 @@
+import { useVehicles } from '@/hooks/useVehicles';
 import React, { useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Image, View } from 'react-native';
 import { useNavigation, useRoute, RouteProp } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { FileText, IdCard, Plus, Trash2 } from 'lucide-react-native';
+import { ExternalLink, FileText, IdCard, Plus, Trash2, ChevronRight } from 'lucide-react-native';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import { fetchDocumentFile } from '@/redux/slices/documentsSlice';
+import apiClient from '@/api/client';
+import { fmt } from '@/i18n/ui';
+import { prepareReceiptPreview } from '@/components/ui/receiptPreview';
+import { isPdfSelection } from '@/components/ui/pickImage.types';
+import { canOpenDocumentFile, openDocumentFile } from '@/utils/openDocumentFile';
 import { useUi } from '@/hooks/useUi';
 import { useTheme } from '@/hooks/useTheme';
 import { useBreakpoint } from '@/hooks/useBreakpoint';
@@ -31,24 +37,87 @@ import { useToast } from '@/components/ui/Toast';
 type Nav = NativeStackNavigationProp<RootStackParamList>;
 const ALL = 'ALL';
 // Only raster images are rendered inline; anything else gets the type icon.
-const isPreviewable = (d: VehicleDocument) => !!d.fileData && /^data:image\/(jpeg|png|webp|heic);base64,/.test(d.fileData);
 
-function DocumentCard({ doc, vehicleName, onPress }: { doc: VehicleDocument; vehicleName?: string; onPress: () => void }) {
+const PAGE_SIZE = 6;
+const groupKey = (d: VehicleDocument) => d.recordId || d.attachmentGroupId
+  ? d.vehicleId + ':' + (d.recordId ?? d.attachmentGroupId) : '';
+const isImage = (mime: string) => /^image\/(jpeg|png|webp|heic)$/.test(mime);
+const fileTypes: Record<string, string> = {
+  'application/pdf': 'PDF', 'image/jpeg': 'JPEG', 'image/png': 'PNG', 'image/webp': 'WebP', 'image/heic': 'HEIC',
+};
+
+function documentName(doc: VehicleDocument, type: string) {
+  return doc.fileName?.trim() || [type, doc.extractedIssuer || doc.referenceNumber].filter(Boolean).join(' · ');
+}
+
+function DocumentThumbnail({ doc, isGuest }: { doc: VehicleDocument; isGuest: boolean }) {
+  const { c } = useTheme();
   const t = useUi();
+  const [uri, setUri] = useState<string | null>(null);
+  const [loading, setLoading] = useState(false);
+  const { fileData, id, mimeType, vehicleId } = doc;
+  useEffect(() => {
+    setUri(null);
+    if (!isImage(mimeType) || (!fileData && isGuest)) return;
+    const controller = new AbortController();
+    setLoading(true);
+    async function load() {
+      try {
+        const source = fileData ?? (await apiClient.get<{ document: VehicleDocument }>(
+          '/vehicles/' + encodeURIComponent(vehicleId) + '/documents/' + encodeURIComponent(id),
+          { signal: controller.signal }
+        )).data.document.fileData;
+        if (controller.signal.aborted) return;
+        const preview = source ? await prepareReceiptPreview(source) : null;
+        if (!controller.signal.aborted) setUri(preview);
+      } catch {
+        // List metadata and the normal authenticated details action still work.
+      } finally {
+        if (!controller.signal.aborted) setLoading(false);
+      }
+    }
+    void load();
+    return () => controller.abort();
+  }, [fileData, id, isGuest, mimeType, vehicleId]);
+
+  if (uri) return (
+    <Image source={{ uri }} resizeMode="cover" onError={() => setUri(null)} accessibilityLabel={t.documentPreview}
+      accessibilityIgnoresInvertColors style={{ width: 64, height: 64, borderRadius: radius.input, backgroundColor: c.surfaceAlt }} />
+  );
+  if (loading) return <ActivityIndicator size="small" color={c.accent} accessibilityLabel={t.previewLoading} />;
+  return <IconTile icon={DOCUMENT_ICONS[doc.type]} />;
+}
+
+function DocumentCard({ doc, vehicleName, onPress, isGuest, groupCount }: {
+  doc: VehicleDocument; vehicleName?: string; onPress: () => void; isGuest: boolean; groupCount: number;
+}) {
+  const t = useUi();
+  const { c } = useTheme();
   const st = documentStatus(doc, t);
+  const type = documentTypeLabel(doc.type, t);
+  const name = documentName(doc, type);
+  const uploaded = fmt(t.uploadedOn, { date: formatDate(doc.createdAt.slice(0, 10), t, { year: true }) });
   return (
-    <Card onPress={onPress} padding={space[4]} accessibilityLabel={`${documentTypeLabel(doc.type, t)}, ${st.line}`}>
+    <Card onPress={onPress} padding={space[4]} accessibilityLabel={[name, uploaded, t.viewFileDetails].join(', ')}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: space[3] }}>
-        <IconTile icon={DOCUMENT_ICONS[doc.type]} tone={st.badge?.tone === 'danger' ? 'danger' : st.badge?.tone === 'warning' ? 'warning' : undefined} />
-        <View style={{ flex: 1, minWidth: 0 }}>
-          <AppText variant="bodyStrong" numberOfLines={1}>
-            {documentTypeLabel(doc.type, t)}
-          </AppText>
-          <AppText variant="small" color="textMuted" numberOfLines={1}>
-            {[vehicleName, st.line].filter(Boolean).join(' · ')}
-          </AppText>
+        <View style={{ width: 64, height: 64, justifyContent: 'center', alignItems: 'center' }}>
+          <DocumentThumbnail doc={doc} isGuest={isGuest} />
         </View>
-        {st.badge && <Badge label={st.badge.label} tone={st.badge.tone} />}
+        <View style={{ flex: 1, minWidth: 0, gap: space[1] }}>
+          <AppText variant="bodyStrong" numberOfLines={2}>{name}</AppText>
+          {([name !== type ? type : null, vehicleName].filter(Boolean).length > 0) &&
+            <AppText variant="small" color="textMuted" numberOfLines={1}>{[name !== type ? type : null, vehicleName].filter(Boolean).join(' · ')}</AppText>}
+          <AppText variant="small" color="textMuted">{uploaded}</AppText>
+          {!!doc.extractedExpiry && <AppText variant="caption" color="textMuted">{st.line}</AppText>}
+          {groupCount > 1 && <AppText variant="caption" color="textMuted">{fmt(t.attachmentSetSize, { count: groupCount })}</AppText>}
+        </View>
+      </View>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space[2], marginTop: space[3] }}>
+        <Badge label={fileTypes[doc.mimeType] || type} tone="neutral" />
+        {!!doc.extractedExpiry && st.badge && <Badge label={st.badge.label} tone={st.badge.tone} />}
+        <View style={{ flex: 1 }} />
+        <AppText variant="label" color="accent">{t.viewFileDetails}</AppText>
+        <ChevronRight size={16} color={c.accent} />
       </View>
     </Card>
   );
@@ -65,13 +134,15 @@ export default function DocumentsScreen() {
   const actions = useDataActions();
   const refresh = useRefreshAccount();
   const { bp, isMobile } = useBreakpoint();
-  const vehicles = useAppSelector((s) => s.vehicles.vehicles);
+  const vehicles = useVehicles();
   const documents = useAppSelector((s) => s.documents.documents);
   const docStatus = useAppSelector((s) => s.documents.status);
   const isGuest = useAppSelector((s) => s.auth.isGuest);
   const [filter, setFilter] = useState<string>(route.params?.vehicleId ?? ALL);
+  const [page, setPage] = useState(0);
   const [openId, setOpenId] = useState<string | null>(null);
   const [previewFailed, setPreviewFailed] = useState(false);
+  const [detailImage, setDetailImage] = useState<string | null>(null);
 
   const shown = useMemo(() => {
     const list = filter === ALL ? documents : documents.filter((d) => d.vehicleId === filter);
@@ -82,17 +153,37 @@ export default function DocumentsScreen() {
       return ea === eb ? (a.createdAt < b.createdAt ? 1 : -1) : ea < eb ? -1 : 1;
     });
   }, [documents, filter]);
+  const groupCounts = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const d of shown) {
+      const key = groupKey(d);
+      if (key) counts.set(key, (counts.get(key) ?? 0) + 1);
+    }
+    return counts;
+  }, [shown]);
+  const lastPage = Math.max(0, Math.ceil(shown.length / PAGE_SIZE) - 1);
+  const currentPage = Math.min(page, lastPage);
   const open = documents.find((d) => d.id === openId) ?? null;
 
+  const storedImage = open?.fileData;
+  const openVehicleId = open?.vehicleId;
   useEffect(() => {
+    let active = true;
     setPreviewFailed(false);
-    if (open && !open.fileData && !isGuest) {
-      dispatch(fetchDocumentFile({ vehicleId: open.vehicleId, id: open.id }))
+    setDetailImage(null);
+    if (storedImage) {
+      prepareReceiptPreview(storedImage)
+        .then((uri) => { if (active) { setDetailImage(uri); setPreviewFailed(!uri); } })
+        .catch(() => { if (active) setPreviewFailed(true); });
+    } else if (openId && openVehicleId && !isGuest) {
+      dispatch(fetchDocumentFile({ vehicleId: openVehicleId, id: openId }))
         .unwrap()
-        .catch(() => setPreviewFailed(true));
+        .catch(() => { if (active) setPreviewFailed(true); });
+    } else if (openId) {
+      setPreviewFailed(true);
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [openId]);
+    return () => { active = false; };
+  }, [dispatch, isGuest, openId, openVehicleId, storedImage]);
 
   const vehicleName = (id: string) => {
     const v = vehicles.find((x) => x.id === id);
@@ -128,15 +219,16 @@ export default function DocumentsScreen() {
   else
     body = (
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginHorizontal: -space[2] }}>
-        {shown.map((d) => (
+        {shown.slice(currentPage * PAGE_SIZE, (currentPage + 1) * PAGE_SIZE).map((d) => (
           <View key={d.id} style={{ width: `${100 / columns}%`, padding: space[2] }}>
-            <DocumentCard doc={d} vehicleName={filter === ALL && vehicles.length > 1 ? vehicleName(d.vehicleId) : undefined} onPress={() => setOpenId(d.id)} />
+            <DocumentCard doc={d} isGuest={isGuest} groupCount={groupCounts.get(groupKey(d)) ?? 0} vehicleName={filter === ALL && vehicles.length > 1 ? vehicleName(d.vehicleId) : undefined} onPress={() => setOpenId(d.id)} />
           </View>
         ))}
       </View>
     );
 
   const openStatus = open ? documentStatus(open, t) : null;
+  const openIsPdf = !!open && isPdfSelection(open.mimeType);
   return (
     <Screen
       back
@@ -146,8 +238,15 @@ export default function DocumentsScreen() {
       onRefresh={refresh}
       actions={!isMobile && uploadTarget ? <Button label={t.uploadDocument} icon={Plus} size="md" onPress={upload} /> : undefined}
     >
-      {vehicles.length > 1 && <SelectField label={t.filterBy} value={filter} options={filterOptions} onChange={setFilter} />}
+      {vehicles.length > 1 && <SelectField label={t.filterBy} value={filter} options={filterOptions} onChange={(value) => { setPage(0); setFilter(value); }} />}
       {body}
+      {lastPage > 0 && (
+        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space[2], marginTop: space[3] }}>
+          <Button label={t.walletPrevious} variant="secondary" size="md" disabled={currentPage === 0} onPress={() => setPage(currentPage - 1)} />
+          <AppText variant="caption" color="textMuted">{currentPage + 1} / {lastPage + 1}</AppText>
+          <Button label={t.walletNext} variant="secondary" size="md" disabled={currentPage === lastPage} onPress={() => setPage(currentPage + 1)} />
+        </View>
+      )}
       {isMobile && uploadTarget && shown.length > 0 && (
         <Button label={t.uploadDocument} icon={Plus} variant="secondary" onPress={upload} style={{ marginTop: space[4] }} />
       )}
@@ -155,8 +254,8 @@ export default function DocumentsScreen() {
       <Sheet
         visible={!!open}
         onClose={() => setOpenId(null)}
-        title={open ? documentTypeLabel(open.type, t) : ''}
-        subtitle={open ? [vehicleName(open.vehicleId), openStatus?.line].filter(Boolean).join(' · ') : undefined}
+        title={open ? documentName(open, documentTypeLabel(open.type, t)) : ''}
+        subtitle={open ? [vehicleName(open.vehicleId), open.extractedExpiry ? openStatus?.line : null].filter(Boolean).join(' · ') : undefined}
         width={640}
         footer={
           <View style={{ gap: space[3] }}>
@@ -173,6 +272,17 @@ export default function DocumentsScreen() {
                 fullWidth
               />
             )}
+            {openIsPdf && canOpenDocumentFile && (
+              <Button
+                label={t.openFile}
+                icon={ExternalLink}
+                variant="secondary"
+                loading={!open?.fileData && !previewFailed}
+                disabled={!open?.fileData}
+                onPress={() => { if (open?.fileData && !openDocumentFile(open.fileData)) toast(t.previewUnavailable, 'error'); }}
+                fullWidth
+              />
+            )}
             <Button label={t.delete} icon={Trash2} variant="dangerGhost" onPress={remove} fullWidth />
           </View>
         }
@@ -183,9 +293,14 @@ export default function DocumentsScreen() {
               style={{ height: 280, borderRadius: radius.card, backgroundColor: c.surfaceAlt, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}
               accessibilityLabel={t.documentPreview}
             >
-              {isPreviewable(open) ? (
-                <Image source={{ uri: open.fileData }} style={{ width: '100%', height: '100%' }} resizeMode="contain" accessibilityIgnoresInvertColors />
-              ) : previewFailed || open.fileData ? (
+              {openIsPdf ? (
+                <View style={{ alignItems: 'center', gap: space[2] }}>
+                  <FileText size={40} color={c.accent} />
+                  <AppText variant="bodyStrong">{t.pdfFile}</AppText>
+                </View>
+              ) : detailImage ? (
+                <Image source={{ uri: detailImage }} onError={() => { setDetailImage(null); setPreviewFailed(true); }} style={{ width: '100%', height: '100%' }} resizeMode="contain" accessibilityIgnoresInvertColors />
+              ) : previewFailed ? (
                 <AppText variant="small" color="textMuted">
                   {t.previewUnavailable}
                 </AppText>
@@ -199,11 +314,11 @@ export default function DocumentsScreen() {
               )}
             </View>
             {openStatus?.badge && <Badge label={openStatus.badge.label} tone={openStatus.badge.tone} />}
+            <AppText variant="small" color="textMuted">{fmt(t.uploadedOn, { date: formatDate(open.createdAt.slice(0, 10), t, { year: true }) })}</AppText>
             {[
               [t.issuer, open.extractedIssuer],
               [t.referenceNumber, open.referenceNumber],
               [t.notes, open.notes],
-              [t.date, formatDate(open.createdAt.slice(0, 10), t, { year: true })],
             ]
               .filter(([, v]) => !!v)
               .map(([k, v]) => (

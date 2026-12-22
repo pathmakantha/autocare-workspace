@@ -1,11 +1,11 @@
 import React, { useEffect } from 'react';
 import { ActivityIndicator, View } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { CarFront } from 'lucide-react-native';
+import { BrandIcon } from '@/components/shell/BrandMark';
 import { useAppDispatch } from '@/redux/hooks';
 import { loginSuccess, setScreen } from '@/redux/slices/authSlice';
 import { hydrateSettings } from '@/redux/slices/settingsSlice';
-import { setFuelLogs, setFuelPasses } from '@/redux/slices/fuelSlice';
+import { setFuelLogs, restoreFuelPassCache } from '@/redux/slices/fuelSlice';
 import apiClient from '@/api/client';
 import { clearAuthToken, getAuthToken } from '@/utils/secureStorage';
 import { FUEL_PASS_STORAGE_KEY, FUEL_STORAGE_KEY, SETTINGS_STORAGE_KEY } from '@/redux/store';
@@ -34,7 +34,14 @@ export default function SplashScreen() {
         // corrupt fuel cache — fall back to empty
       }
       try {
-        if (passRaw) dispatch(setFuelPasses(JSON.parse(passRaw)));
+        if (passRaw) {
+          const cache = JSON.parse(passRaw);
+          dispatch(restoreFuelPassCache({
+            passes: cache?.version === 2 ? cache.passes ?? {} : cache ?? {},
+            passChanges: cache?.version === 2 ? cache.passChanges ?? {} : {},
+            importedLegacyPasses: cache?.version === 2 ? cache.importedLegacyPasses ?? {} : {},
+          }));
+        }
       } catch {
         // corrupt fuel pass cache — the user can import the QR again
       }
@@ -74,9 +81,7 @@ export default function SplashScreen() {
 
   return (
     <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: brand.deepNavy, gap: space[4] }}>
-      <View style={{ width: 72, height: 72, borderRadius: 20, backgroundColor: brand.primary, alignItems: 'center', justifyContent: 'center' }}>
-        <CarFront size={34} color="#FFFFFF" />
-      </View>
+      <BrandIcon size={72} />
       <AppText variant="h1" color="#FFFFFF">
         {t.appName}
       </AppText>

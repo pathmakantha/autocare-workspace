@@ -1,8 +1,10 @@
+import { usePlanCopy } from '@/hooks/usePlanCopy';
 import React, { useState } from 'react';
 import { Switch, View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import {
+  BarChart3,
   Bell,
   Crown,
   FileText,
@@ -71,7 +73,9 @@ export default function ProfileScreen() {
   const [sheet, setSheet] = useState<'language' | 'notifications' | 'country' | null>(null);
   const [busy, setBusy] = useState(false);
 
-  const planName = { free: legacy.planFree, pro: legacy.planPro, fleet: legacy.planFleet }[settings.plan];
+  const plan = useAppSelector((s) => s.vehicles.accountPlan);
+  const planCopy = usePlanCopy();
+  const planName = plan === 'family' ? planCopy.pro : legacy.planFree;
   const timingLabel: Record<TimingKey, string> = { thirtyDays: legacy.days30, fourteenDays: legacy.days14, sevenDays: legacy.days7, oneDay: legacy.day1 };
   const region = REGIONS[settings.region];
   const name = user?.name || legacy.guestUser;
@@ -165,6 +169,7 @@ export default function ProfileScreen() {
         <ListRow icon={Siren} title={t.emergencyRow} subtitle={t.emergencyRowSub} chevron onPress={() => navigation.navigate('Emergency')} />
         <ListRow icon={ShieldCheck} title={t.privacySecurity} subtitle={t.privacySecuritySub} chevron onPress={() => navigation.navigate('Privacy')} />
         <ListRow icon={LifeBuoy} title={t.helpTitle} subtitle={t.helpRowSub} chevron onPress={() => navigation.navigate('Help')} />
+        {!isGuest && user?.isAdmin && <ListRow icon={BarChart3} title="Admin dashboard" subtitle="Users, Pro, traffic and costs" chevron onPress={() => navigation.navigate('AdminDashboard')} />}
         {!isGuest && <ListRow icon={Crown} title={t.plan} right={<AppText variant="small" color="textMuted">{planName}</AppText>} chevron onPress={() => navigation.navigate('Subscription')} />}
       </ListGroup>
     </View>
@@ -232,6 +237,21 @@ export default function ProfileScreen() {
             accessibilityLabel={t.pushNotifications}
           />
         </View>
+        {!isGuest && settings.emailRemindersAvailable && (
+          <View style={{ flexDirection: 'row', alignItems: 'center', minHeight: 44, gap: space[3], marginBottom: space[4] }}>
+            <View style={{ flex: 1 }}>
+              <AppText variant="bodyStrong">{t.emailReminders}</AppText>
+              <AppText variant="small" color="textMuted">{t.emailRemindersHint}</AppText>
+            </View>
+            <Switch
+              value={settings.emailReminders}
+              onValueChange={() => { dispatch(toggleSetting('emailReminders')); }}
+              trackColor={{ true: c.accent, false: c.borderStrong }}
+              thumbColor={c.surface}
+              accessibilityLabel={t.emailReminders}
+            />
+          </View>
+        )}
         <AppText variant="label" color="textMuted" style={{ marginBottom: space[2] }}>
           {t.notificationTimings}
         </AppText>

@@ -1,3 +1,4 @@
+import { useVehicles } from '@/hooks/useVehicles';
 import React, { useEffect, useMemo, useState } from 'react';
 import { Image, Linking, Pressable, View } from 'react-native';
 import { useNavigation, useRoute, RouteProp } from '@react-navigation/native';
@@ -45,7 +46,7 @@ export default function InsuranceCardScreen() {
   const ui = useUi();
   const toast = useToast();
 
-  const vehicles = useAppSelector((s) => s.vehicles.vehicles);
+  const vehicles = useVehicles();
   const allDocuments = useAppSelector((s) => s.documents.documents);
   const isGuest = useAppSelector((s) => s.auth.isGuest);
   const region = useAppSelector((s) => s.settings.region);

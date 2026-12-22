@@ -1,6 +1,7 @@
 import { Request, Response } from 'express';
 import { z } from 'zod';
 import prisma from '../prisma';
+import { vehiclePlan } from '../utils/vehiclePlan';
 import { findOwnedVehicle } from '../utils/ownership';
 import { isoDateSchema, toDate } from '../utils/validation';
 
@@ -30,7 +31,7 @@ function serialize(e: any) {
 /** GET /api/expenses — every expense across the signed-in user's vehicles, newest first. */
 export async function listAllExpenses(req: Request, res: Response) {
   const expenses = await prisma.expense.findMany({
-    where: { userId: req.userId },
+    where: { userId: req.userId, vehicleId: { in: (await vehiclePlan(req.userId!)).unlocked } },
     orderBy: [{ date: 'desc' }, { createdAt: 'desc' }],
     take: 1000,
   });

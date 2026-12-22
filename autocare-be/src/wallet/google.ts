@@ -26,11 +26,11 @@ export function buildGoogleSaveUrl(cfg: GoogleWalletConfig, input: FuelPassInput
     id: objectId,
     classId,
     state: 'ACTIVE',
-    cardTitle: localized('AutoCare · Fuel Pass'),
+    cardTitle: localized('RiyaLog · Fuel Pass'),
     subheader: localized('Vehicle'),
     header: localized(input.registrationNumber),
     hexBackgroundColor: PASS_COLORS.background,
-    ...(logoUrl ? { logo: { sourceUri: { uri: logoUrl }, contentDescription: localized('AutoCare') } } : {}),
+    ...(logoUrl ? { logo: { sourceUri: { uri: logoUrl }, contentDescription: localized('RiyaLog') } } : {}),
     barcode: { type: 'QR_CODE', value: input.qr, alternateText: input.registrationNumber },
     textModulesData: textModules,
   };

@@ -1,6 +1,7 @@
 import { Request, Response } from 'express';
 import { z } from 'zod';
 import prisma from '../prisma';
+import { vehiclePlan } from '../utils/vehiclePlan';
 import { boundedString, isoDateSchema, toDate } from '../utils/validation';
 
 export const SERVICE_CATEGORIES = [
@@ -119,7 +120,7 @@ export async function deleteRecord(req: Request, res: Response) {
 /** GET /api/records — every service record across the signed-in user's vehicles. */
 export async function listAllRecords(req: Request, res: Response) {
   const records = await prisma.maintenanceRecord.findMany({
-    where: { vehicle: { userId: req.userId } },
+    where: { vehicle: { userId: req.userId }, vehicleId: { in: (await vehiclePlan(req.userId!)).unlocked } },
     orderBy: { serviceDate: 'desc' },
     take: 1000,
   });

@@ -1,6 +1,7 @@
 import { Request, Response } from 'express';
 import { z } from 'zod';
 import prisma from '../prisma';
+import { vehiclePlan } from '../utils/vehiclePlan';
 import { findOwnedVehicle } from '../utils/ownership';
 import { boundedString, optionalIsoDate, toDate } from '../utils/validation';
 
@@ -46,7 +47,7 @@ function serialize(r: any) {
 /** GET /api/reminders — every reminder across the signed-in user's vehicles. */
 export async function listAllReminders(req: Request, res: Response) {
   const reminders = await prisma.reminder.findMany({
-    where: { userId: req.userId },
+    where: { userId: req.userId, vehicleId: { in: (await vehiclePlan(req.userId!)).unlocked } },
     orderBy: [{ completedAt: 'asc' }, { dueDate: 'asc' }, { createdAt: 'desc' }],
   });
   res.json({ reminders: reminders.map(serialize) });

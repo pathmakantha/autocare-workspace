@@ -1,3 +1,5 @@
+import type { Vehicle } from '@/types/vehicle';
+
 export type RootStackParamList = {
   Splash: undefined;
   Welcome: undefined;
@@ -17,7 +19,8 @@ export type RootStackParamList = {
   Profile: undefined;
 
   VehicleDetail: { vehicleId: string };
-  VehicleForm: { vehicleId?: string } | undefined;
+  /** type/brand/model/mileage prefill a new vehicle, e.g. from the marketing site's demo. */
+  VehicleForm: { vehicleId?: string; sharedVehicle?: Vehicle; type?: string; brand?: string; model?: string; mileage?: string } | undefined;
   ServiceForm: { vehicleId?: string; recordId?: string } | undefined;
   ReminderForm: { vehicleId?: string } | undefined;
   ExpenseForm: { vehicleId?: string } | undefined;
@@ -34,6 +37,8 @@ export type RootStackParamList = {
   Notifications: undefined;
   Help: undefined;
   Privacy: undefined;
+  /** Owner-only dashboard; the API refuses everyone not in ADMIN_EMAILS. */
+  AdminDashboard: undefined;
 };
 
 export type TabRoute = 'Home' | 'Vehicles' | 'Reminders' | 'Expenses' | 'Profile';
@@ -61,6 +66,7 @@ export const TAB_FOR_ROUTE: Partial<Record<keyof RootStackParamList, TabRoute>> 
   Emergency: 'Profile',
   Help: 'Profile',
   Privacy: 'Profile',
+  AdminDashboard: 'Profile',
 };
 
 /** Forms open without the floating action button. */

@@ -1,112 +1,98 @@
-import React from 'react';
-import { Pressable, View } from 'react-native';
-import { Check } from 'lucide-react-native';
-import { useAppDispatch, useAppSelector } from '@/redux/hooks';
-import { Plan, setPlan } from '@/redux/slices/settingsSlice';
+import type { ReactNode } from 'react';
+import { CarFront, Check, Layers3, Users } from 'lucide-react-native';
+import type { LucideIcon } from 'lucide-react-native';
+import { View } from 'react-native';
+import { ProCheckout } from '@/components/vehicle/ProCheckout';
+import { useAppSelector } from '@/redux/hooks';
+import { PLAN_LIMITS } from '@/redux/slices/settingsSlice';
+import { useBreakpoint } from '@/hooks/useBreakpoint';
 import { useTheme } from '@/hooks/useTheme';
 import { useTranslation } from '@/hooks/useTranslation';
 import { useUi } from '@/hooks/useUi';
+import { usePlanCopy } from '@/hooks/usePlanCopy';
 import { radius, space } from '@/design/tokens';
 import { Screen } from '@/components/shell/Screen';
 import { AppText } from '@/components/ui/AppText';
 import { Badge } from '@/components/ui/Badge';
-import { HeroSurface } from '@/components/ui/HeroSurface';
+import { Card } from '@/components/ui/Card';
 import { ProgressBar } from '@/components/ui/ProgressBar';
-import { useToast } from '@/components/ui/Toast';
-import { focusRing, InteractionState, webCursor } from '@/components/ui/interaction';
 
-const PLAN_LIMITS: Record<Plan, number> = { free: 1, pro: 5, fleet: Infinity };
+const showPlanPreview = process.env.EXPO_PUBLIC_PLANS_PREVIEW === '1';
+
+function PlanCard({ title, capacity, icon: Icon, highlighted, status, items, supplement, action }: {
+  title: string; capacity: string; icon: LucideIcon; highlighted?: boolean;
+  status?: string; items: string[]; supplement?: ReactNode; action?: ReactNode;
+}) {
+  const { c } = useTheme();
+  return (
+    <Card flat style={{ flex: 1, minWidth: 0, padding: space[4], gap: space[3], borderColor: highlighted ? c.accent : c.border }}>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space[2] }}>
+        <View style={{ width: 36, height: 36, alignItems: 'center', justifyContent: 'center', borderRadius: radius.sm, backgroundColor: highlighted ? c.accentSoft : c.surfaceAlt }}>
+          <Icon size={18} color={highlighted ? c.accent : c.textMuted} />
+        </View>
+        <AppText variant="title" accessibilityRole="header" style={{ flexShrink: 1 }}>{title}</AppText>
+        {status && <Badge label={status} tone={highlighted ? 'info' : 'neutral'} />}
+      </View>
+      <AppText variant="h2">{capacity}</AppText>
+      {supplement}
+      <View style={{ borderTopWidth: 1, borderTopColor: c.border, paddingTop: space[3], gap: space[2], flexGrow: 1 }}>
+        {items.map((item) => (
+          <View key={item} style={{ flexDirection: 'row', alignItems: 'flex-start', gap: space[2] }}>
+            <Check size={15} color={c.accent} style={{ marginTop: 3 }} />
+            <AppText variant="small" style={{ flex: 1 }}>{item}</AppText>
+          </View>
+        ))}
+      </View>
+      {action}
+    </Card>
+  );
+}
 
 export default function SubscriptionScreen() {
-  const dispatch = useAppDispatch();
   const { c } = useTheme();
+  const { width } = useBreakpoint();
+  const columns = width >= 1200;
   const t = useTranslation();
   const ui = useUi();
-  const toast = useToast();
-  const plan = useAppSelector((s) => s.settings.plan);
-  const vehicleCount = useAppSelector((s) => s.vehicles.vehicles.length);
-
-  const plans: { key: Plan; name: string; desc: string; price: string; priceNote: string }[] = [
-    { key: 'free', name: t.planFree, desc: t.freeDesc, price: '$0', priceNote: t.forever },
-    { key: 'pro', name: t.planPro, desc: t.proDesc, price: '$4.99', priceNote: t.perMonth },
-    { key: 'fleet', name: t.planFleet, desc: t.fleetDesc, price: '$12.99', priceNote: t.perMonth },
-  ];
-  const current = plans.find((p) => p.key === plan) || plans[0];
+  const copy = usePlanCopy();
+  const plan = useAppSelector((s) => s.vehicles.accountPlan);
+  const vehicleCount = useAppSelector((s) => s.vehicles.vehicles.filter((v) => !v.locked).length);
   const limit = PLAN_LIMITS[plan];
-
-  const choose = (key: Plan) => {
-    if (key === plan) return;
-    dispatch(setPlan(key));
-    toast(t.planChanged);
-  };
+  const isHome = plan === 'family';
 
   return (
-    <Screen back narrow title={t.subscription} crumbs={[ui.profileTitle, t.subscription]}>
-      <HeroSurface style={{ padding: space[5], borderRadius: radius.card, gap: space[2] }}>
-        <AppText variant="overline" color={c.onHeroMuted}>
-          {t.currentPlan.toUpperCase()}
-        </AppText>
-        <AppText variant="h2" color={c.onHero}>
-          {current.name}
-        </AppText>
-        <AppText variant="small" color={c.onHeroMuted}>
-          {current.desc}
-        </AppText>
-        <AppText variant="label" color={c.onHero} style={{ marginTop: space[2] }} tabular>
-          {`${vehicleCount} / ${limit === Infinity ? '∞' : limit} ${t.vehiclesUsed}`}
-        </AppText>
-        {limit !== Infinity && <ProgressBar value={Math.min(100, (vehicleCount / limit) * 100)} color={c.onHero} label={t.vehiclesUsed} />}
-      </HeroSurface>
+    <Screen back title={t.subscription} crumbs={[ui.profileTitle, t.subscription]}>
+      <View style={{ gap: space[4] }}>
+        <Card flat style={{ padding: space[4], flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space[3] }}>
+          <View style={{ flexGrow: 1, gap: space[1] }}>
+            <AppText variant="caption" color="textMuted">{t.currentPlan}</AppText>
+            <AppText variant="title">{isHome ? copy.pro : t.planFree}</AppText>
+          </View>
+          <View style={{ minWidth: 138, maxWidth: 250, flexGrow: 1, gap: space[2] }}>
+            <AppText variant="small" color="textMuted" tabular>{vehicleCount} / {limit} {t.vehiclesUsed}</AppText>
+            <ProgressBar value={(vehicleCount / limit) * 100} color={c.accent} label={t.vehiclesUsed} />
+          </View>
+        </Card>
 
-      <View style={{ gap: space[3], marginTop: space[5] }} accessibilityRole="radiogroup">
-        {plans.map((p) => {
-          const isCurrent = p.key === plan;
-          return (
-            <Pressable
-              key={p.key}
-              accessibilityRole="radio"
-              accessibilityState={{ checked: isCurrent }}
-              accessibilityLabel={`${p.name}, ${p.price} ${p.priceNote}`}
-              onPress={() => choose(p.key)}
-              style={(s) => {
-                const st = s as InteractionState;
-                return [
-                  {
-                    flexDirection: 'row',
-                    alignItems: 'center',
-                    gap: space[4],
-                    padding: space[4],
-                    borderRadius: radius.card,
-                    borderWidth: isCurrent ? 2 : 1,
-                    borderColor: isCurrent ? c.accent : c.border,
-                    backgroundColor: st.hovered || st.pressed ? c.surfacePressed : c.surface,
-                  },
-                  focusRing(st, c),
-                  webCursor(),
-                ];
-              }}
-            >
-              <View style={{ flex: 1, minWidth: 0, gap: space[1] }}>
-                <View style={{ flexDirection: 'row', alignItems: 'center', gap: space[2], flexWrap: 'wrap' }}>
-                  <AppText variant="title">{p.name}</AppText>
-                  {isCurrent && <Badge label={t.currentLabel} tone="info" />}
-                </View>
-                <AppText variant="small" color="textMuted">
-                  {p.desc}
-                </AppText>
-              </View>
-              <View style={{ alignItems: 'flex-end' }}>
-                <AppText variant="title" color="accent" tabular>
-                  {p.price}
-                </AppText>
-                <AppText variant="caption" color="textMuted">
-                  {p.priceNote}
-                </AppText>
-              </View>
-              {isCurrent && <Check size={20} color={c.accent} />}
-            </Pressable>
-          );
-        })}
+        <View style={{ flexDirection: columns ? 'row' : 'column', alignItems: 'stretch', gap: space[3] }}>
+          <PlanCard title={t.planFree} capacity={copy.freeVehicles} icon={CarFront}
+            status={isHome ? undefined : t.currentLabel} items={[copy.planLogs, copy.planInAppReminders, copy.planDocuments, copy.planFuelStats, copy.planReports]} />
+          <PlanCard title={copy.pro} capacity={copy.homeVehicles} icon={Users} highlighted
+            status={isHome ? t.currentLabel : undefined} items={[copy.includesFree, copy.planSharing, copy.planEmailReminders]}
+            supplement={showPlanPreview && <View style={{ gap: space[1] }}>
+              <AppText variant="label">{copy.upcomingProPrice}</AppText>
+              <AppText variant="caption" color="textMuted">{copy.upcomingPro}</AppText>
+            </View>}
+            action={<ProCheckout currentPlan={isHome} />} />
+          <PlanCard title="RiyaLog Home Plus" capacity={copy.plusVehicles} icon={Layers3} status={copy.homePlusStatus}
+            items={[copy.includesHome]}
+            supplement={showPlanPreview && <AppText variant="label">{copy.homePlusPrice}</AppText>} />
+        </View>
+
+        {showPlanPreview && <Card flat style={{ padding: space[4], flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: space[2] }}>
+          <AppText variant="title">RiyaLog Business</AppText>
+          <AppText variant="small" color="textMuted">{copy.businessQuote}</AppText>
+        </Card>}
       </View>
     </Screen>
   );

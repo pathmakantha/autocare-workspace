@@ -12,9 +12,10 @@ import { AppText } from '@/components/ui/AppText';
 import { Badge, Tone } from '@/components/ui/Badge';
 import { focusRing, InteractionState, webCursor } from '@/components/ui/interaction';
 import { groupDigits } from '@/utils/format';
-import { fuelLabel, plateDisplay, vehicleCategory, vehicleDisplayName } from '@/utils/vehicle';
-import { VehicleIllustration } from './VehicleIllustration';
-import { vehicleBodyStyle } from '@/domain/bodyStyle';
+import { fuelLabel, plateDisplay, vehicleDisplayName } from '@/utils/vehicle';
+import { VehiclePicture } from './VehiclePicture';
+import { SharedVehicleBadge, useIsOwnedVehicleShared } from './SharedVehicleBadge';
+import { usePlanCopy } from '@/hooks/usePlanCopy';
 
 /** Navy hero card: name, plate, illustration, mileage and the primary action. */
 export function VehicleHeroCard({
@@ -33,6 +34,8 @@ export function VehicleHeroCard({
   const { c, dark } = useTheme();
   const heroId = useSvgId('hero');
   const t = useUi();
+  const copy = usePlanCopy();
+  const shared = useIsOwnedVehicleShared(vehicle.id);
   const reduced = useReducedMotion();
   const [w, setW] = useState(340);
   const [h, setH] = useState(360);
@@ -47,7 +50,7 @@ export function VehicleHeroCard({
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`${name}, ${vehicle.registrationNumber}, ${t.currentMileage} ${groupDigits(Math.round(vehicle.mileage))} ${t.km}. ${actionLabel}`}
+      accessibilityLabel={`${name}, ${vehicle.registrationNumber}, ${t.currentMileage} ${groupDigits(Math.round(vehicle.mileage))} ${t.km}. ${shared ? copy.sharedBadge + '. ' : ''}${actionLabel}`}
       onPress={onPress}
       onLayout={onLayout}
       style={(s) => {
@@ -84,7 +87,7 @@ export function VehicleHeroCard({
         {/* Studio look: a spotlight behind the vehicle and a darker floor below it. */}
         <Rect x={0} y={0} width={w} height={h} fill={`url(#${heroId}spot)`} />
         <Rect x={0} y={h * 0.6} width={w} height={h * 0.4} fill={`url(#${heroId}floor)`} />
-        <Rect x={0.5} y={0.5} width={w - 1} height={h - 1} rx={radius.lg + 4} fill="none" stroke="#FFFFFF" strokeOpacity={0.14} />
+        <Rect x={0.5} y={0.5} width={Math.max(0, w - 1)} height={Math.max(0, h - 1)} rx={radius.lg + 4} fill="none" stroke="#FFFFFF" strokeOpacity={0.14} />
       </Svg>
 
       <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: space[3] }}>
@@ -115,17 +118,16 @@ export function VehicleHeroCard({
             </AppText>
           </View>
         </View>
-        {status && <Badge label={status.label} tone={status.tone} />}
+        {(status || shared) && (
+          <View style={{ gap: space[2], alignItems: 'flex-end' }}>
+            {status && <Badge label={status.label} tone={status.tone} />}
+            {shared && <SharedVehicleBadge />}
+          </View>
+        )}
       </View>
 
       <View style={{ alignItems: 'center', marginTop: space[4], marginBottom: space[2] }}>
-        <VehicleIllustration bodyStyle={vehicleBodyStyle(vehicle)} width={illoWidth} />
-        {/* Faint reflection on the studio floor. */}
-        <View style={{ height: illoWidth * 0.1, overflow: 'hidden', opacity: 0.14, marginTop: -illoWidth * 0.035 }}>
-          <View style={{ transform: [{ scaleY: -1 }] }}>
-            <VehicleIllustration bodyStyle={vehicleBodyStyle(vehicle)} width={illoWidth} />
-          </View>
-        </View>
+        <VehiclePicture vehicle={vehicle} width={illoWidth} radius={radius.card} />
       </View>
 
       <View style={{ flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', gap: space[3], flexWrap: 'wrap' }}>

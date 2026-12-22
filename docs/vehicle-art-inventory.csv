@@ -1,0 +1,248 @@
+Category,Make,Model,Body style,Default artwork
+CAR,Toyota,Aqua,hatchback,models/toyota-aqua.webp
+CAR,Toyota,Vitz,hatchback,models/toyota-vitz.webp
+CAR,Toyota,Yaris,hatchback,models/toyota-yaris.webp
+CAR,Toyota,Passo,hatchback,models/toyota-passo.webp
+CAR,Toyota,Roomy,hatchback,models/toyota-roomy.webp
+CAR,Toyota,Prius,hatchback,models/toyota-prius.webp
+CAR,Toyota,Axio,sedan,models/toyota-axio.webp
+CAR,Toyota,Allion,sedan,models/toyota-allion.webp
+CAR,Toyota,Premio,sedan,models/toyota-premio.webp
+CAR,Toyota,Corolla,sedan,models/toyota-corolla.webp
+CAR,Toyota,Camry,sedan,models/toyota-camry.webp
+CAR,Toyota,Belta,sedan,models/toyota-belta.webp
+CAR,Toyota,C-HR,suv,models/toyota-chr.webp
+CAR,Toyota,Raize,suv,models/toyota-raize.webp
+CAR,Toyota,Rush,suv,models/toyota-rush.webp
+CAR,Toyota,RAV4,suv,models/toyota-rav4.webp
+CAR,Toyota,Corolla Cross,suv,models/toyota-corollacross.webp
+CAR,Toyota,Yaris Cross,suv,models/toyota-yariscross.webp
+CAR,Toyota,Harrier,suv,models/toyota-harrier.webp
+CAR,Toyota,Fortuner,suv,models/toyota-fortuner.webp
+CAR,Toyota,Land Cruiser Prado,suv,models/toyota-landcruiserprado.webp
+CAR,Toyota,Land Cruiser,suv,models/toyota-landcruiser.webp
+CAR,Toyota,Hilux,pickup,models/toyota-hilux.webp
+CAR,Suzuki,Alto,hatchback,models/suzuki-alto.webp
+CAR,Suzuki,Celerio,hatchback,models/suzuki-celerio.webp
+CAR,Suzuki,Swift,hatchback,models/suzuki-swift.webp
+CAR,Suzuki,Baleno,hatchback,models/suzuki-baleno.webp
+CAR,Suzuki,Ignis,hatchback,models/suzuki-ignis.webp
+CAR,Suzuki,S-Presso,hatchback,models/suzuki-spresso.webp
+CAR,Suzuki,Wagon R,kei,models/suzuki-wagonr.webp
+CAR,Suzuki,Spacia,kei,models/suzuki-spacia.webp
+CAR,Suzuki,Hustler,suv,models/suzuki-hustler.webp
+CAR,Suzuki,Vitara,suv,models/suzuki-vitara.webp
+CAR,Suzuki,Jimny,suv,models/suzuki-jimny.webp
+CAR,Suzuki,XL7,suv,models/suzuki-xl7.webp
+CAR,Suzuki,Dzire,sedan,models/suzuki-dzire.webp
+CAR,Suzuki,Ciaz,sedan,models/suzuki-ciaz.webp
+CAR,Honda,Fit,hatchback,models/honda-fit.webp
+CAR,Honda,Jazz,hatchback,models/honda-jazz.webp
+CAR,Honda,N-Box,kei,models/honda-nbox.webp
+CAR,Honda,N-WGN,kei,models/honda-nwgn.webp
+CAR,Honda,Grace,sedan,models/honda-grace.webp
+CAR,Honda,Civic,sedan,models/honda-civic.webp
+CAR,Honda,Insight,sedan,models/honda-insight.webp
+CAR,Honda,City,sedan,models/honda-city.webp
+CAR,Honda,Vezel,suv,models/honda-vezel.webp
+CAR,Honda,HR-V,suv,models/honda-hrv.webp
+CAR,Honda,WR-V,suv,models/honda-wrv.webp
+CAR,Honda,CR-V,suv,models/honda-crv.webp
+CAR,Nissan,March,hatchback,models/nissan-march.webp
+CAR,Nissan,Note,hatchback,models/nissan-note.webp
+CAR,Nissan,Leaf,hatchback,models/nissan-leaf.webp
+CAR,Nissan,Dayz,kei,models/nissan-dayz.webp
+CAR,Nissan,Sunny,sedan,models/nissan-sunny.webp
+CAR,Nissan,Sylphy,sedan,models/nissan-sylphy.webp
+CAR,Nissan,Kicks,suv,models/nissan-kicks.webp
+CAR,Nissan,Juke,suv,models/nissan-juke.webp
+CAR,Nissan,X-Trail,suv,models/nissan-xtrail.webp
+CAR,Nissan,Navara,pickup,models/nissan-navara.webp
+CAR,Mitsubishi,Mirage,hatchback,models/mitsubishi-mirage.webp
+CAR,Mitsubishi,eK Wagon,kei,models/mitsubishi-ekwagon.webp
+CAR,Mitsubishi,Attrage,sedan,models/mitsubishi-attrage.webp
+CAR,Mitsubishi,Lancer,sedan,models/mitsubishi-lancer.webp
+CAR,Mitsubishi,Xpander,suv,models/mitsubishi-xpander.webp
+CAR,Mitsubishi,Outlander,suv,models/mitsubishi-outlander.webp
+CAR,Mitsubishi,Montero,suv,models/mitsubishi-montero.webp
+CAR,Mitsubishi,Pajero,suv,models/mitsubishi-pajero.webp
+CAR,Mitsubishi,Triton,pickup,models/mitsubishi-triton.webp
+CAR,Mazda,Mazda2,hatchback,models/mazda-mazda2.webp
+CAR,Mazda,Demio,hatchback,models/mazda-demio.webp
+CAR,Mazda,Mazda3,sedan,models/mazda-mazda3.webp
+CAR,Mazda,Axela,sedan,models/mazda-axela.webp
+CAR,Mazda,CX-3,suv,models/mazda-cx3.webp
+CAR,Mazda,CX-5,suv,models/mazda-cx5.webp
+CAR,Mazda,BT-50,pickup,models/mazda-bt50.webp
+CAR,Hyundai,Grand i10,hatchback,models/hyundai-grandi10.webp
+CAR,Hyundai,i20,hatchback,models/hyundai-i20.webp
+CAR,Hyundai,Elantra,sedan,models/hyundai-elantra.webp
+CAR,Hyundai,Venue,suv,models/hyundai-venue.webp
+CAR,Hyundai,Creta,suv,models/hyundai-creta.webp
+CAR,Hyundai,Tucson,suv,models/hyundai-tucson.webp
+CAR,Hyundai,Santa Fe,suv,models/hyundai-santafe.webp
+CAR,Kia,Picanto,hatchback,models/kia-picanto.webp
+CAR,Kia,Rio,hatchback,models/kia-rio.webp
+CAR,Kia,Seltos,suv,models/kia-seltos.webp
+CAR,Kia,Sportage,suv,models/kia-sportage.webp
+CAR,Kia,Sorento,suv,models/kia-sorento.webp
+CAR,Daihatsu,Mira,kei,models/daihatsu-mira.webp
+CAR,Daihatsu,Move,kei,models/daihatsu-move.webp
+CAR,Daihatsu,Tanto,kei,models/daihatsu-tanto.webp
+CAR,Daihatsu,Boon,hatchback,models/daihatsu-boon.webp
+CAR,Daihatsu,Terios,suv,models/daihatsu-terios.webp
+CAR,Daihatsu,Rocky,suv,models/daihatsu-rocky.webp
+CAR,Perodua,Axia,hatchback,models/perodua-axia.webp
+CAR,Perodua,Myvi,hatchback,models/perodua-myvi.webp
+CAR,Perodua,Bezza,sedan,models/perodua-bezza.webp
+CAR,Perodua,Aruz,suv,models/perodua-aruz.webp
+CAR,Micro,Panda,hatchback,models/micro-panda.webp
+CAR,Micro,Trend,hatchback,models/micro-trend.webp
+CAR,Micro,MX7,suv,models/micro-mx7.webp
+CAR,Tata,Nano,hatchback,models/tata-nano.webp
+CAR,Tata,Indica,hatchback,models/tata-indica.webp
+CAR,Tata,Tiago,hatchback,models/tata-tiago.webp
+CAR,Tata,Punch,suv,models/tata-punch.webp
+CAR,Tata,Nexon,suv,models/tata-nexon.webp
+CAR,Mahindra,KUV100,hatchback,models/mahindra-kuv100.webp
+CAR,Mahindra,XUV300,suv,models/mahindra-xuv300.webp
+CAR,Mahindra,Scorpio,suv,models/mahindra-scorpio.webp
+CAR,Mahindra,Bolero,suv,models/mahindra-bolero.webp
+CAR,Mahindra,Thar,suv,models/mahindra-thar.webp
+CAR,BYD,Dolphin,hatchback,models/byd-dolphin.webp
+CAR,BYD,Seal,sedan,models/byd-seal.webp
+CAR,BYD,Atto 3,suv,models/byd-atto3.webp
+CAR,MG,MG3,hatchback,models/mg-mg3.webp
+CAR,MG,MG5,sedan,models/mg-mg5.webp
+CAR,MG,ZS,suv,models/mg-zs.webp
+CAR,MG,HS,suv,models/mg-hs.webp
+CAR,Volkswagen,Polo,hatchback,models/volkswagen-polo.webp
+CAR,Volkswagen,Golf,hatchback,models/volkswagen-golf.webp
+CAR,Volkswagen,Tiguan,suv,models/volkswagen-tiguan.webp
+CAR,Peugeot,208,hatchback,models/peugeot-208.webp
+CAR,Peugeot,3008,suv,models/peugeot-3008.webp
+CAR,Renault,Kwid,hatchback,models/renault-kwid.webp
+CAR,Ford,EcoSport,suv,models/ford-ecosport.webp
+CAR,Ford,Everest,suv,models/ford-everest.webp
+CAR,Ford,Ranger,pickup,models/ford-ranger.webp
+CAR,Isuzu,MU-X,suv,models/isuzu-mux.webp
+CAR,Isuzu,D-Max,pickup,models/isuzu-dmax.webp
+CAR,Subaru,Impreza,hatchback,models/subaru-impreza.webp
+CAR,Subaru,Legacy,sedan,models/subaru-legacy.webp
+CAR,Subaru,XV,suv,models/subaru-xv.webp
+CAR,Subaru,Forester,suv,models/subaru-forester.webp
+CAR,Lexus,IS,sedan,models/lexus-is.webp
+CAR,Lexus,ES,sedan,models/lexus-es.webp
+CAR,Lexus,UX,suv,models/lexus-ux.webp
+CAR,Lexus,NX,suv,models/lexus-nx.webp
+CAR,Lexus,RX,suv,models/lexus-rx.webp
+CAR,BMW,i3,hatchback,models/bmw-i3.webp
+CAR,BMW,3 Series,sedan,models/bmw-3series.webp
+CAR,BMW,5 Series,sedan,models/bmw-5series.webp
+CAR,BMW,X1,suv,models/bmw-x1.webp
+CAR,BMW,X3,suv,models/bmw-x3.webp
+CAR,BMW,X5,suv,models/bmw-x5.webp
+CAR,Mercedes-Benz,A-Class,hatchback,models/mercedesbenz-aclass.webp
+CAR,Mercedes-Benz,C-Class,sedan,models/mercedesbenz-cclass.webp
+CAR,Mercedes-Benz,E-Class,sedan,models/mercedesbenz-eclass.webp
+CAR,Mercedes-Benz,GLA,suv,models/mercedesbenz-gla.webp
+CAR,Mercedes-Benz,GLC,suv,models/mercedesbenz-glc.webp
+CAR,Audi,A3,sedan,models/audi-a3.webp
+CAR,Audi,A4,sedan,models/audi-a4.webp
+CAR,Audi,A6,sedan,models/audi-a6.webp
+CAR,Audi,Q2,suv,models/audi-q2.webp
+CAR,Audi,Q3,suv,models/audi-q3.webp
+CAR,Audi,Q5,suv,models/audi-q5.webp
+CAR,Land Rover,Defender,suv,models/landrover-defender.webp
+CAR,Land Rover,Discovery,suv,models/landrover-discovery.webp
+CAR,Land Rover,Range Rover,suv,models/landrover-rangerover.webp
+VAN,Toyota,HiAce,van,models/toyota-hiace.webp
+VAN,Toyota,KDH,van,models/toyota-hiace.webp
+VAN,Toyota,Noah,van,models/toyota-noah.webp
+VAN,Toyota,Voxy,van,models/toyota-voxy.webp
+VAN,Toyota,Esquire,van,models/toyota-esquire.webp
+VAN,Toyota,Sienta,van,models/toyota-sienta.webp
+VAN,Toyota,Alphard,van,models/toyota-alphard.webp
+VAN,Toyota,Vellfire,van,models/toyota-vellfire.webp
+VAN,Toyota,TownAce,van,models/toyota-townace.webp
+VAN,Toyota,LiteAce,van,models/toyota-liteace.webp
+VAN,Toyota,Coaster,van,models/toyota-coaster.webp
+VAN,Nissan,Caravan,van,models/nissan-caravan.webp
+VAN,Nissan,Serena,van,models/nissan-serena.webp
+VAN,Nissan,NV200,van,models/nissan-nv200.webp
+VAN,Nissan,NV350,van,models/nissan-nv350.webp
+VAN,Nissan,Vanette,van,models/nissan-vanette.webp
+VAN,Suzuki,Every,van,models/suzuki-every.webp
+VAN,Suzuki,APV,van,models/suzuki-apv.webp
+VAN,Honda,Freed,van,models/honda-freed.webp
+VAN,Honda,Stepwgn,van,models/honda-stepwgn.webp
+VAN,Honda,Odyssey,van,models/honda-odyssey.webp
+VAN,Mitsubishi,Delica,van,models/mitsubishi-delica.webp
+VAN,Mazda,Bongo,van,models/mazda-bongo.webp
+VAN,Daihatsu,Hijet,van,models/daihatsu-hijet.webp
+VAN,Hyundai,H-1,van,models/hyundai-h1.webp
+VAN,Hyundai,Starex,van,models/hyundai-starex.webp
+VAN,Tata,Ace,pickup,models/tata-ace.webp
+VAN,DFSK,Glory,van,models/dfsk-glory.webp
+MOTORCYCLE,Honda,Dio,scooter,models/honda-dio.webp
+MOTORCYCLE,Honda,Grazia,scooter,models/honda-grazia.webp
+MOTORCYCLE,Honda,Activa,scooter,models/honda-activa.webp
+MOTORCYCLE,Honda,Click,scooter,models/honda-click.webp
+MOTORCYCLE,Honda,PCX,scooter,models/honda-pcx.webp
+MOTORCYCLE,Honda,CD 110 Dream,motorcycle,models/honda-cd110dream.webp
+MOTORCYCLE,Honda,Livo,motorcycle,models/honda-livo.webp
+MOTORCYCLE,Honda,CB Shine,motorcycle,models/honda-cbshine.webp
+MOTORCYCLE,Honda,Hornet,motorcycle,models/honda-hornet.webp
+MOTORCYCLE,Honda,XR 150,motorcycle,models/honda-xr150.webp
+MOTORCYCLE,Honda,CBR 150,motorcycle,models/honda-cbr150.webp
+MOTORCYCLE,Bajaj,CT100,motorcycle,models/bajaj-ct100.webp
+MOTORCYCLE,Bajaj,Platina,motorcycle,models/bajaj-platina.webp
+MOTORCYCLE,Bajaj,Discover,motorcycle,models/bajaj-discover.webp
+MOTORCYCLE,Bajaj,Pulsar 150,motorcycle,models/bajaj-pulsar150.webp
+MOTORCYCLE,Bajaj,Pulsar NS200,motorcycle,models/bajaj-pulsarns200.webp
+MOTORCYCLE,Bajaj,Avenger,motorcycle,models/bajaj-avenger.webp
+MOTORCYCLE,Bajaj,Dominar,motorcycle,models/bajaj-dominar.webp
+MOTORCYCLE,TVS,Wego,scooter,models/tvs-wego.webp
+MOTORCYCLE,TVS,Jupiter,scooter,models/tvs-jupiter.webp
+MOTORCYCLE,TVS,Ntorq,scooter,models/tvs-ntorq.webp
+MOTORCYCLE,TVS,Scooty Pep+,scooter,models/tvs-scootypep.webp
+MOTORCYCLE,TVS,Metro,motorcycle,models/tvs-metro.webp
+MOTORCYCLE,TVS,Star City,motorcycle,models/tvs-starcity.webp
+MOTORCYCLE,TVS,Raider,motorcycle,models/tvs-raider.webp
+MOTORCYCLE,TVS,Apache RTR,motorcycle,models/tvs-apachertr.webp
+MOTORCYCLE,Yamaha,Ray ZR,scooter,models/yamaha-rayzr.webp
+MOTORCYCLE,Yamaha,Fascino,scooter,models/yamaha-fascino.webp
+MOTORCYCLE,Yamaha,NMAX,scooter,models/yamaha-nmax.webp
+MOTORCYCLE,Yamaha,FZ,motorcycle,models/yamaha-fz.webp
+MOTORCYCLE,Yamaha,YBR,motorcycle,models/yamaha-ybr.webp
+MOTORCYCLE,Yamaha,MT-15,motorcycle,models/yamaha-mt15.webp
+MOTORCYCLE,Yamaha,R15,motorcycle,models/yamaha-r15.webp
+MOTORCYCLE,Hero,Pleasure,scooter,models/hero-pleasure.webp
+MOTORCYCLE,Hero,Maestro,scooter,models/hero-maestro.webp
+MOTORCYCLE,Hero,Destini,scooter,models/hero-destini.webp
+MOTORCYCLE,Hero,Splendor,motorcycle,models/hero-splendor.webp
+MOTORCYCLE,Hero,Passion,motorcycle,models/hero-passion.webp
+MOTORCYCLE,Hero,HF Deluxe,motorcycle,models/hero-hfdeluxe.webp
+MOTORCYCLE,Hero,Xpulse,motorcycle,models/hero-xpulse.webp
+MOTORCYCLE,Suzuki,Access,scooter,models/suzuki-access.webp
+MOTORCYCLE,Suzuki,Burgman,scooter,models/suzuki-burgman.webp
+MOTORCYCLE,Suzuki,Avenis,scooter,models/suzuki-avenis.webp
+MOTORCYCLE,Suzuki,GN 125,motorcycle,models/suzuki-gn125.webp
+MOTORCYCLE,Suzuki,Gixxer,motorcycle,models/suzuki-gixxer.webp
+MOTORCYCLE,Royal Enfield,Classic 350,motorcycle,models/royalenfield-classic350.webp
+MOTORCYCLE,Royal Enfield,Hunter 350,motorcycle,models/royalenfield-hunter350.webp
+MOTORCYCLE,Royal Enfield,Meteor 350,motorcycle,models/royalenfield-meteor350.webp
+MOTORCYCLE,Royal Enfield,Himalayan,motorcycle,models/royalenfield-himalayan.webp
+MOTORCYCLE,KTM,Duke 200,motorcycle,models/ktm-duke200.webp
+MOTORCYCLE,KTM,Duke 390,motorcycle,models/ktm-duke390.webp
+MOTORCYCLE,KTM,RC 200,motorcycle,models/ktm-rc200.webp
+MOTORCYCLE,Kawasaki,Ninja 300,motorcycle,models/kawasaki-ninja300.webp
+MOTORCYCLE,Kawasaki,KLX,motorcycle,models/kawasaki-klx.webp
+MOTORCYCLE,Vespa,VXL,scooter,models/vespa-vxl.webp
+MOTORCYCLE,Vespa,SXL,scooter,models/vespa-sxl.webp
+THREE_WHEELER,Bajaj,RE 4 Stroke,three-wheeler,models/bajaj-re4stroke.webp
+THREE_WHEELER,Bajaj,RE Compact,three-wheeler,models/bajaj-recompact.webp
+THREE_WHEELER,Bajaj,Maxima,three-wheeler,models/bajaj-maxima.webp
+THREE_WHEELER,TVS,King,three-wheeler,models/tvs-king.webp
+THREE_WHEELER,Piaggio,Ape City,three-wheeler,models/piaggio-apecity.webp
+THREE_WHEELER,Mahindra,Alfa,three-wheeler,models/mahindra-alfa.webp

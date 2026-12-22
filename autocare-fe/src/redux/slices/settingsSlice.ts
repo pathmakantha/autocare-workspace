@@ -2,14 +2,23 @@ import { createSlice, PayloadAction } from '@reduxjs/toolkit';
 import { Lang } from '@/i18n/translations';
 
 export type PermissionKey = 'notifications' | 'location' | 'camera' | 'storage';
-export type Plan = 'free' | 'pro' | 'fleet';
+export type Plan = 'free' | 'family' | 'business';
+/** How many vehicles each plan holds. */
+export const PLAN_LIMITS: Record<Plan, number> = { free: 1, family: 3, business: 10 };
 export type DistanceUnit = 'km' | 'mi';
 export type Currency = 'LKR' | 'INR' | 'RUB' | 'USD' | 'EUR';
 export type Region = 'LK' | 'IN' | 'RU' | 'OTHER';
 export type ThemeMode = 'light' | 'dark' | 'system';
-type BooleanSettingKey = 'thirtyDays' | 'fourteenDays' | 'sevenDays' | 'oneDay' | 'pushEnabled' | 'darkMode' | 'privacyMode';
+type BooleanSettingKey = 'emailReminders' | 'thirtyDays' | 'fourteenDays' | 'sevenDays' | 'oneDay' | 'pushEnabled' | 'darkMode' | 'privacyMode';
+
+/** Settings that belong to the account and follow it to every device. Theme, privacy
+ * mode and permissions stay per device on purpose. */
+export const SYNCED_SETTING_KEYS = ['primaryVehicleId', 'plan', 'region', 'currency', 'distanceUnit', 'language', 'emailReminders', 'thirtyDays', 'fourteenDays', 'sevenDays', 'oneDay'] as const;
+export type SyncedSettingKey = (typeof SYNCED_SETTING_KEYS)[number];
 
 interface SettingsState {
+  emailReminders: boolean;
+  emailRemindersAvailable: boolean;
   thirtyDays: boolean;
   fourteenDays: boolean;
   sevenDays: boolean;
@@ -27,9 +36,13 @@ interface SettingsState {
   region: Region;
   /** False until the country picker has been answered — it gates app entry. */
   onboarded: boolean;
+  /** The vehicle shown first everywhere (Home, lists, default pickers). Null = newest. */
+  primaryVehicleId: string | null;
 }
 
 const initialState: SettingsState = {
+  emailReminders: false,
+  emailRemindersAvailable: false,
   thirtyDays: true,
   fourteenDays: true,
   sevenDays: true,
@@ -45,6 +58,7 @@ const initialState: SettingsState = {
   currency: 'LKR',
   region: 'LK',
   onboarded: false,
+  primaryVehicleId: null,
 };
 
 const settingsSlice = createSlice({
@@ -95,11 +109,27 @@ const settingsSlice = createSlice({
       if (action.payload.language) state.language = action.payload.language;
       state.onboarded = true;
     },
+    setPrimaryVehicle(state, action: PayloadAction<string | null>) {
+      state.primaryVehicleId = action.payload;
+    },
+    /** Account-wide choices loaded from the server (see data/useAccountSync.ts). */
+    setEmailRemindersAvailable(state, action: PayloadAction<boolean>) {
+      state.emailRemindersAvailable = action.payload;
+    },
+    applyPreferences(state, action: PayloadAction<Partial<Pick<SettingsState, SyncedSettingKey>>>) {
+      for (const k of SYNCED_SETTING_KEYS) {
+        const v = action.payload[k];
+        if (v !== undefined) (state as Record<string, unknown>)[k] = v;
+      }
+    },
     hydrateSettings(state, action: PayloadAction<Partial<SettingsState>>) {
       const saved = action.payload;
       // Builds before themeMode existed only stored the darkMode boolean.
       const themeMode: ThemeMode = saved.themeMode ?? (saved.darkMode ? 'dark' : 'system');
-      return { ...initialState, ...saved, themeMode };
+      // Plans were renamed: Pro became Family and Fleet became Business.
+      const legacyPlan = saved.plan as string | undefined;
+      const plan: Plan = legacyPlan === 'pro' ? 'family' : legacyPlan === 'fleet' ? 'business' : legacyPlan === 'family' || legacyPlan === 'business' ? legacyPlan : 'free';
+      return { ...initialState, ...saved, themeMode, plan };
     },
   },
 });
@@ -110,10 +140,13 @@ export const {
   setLanguage,
   togglePermission,
   setPlan,
+  applyPreferences,
+  setEmailRemindersAvailable,
   setDistanceUnit,
   setCurrency,
   setRegion,
   applyCountry,
   hydrateSettings,
+  setPrimaryVehicle,
 } = settingsSlice.actions;
 export default settingsSlice.reducer;

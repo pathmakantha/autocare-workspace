@@ -11,7 +11,7 @@ import { AppText } from '@/components/ui/AppText';
 import { ListGroup, ListRow } from '@/components/ui/ListRow';
 import { space } from '@/design/tokens';
 
-/** In-app preferences for what AutoCare may use. The OS still asks for its own permission. */
+/** In-app preferences for what RiyaLog may use. The OS still asks for its own permission. */
 export default function PermissionsScreen() {
   const dispatch = useAppDispatch();
   const { c } = useTheme();
