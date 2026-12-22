@@ -22,6 +22,7 @@ jobs:
       - run: yarn --cwd autocare-fe typecheck
       - run: yarn --cwd autocare-be install --frozen-lockfile
       - run: yarn --cwd autocare-be typecheck
+      - run: yarn --cwd autocare-be test:invitations
 
   deploy-web:
     needs: checks
