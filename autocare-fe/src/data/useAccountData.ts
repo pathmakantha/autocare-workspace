@@ -20,6 +20,7 @@ export function useAccountData() {
   const isAuthenticated = useAppSelector((s) => s.auth.isAuthenticated);
   const plan = useAppSelector((s) => s.vehicles.accountPlan);
   const proUntil = useAppSelector((s) => s.vehicles.proUntil);
+  const homePlusUntil = useAppSelector((s) => s.vehicles.homePlusUntil);
   const isGuest = useAppSelector((s) => s.auth.isGuest);
   const loadedFor = useRef<string | null>(null);
   const pullSynced = useAccountSync();
@@ -50,19 +51,24 @@ export function useAccountData() {
     refresh();
   }, [isAuthenticated, userId, refresh]);
 
+  // Admin plan changes and suspension become visible when returning to the app.
+  useEffect(() => {
+    if (!userId || !isAuthenticated || isGuest) return;
+    const listener = AppState.addEventListener('change', (state) => {
+      if (state === 'active') void refresh();
+    });
+    return () => listener.remove();
+  }, [userId, isAuthenticated, isGuest, refresh]);
+
   useEffect(() => {
     if (!proUntil || !userId || !isAuthenticated || isGuest) return;
-    const deadline = Date.parse(proUntil);
+    const deadline = Math.min(Date.parse(proUntil), homePlusUntil ? Date.parse(homePlusUntil) : Infinity);
     const delay = deadline - Date.now();
     const timer = delay < 2_147_483_000 ? setTimeout(refresh, Math.max(delay, 0) + 100) : undefined;
-    const subscription = AppState.addEventListener('change', (state) => {
-      if (state === 'active' && Date.now() >= deadline) void refresh();
-    });
     return () => {
       clearTimeout(timer);
-      subscription.remove();
     };
-  }, [proUntil, userId, isAuthenticated, isGuest, refresh]);
+  }, [proUntil, homePlusUntil, userId, isAuthenticated, isGuest, refresh]);
 
   useEffect(() => {
     if (!userId || !isAuthenticated || isGuest || plan !== 'family') {

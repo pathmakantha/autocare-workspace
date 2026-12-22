@@ -7,7 +7,6 @@ import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { ArrowRight, CarFront, Lock, Plus } from 'lucide-react-native';
 import { useAppSelector } from '@/redux/hooks';
-import { PLAN_LIMITS } from '@/redux/slices/settingsSlice';
 import { PlanUpgradeSheet, type UpgradeReason } from '@/components/vehicle/PlanUpgradeSheet';
 import { useUi } from '@/hooks/useUi';
 import { useTheme } from '@/hooks/useTheme';
@@ -81,8 +80,9 @@ export default function VehiclesScreen() {
   const copy = usePlanCopy();
   const locked = useAppSelector((s) => s.vehicles.vehicles).filter((vehicle) => vehicle.locked);
   const plan = useAppSelector((s) => s.vehicles.accountPlan);
+  const vehicleLimit = useAppSelector((s) => s.vehicles.vehicleLimit);
   const vehicleCount = useAppSelector((s) => s.vehicles.vehicles.length);
-  const atLimit = vehicleCount >= PLAN_LIMITS[isGuest ? 'free' : plan];
+  const atLimit = vehicleCount >= (isGuest ? 1 : vehicleLimit);
   const [upgrade, setUpgrade] = useState<UpgradeReason | null>(null);
   const addVehicle = () => {
     if (atLimit) setUpgrade('vehicle-limit');

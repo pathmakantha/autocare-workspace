@@ -46,6 +46,7 @@ export async function listVehicles(req: Request, res: Response) {
   res.json({
     attachmentPolicy: attachmentPolicy(entitlement),
     plan: plan.pro ? 'family' : 'free',
+    planTier: plan.tier, vehicleLimit: plan.limit, planLimits: plan.limits, homePlusUntil: plan.homePlusUntil,
     proUntil: plan.pro ? plan.proUntil : null,
     primaryVehicleId: plan.primaryId ?? null,
     vehicles: vehicles.map((vehicle) => plan.unlocked.includes(vehicle.id)

@@ -25,6 +25,11 @@ model User {
   proUntil      DateTime?
   /// Server-managed Home Plus entitlement used by attachment limits.
   homePlusUntil DateTime?
+  suspendedAt DateTime?
+  /// Admin-provisioned access, never a payment or recurring subscription.
+  manualPlanUntil DateTime?
+  manualBillingPeriod String?
+  vehicleLimitOverride Int?
   vehicleShares VehicleShare[]
   proCheckouts  ProCheckout[]
   createdAt   DateTime @default(now())
@@ -268,4 +273,26 @@ model ProCheckout {
 
   @@index([userId, mode, createdAt])
   @@unique([mode, subscriptionId])
+}
+
+/// Server-side vehicle limits for the existing supported tiers. No gateway prices here.
+model PlanConfig {
+  id String @id
+  vehicleLimit Int
+  manualGrantsEnabled Boolean @default(true)
+  updatedAt DateTime @updatedAt
+}
+
+/// Append-only audit, retained even if the target account is deleted.
+model AdminAuditLog {
+  id String @id @default(uuid())
+  actorId String
+  targetId String
+  action String
+  reason String
+  before Json
+  after Json
+  createdAt DateTime @default(now())
+
+  @@index([targetId, createdAt])
 }

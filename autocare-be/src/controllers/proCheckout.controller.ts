@@ -80,7 +80,7 @@ async function reconcile(config: PayHereConfig, orderId: string, subscriptionId:
 export async function proCheckoutStatus(req: Request, res: Response) {
   const config = payHereConfig(process.env.PAYHERE_CHECKOUT_MODE);
   if (!config) return res.json({ available: false, amount: PRO_AMOUNT, currency: PRO_CURRENCY });
-  const user = await prisma.user.findUniqueOrThrow({ where: { id: req.userId }, select: { email: true, proUntil: true } });
+  const user = await prisma.user.findUniqueOrThrow({ where: { id: req.userId }, select: { email: true, proUntil: true, manualPlanUntil: true } });
   if (!canStart(config, user.email)) return res.json({ available: false, amount: PRO_AMOUNT, currency: PRO_CURRENCY });
   const order = await prisma.proCheckout.findFirst({
     where: { userId: req.userId, mode: config.mode }, orderBy: { createdAt: 'desc' },
@@ -91,6 +91,7 @@ export async function proCheckoutStatus(req: Request, res: Response) {
     pending: order?.status === 'PENDING' && order.createdAt > pendingSince(),
     covered: order?.status === 'STOPPED' && !!order.paidUntil && order.paidUntil.getTime() > Date.now(),
     paidUntil: user.proUntil,
+    complimentary: Boolean(user.manualPlanUntil && user.manualPlanUntil > new Date()),
   });
 }
 
@@ -103,6 +104,8 @@ export async function startProCheckout(req: Request, res: Response) {
   if (!canStart(config, user.email)) return res.status(503).json({ message: 'RiyaLog Home checkout is unavailable' });
   const order = await prisma.$transaction(async (db) => {
     await db.$queryRaw`SELECT id FROM "User" WHERE id = ${user.id} FOR UPDATE`;
+    const currentUser = await db.user.findUniqueOrThrow({ where: { id: user.id }, select: { manualPlanUntil: true, suspendedAt: true } });
+    if (currentUser.suspendedAt || (currentUser.manualPlanUntil && currentUser.manualPlanUntil > new Date())) return null;
     const existing = await db.proCheckout.findFirst({
       where: { userId: user.id, mode: config.mode, OR: [{ status: 'ACTIVE' }, { status: 'PENDING', createdAt: { gt: pendingSince() } }, { paidUntil: { gt: new Date() } }] },
       select: { id: true },
@@ -110,7 +113,7 @@ export async function startProCheckout(req: Request, res: Response) {
     if (existing) return null;
     return db.proCheckout.create({ data: { userId: user.id, mode: config.mode } });
   });
-  if (!order) return res.status(409).json({ message: 'An existing subscription or pending checkout already exists' });
+  if (!order) return res.status(409).json({ message: 'An existing subscription, complimentary plan or pending checkout already exists' });
   const b = parsed.data;
   res.set('Cache-Control', 'no-store').status(201).json({
     action: `${config.host}/pay/checkout`,
