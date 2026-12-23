@@ -133,6 +133,26 @@ async function withAccount(request, run) {
   }
 }
 
+test('subscription cards contain all features without covering adjacent plans', async ({ page }) => {
+  await session(page);
+  await page.goto('/profile/plan');
+  const cards = page.getByTestId('subscription-plan-card');
+  await expect(cards).toHaveCount(3);
+  await page.evaluate(() => document.fonts.ready);
+  for (const card of await cards.all()) {
+    await expect(card).toBeVisible();
+    expect(await card.evaluate(node => node.scrollHeight - node.clientHeight)).toBeLessThanOrEqual(1);
+  }
+  const [free, home, plus] = await Promise.all((await cards.all()).map(card => card.boundingBox()));
+  for (const [first, second] of [[free, home], [home, plus]]) {
+    if (page.viewportSize().width >= 1200) {
+      expect(first.x + first.width).toBeLessThan(second.x);
+    } else {
+      expect(first.y + first.height).toBeLessThan(second.y);
+    }
+  }
+});
+
 test('signed-in wallet loads a private file on demand and opens the saved bytes', async ({ page, request }) => {
   await withAccount(request, async ({ call, token, path, user }) => {
     const limit = staging ? 1 : page.viewportSize().width === 390 ? 5 : 3;

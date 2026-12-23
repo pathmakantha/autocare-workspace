@@ -20,13 +20,13 @@ import { ProgressBar } from '@/components/ui/ProgressBar';
 
 const showPlanPreview = process.env.EXPO_PUBLIC_PLANS_PREVIEW === '1';
 
-function PlanCard({ title, capacity, icon: Icon, highlighted, status, items, supplement, action }: {
-  title: string; capacity: string; icon: LucideIcon; highlighted?: boolean;
+function PlanCard({ columns, title, capacity, icon: Icon, highlighted, status, items, supplement, action }: {
+  columns: boolean; title: string; capacity: string; icon: LucideIcon; highlighted?: boolean;
   status?: string; items: string[]; supplement?: ReactNode; action?: ReactNode;
 }) {
   const { c } = useTheme();
   return (
-    <Card flat style={{ flex: 1, minWidth: 0, padding: space[4], gap: space[3], borderColor: highlighted ? c.accent : c.border }}>
+    <Card flat testID="subscription-plan-card" style={{ flex: columns ? 1 : undefined, minWidth: 0, padding: space[4], gap: space[3], borderColor: highlighted ? c.accent : c.border }}>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space[2] }}>
         <View style={{ width: 36, height: 36, alignItems: 'center', justifyContent: 'center', borderRadius: radius.sm, backgroundColor: highlighted ? c.accentSoft : c.surfaceAlt }}>
           <Icon size={18} color={highlighted ? c.accent : c.textMuted} />
@@ -36,7 +36,7 @@ function PlanCard({ title, capacity, icon: Icon, highlighted, status, items, sup
       </View>
       <AppText variant="h2">{capacity}</AppText>
       {supplement}
-      <View style={{ borderTopWidth: 1, borderTopColor: c.border, paddingTop: space[3], gap: space[2], flexGrow: 1 }}>
+      <View style={{ borderTopWidth: 1, borderTopColor: c.border, paddingTop: space[3], gap: space[2], flexGrow: columns ? 1 : undefined }}>
         {items.map((item) => (
           <View key={item} style={{ flexDirection: 'row', alignItems: 'flex-start', gap: space[2] }}>
             <Check size={15} color={c.accent} style={{ marginTop: 3 }} />
@@ -79,16 +79,16 @@ export default function SubscriptionScreen() {
         </Card>
 
         <View style={{ flexDirection: columns ? 'row' : 'column', alignItems: 'stretch', gap: space[3] }}>
-          <PlanCard title={t.planFree} capacity={copy.freeVehicles} icon={CarFront}
+          <PlanCard columns={columns} title={t.planFree} capacity={copy.freeVehicles} icon={CarFront}
             status={isHome ? undefined : t.currentLabel} items={[copy.sharedFree, copy.planLogs, copy.planInAppReminders, copy.planDocuments, copy.planFuelStats, copy.planReports]} />
-          <PlanCard title={copy.pro} capacity={copy.homeVehicles} icon={Users} highlighted
+          <PlanCard columns={columns} title={copy.pro} capacity={copy.homeVehicles} icon={Users} highlighted
             status={isHome && !plus ? t.currentLabel : undefined} items={[copy.includesFree, copy.planSharing, copy.planEmailReminders]}
             supplement={showPlanPreview && <View style={{ gap: space[1] }}>
               <AppText variant="label">{copy.upcomingProPrice}</AppText>
               <AppText variant="caption" color="textMuted">{copy.upcomingPro}</AppText>
             </View>}
             action={!lite && <ProCheckout currentPlan={isHome} />} />
-          <PlanCard title="RiyaLog Home Plus" capacity={copy.plusVehicles} icon={Layers3} status={plus ? t.currentLabel : lite ? undefined : copy.homePlusStatus}
+          <PlanCard columns={columns} title="RiyaLog Home Plus" capacity={copy.plusVehicles} icon={Layers3} status={plus ? t.currentLabel : lite ? undefined : copy.homePlusStatus}
             items={[copy.includesHome]}
             supplement={showPlanPreview && <AppText variant="label">{copy.homePlusPrice}</AppText>} />
         </View>
