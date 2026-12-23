@@ -1,8 +1,8 @@
 import { PrepaidCheckout } from '@/components/vehicle/PrepaidCheckout';
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { CarFront, Check, Layers3, Users } from 'lucide-react-native';
 import type { LucideIcon } from 'lucide-react-native';
-import { Platform, View } from 'react-native';
+import { Platform, View, type LayoutChangeEvent } from 'react-native';
 import { ProCheckout } from '@/components/vehicle/ProCheckout';
 import { useAppSelector } from '@/redux/hooks';
 import { PLAN_LIMITS } from '@/redux/slices/settingsSlice';
@@ -20,23 +20,27 @@ import { ProgressBar } from '@/components/ui/ProgressBar';
 
 const showPlanPreview = process.env.EXPO_PUBLIC_PLANS_PREVIEW === '1';
 
-function PlanCard({ columns, title, capacity, icon: Icon, highlighted, status, items, supplement, action }: {
+function PlanCard({ columns, title, capacity, icon: Icon, highlighted, status, items, supplement, action, summaryHeight, onSummaryLayout }: {
   columns: boolean; title: string; capacity: string; icon: LucideIcon; highlighted?: boolean;
+  summaryHeight?: number; onSummaryLayout: (event: LayoutChangeEvent) => void;
   status?: string; items: string[]; supplement?: ReactNode; action?: ReactNode;
 }) {
   const { c } = useTheme();
   return (
     <Card flat testID="subscription-plan-card" style={{ flex: columns ? 1 : undefined, minWidth: 0, padding: space[4], gap: space[3], borderColor: highlighted ? c.accent : c.border }}>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space[2] }}>
-        <View style={{ width: 36, height: 36, alignItems: 'center', justifyContent: 'center', borderRadius: radius.sm, backgroundColor: highlighted ? c.accentSoft : c.surfaceAlt }}>
-          <Icon size={18} color={highlighted ? c.accent : c.textMuted} />
+      <View style={{ minHeight: columns ? summaryHeight : undefined }}>
+        <View onLayout={onSummaryLayout} style={{ gap: space[3] }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: space[2] }}>
+            <View style={{ width: 36, height: 36, alignItems: 'center', justifyContent: 'center', borderRadius: radius.sm, backgroundColor: highlighted ? c.accentSoft : c.surfaceAlt }}>
+              <Icon size={18} color={highlighted ? c.accent : c.textMuted} />
+            </View>
+            <AppText variant="title" accessibilityRole="header" style={{ flex: 1 }}>{title}</AppText>
+          </View>
+          <AppText variant="h2">{capacity}</AppText>
+          {supplement}
         </View>
-        <AppText variant="title" accessibilityRole="header" style={{ flexShrink: 1 }}>{title}</AppText>
-        {status && <Badge label={status} tone={highlighted ? 'info' : 'neutral'} />}
       </View>
-      <AppText variant="h2">{capacity}</AppText>
-      {supplement}
-      <View style={{ borderTopWidth: 1, borderTopColor: c.border, paddingTop: space[3], gap: space[2], flexGrow: columns ? 1 : undefined }}>
+      <View testID="subscription-plan-features" style={{ borderTopWidth: 1, borderTopColor: c.border, paddingTop: space[3], gap: space[2], flexGrow: columns ? 1 : undefined }}>
         {items.map((item) => (
           <View key={item} style={{ flexDirection: 'row', alignItems: 'flex-start', gap: space[2] }}>
             <Check size={15} color={c.accent} style={{ marginTop: 3 }} />
@@ -44,7 +48,12 @@ function PlanCard({ columns, title, capacity, icon: Icon, highlighted, status, i
           </View>
         ))}
       </View>
-      {action}
+      {(status || action) && (
+        <View testID="subscription-plan-footer" style={{ gap: space[2] }}>
+          {status && <Badge label={status} tone={highlighted ? 'info' : 'neutral'} />}
+          {action}
+        </View>
+      )}
     </Card>
   );
 }
@@ -53,6 +62,18 @@ export default function SubscriptionScreen() {
   const { c } = useTheme();
   const { width } = useBreakpoint();
   const columns = width >= 1200;
+  const [summaryHeights, setSummaryHeights] = useState<Record<string, number>>({});
+  const summaryHeight = Math.max(0, ...Object.values(summaryHeights));
+  function planLayout(planId: string) {
+    return {
+      columns,
+      summaryHeight,
+      onSummaryLayout: (event: LayoutChangeEvent) => {
+        const height = Math.ceil(event.nativeEvent.layout.height);
+        setSummaryHeights(previous => previous[planId] === height ? previous : { ...previous, [planId]: height });
+      },
+    };
+  }
   const t = useTranslation();
   const ui = useUi();
   const copy = usePlanCopy();
@@ -79,16 +100,16 @@ export default function SubscriptionScreen() {
         </Card>
 
         <View style={{ flexDirection: columns ? 'row' : 'column', alignItems: 'stretch', gap: space[3] }}>
-          <PlanCard columns={columns} title={t.planFree} capacity={copy.freeVehicles} icon={CarFront}
+          <PlanCard {...planLayout('free')} title={t.planFree} capacity={copy.freeVehicles} icon={CarFront}
             status={isHome ? undefined : t.currentLabel} items={[copy.sharedFree, copy.planLogs, copy.planInAppReminders, copy.planDocuments, copy.planFuelStats, copy.planReports]} />
-          <PlanCard columns={columns} title={copy.pro} capacity={copy.homeVehicles} icon={Users} highlighted
+          <PlanCard {...planLayout('home')} title={copy.pro} capacity={copy.homeVehicles} icon={Users} highlighted
             status={isHome && !plus ? t.currentLabel : undefined} items={[copy.includesFree, copy.planSharing, copy.planEmailReminders]}
             supplement={showPlanPreview && <View style={{ gap: space[1] }}>
               <AppText variant="label">{copy.upcomingProPrice}</AppText>
               <AppText variant="caption" color="textMuted">{copy.upcomingPro}</AppText>
             </View>}
             action={!lite && <ProCheckout currentPlan={isHome} />} />
-          <PlanCard columns={columns} title="RiyaLog Home Plus" capacity={copy.plusVehicles} icon={Layers3} status={plus ? t.currentLabel : lite ? undefined : copy.homePlusStatus}
+          <PlanCard {...planLayout('plus')} title="RiyaLog Home Plus" capacity={copy.plusVehicles} icon={Layers3} status={plus ? t.currentLabel : lite ? undefined : copy.homePlusStatus}
             items={[copy.includesHome]}
             supplement={showPlanPreview && <AppText variant="label">{copy.homePlusPrice}</AppText>} />
         </View>
