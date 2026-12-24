@@ -1,3 +1,4 @@
+import { scanEn, scanSi, scanTa } from './scan';
 /**
  * Strings for the redesigned screens (English, Sinhala, Tamil).
  *
@@ -10,6 +11,7 @@
  */
 
 const en = {
+  scan: scanEn,
   appName: 'RiyaLog',
   // Greeting & shell
   goodMorning: 'Good morning',
@@ -543,6 +545,7 @@ const en = {
 export type UiStrings = typeof en;
 
 const si: UiStrings = {
+  scan: scanSi,
   appName: 'RiyaLog',
   goodMorning: 'සුබ උදෑසනක්',
   goodAfternoon: 'සුබ දහවලක්',
@@ -1064,6 +1067,7 @@ const si: UiStrings = {
 };
 
 const ta: UiStrings = {
+  scan: scanTa,
   appName: 'RiyaLog',
   goodMorning: 'காலை வணக்கம்',
   goodAfternoon: 'மதிய வணக்கம்',

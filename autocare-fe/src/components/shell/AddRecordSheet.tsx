@@ -3,7 +3,7 @@ import React from 'react';
 import { View } from 'react-native';
 import { Bell, FileText, Gauge, Wallet, Wrench } from 'lucide-react-native';
 import { useUi } from '@/hooks/useUi';
-import { useAppSelector } from '@/redux/hooks';
+import { ScanEntry, useAddRecord } from '@/scan/ScanEntry';
 import { navigationRef } from '@/navigation/navigationRef';
 import { Sheet } from '@/components/ui/Sheet';
 import { ListRow } from '@/components/ui/ListRow';
@@ -26,6 +26,7 @@ export function AddRecordSheet({
   contextVehicleId?: string;
 }) {
   const t = useUi();
+  const { pending } = useAddRecord();
   const vehicles = useVehicles();
   const vehicleId = contextVehicleId ?? vehicles[0]?.id;
 
@@ -48,6 +49,13 @@ export function AddRecordSheet({
         />
       ) : (
         <View>
+          {visible && process.env.EXPO_PUBLIC_PHOTO_SCAN !== 'off' && (
+            <ScanEntry onPhoto={photo => {
+              pending.current = photo;
+              onClose();
+              navigationRef.navigate('Scan', { vehicleId: contextVehicleId });
+            }} />
+          )}
           <ListRow
             icon={Wrench}
             title={t.addServiceRecord}

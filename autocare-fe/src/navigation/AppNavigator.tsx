@@ -21,6 +21,7 @@ import HomeScreen from '@/screens/HomeScreen';
 import VehiclesScreen from '@/screens/VehiclesScreen';
 import VehicleDetailScreen from '@/screens/VehicleDetailScreen';
 import VehicleFormScreen from '@/screens/VehicleFormScreen';
+import ScanScreen from '@/screens/ScanScreen';
 import ServiceFormScreen from '@/screens/ServiceFormScreen';
 import RemindersScreen from '@/screens/RemindersScreen';
 import ReminderFormScreen from '@/screens/ReminderFormScreen';
@@ -53,6 +54,7 @@ const linking: LinkingOptions<RootStackParamList> = {
       Vehicles: 'vehicles',
       VehicleForm: 'vehicles/edit/:vehicleId?',
       VehicleDetail: 'vehicles/:vehicleId',
+      Scan: 'scan',
       ServiceForm: 'service/new',
       Reminders: 'reminders',
       ReminderForm: 'reminders/new',
@@ -172,6 +174,7 @@ export default function AppNavigator() {
                 <Stack.Screen name="Profile" component={ProfileScreen} />
                 <Stack.Screen name="VehicleDetail" component={VehicleDetailScreen} />
                 <Stack.Screen name="VehicleForm" component={VehicleFormScreen} />
+                <Stack.Screen name="Scan" component={ScanScreen} />
                 <Stack.Screen name="ServiceForm" component={ServiceFormScreen} />
                 <Stack.Screen name="ReminderForm" component={ReminderFormScreen} />
                 <Stack.Screen name="ExpenseForm" component={ExpenseFormScreen} />

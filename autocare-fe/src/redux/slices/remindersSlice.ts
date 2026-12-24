@@ -1,3 +1,4 @@
+import { scanSaved } from '../scanSaved';
 import { createAsyncThunk, createSlice, PayloadAction } from '@reduxjs/toolkit';
 import apiClient from '@/api/client';
 import { Reminder, ReminderPayload } from '@/types/reminder';
@@ -64,6 +65,13 @@ const slice = createSlice({
     },
   },
   extraReducers: (b) => {
+    b.addCase(scanSaved, (state, { payload }) => {
+      const item = payload.reminder;
+      if (!item) return;
+      const i = state.reminders.findIndex(row => row.id === item.id);
+      if (i === -1) state.reminders.unshift(item);
+      else state.reminders[i] = item;
+    });
     b.addCase(fetchReminders.pending, (s) => {
       s.status = 'loading';
     })

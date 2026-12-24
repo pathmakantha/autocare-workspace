@@ -1,5 +1,6 @@
 import { useVehicles } from '@/hooks/useVehicles';
-import React, { useMemo, useState } from 'react';
+import { useAddRecord } from '@/scan/ScanEntry';
+import React, { useEffect, useMemo, useState } from 'react';
 import { View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
@@ -47,6 +48,8 @@ export default function HomeScreen() {
   // ordered list); every card on the page follows it.
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const primary = vehicles.find((v) => v.id === selectedId) ?? vehicles[0];
+  const { open, setHomeVehicle } = useAddRecord();
+  useEffect(() => { setHomeVehicle(primary?.id); }, [primary?.id, setHomeVehicle]);
   const isPrimary = !!primary && primary.id === vehicles[0]?.id;
   const multi = vehicles.length > 1;
   const upcoming = useMemo(
@@ -82,7 +85,7 @@ export default function HomeScreen() {
       <SectionHeader title={t.quickActions} />
       <View style={{ flexDirection: 'row', gap: space[3] }}>
         <View style={{ flex: 1 }}>
-          <Button label={t.addRecord} icon={Plus} onPress={() => navigation.navigate('ServiceForm', { vehicleId: primary?.id })} disabled={!primary} />
+          <Button label={t.addRecord} icon={Plus} onPress={open} disabled={!primary} />
         </View>
         <View style={{ flex: 1 }}>
           <Button label={t.navDocuments} icon={FileText} variant="secondary" onPress={() => navigation.navigate('Documents', primary ? { vehicleId: primary.id } : undefined)} />
