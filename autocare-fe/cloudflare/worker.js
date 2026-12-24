@@ -14,7 +14,7 @@ const FUEL_PRICES_URL = 'https://api.ceypetco.gov.lk/api/admin/fuel-prices/activ
 
 // Keep this list aligned with Expo's linking config in src/navigation/AppNavigator.tsx.
 const APP_PATHS = new Set([
-  'app', 'home', 'vehicles', 'vehicles/edit', 'service/new',
+  'app', 'home', 'scan', 'vehicles', 'vehicles/edit', 'service/new',
   'reminders', 'reminders/new', 'expenses', 'expenses/new', 'documents',
   'profile', 'profile/edit', 'profile/permissions', 'profile/plan', 'profile/privacy',
   'emergency', 'notifications', 'help', 'admin', 'welcome', 'country', 'fuel-pass',
