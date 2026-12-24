@@ -1,3 +1,4 @@
+import { createGuestStorage } from '@/data/guestStorage';
 import { configureStore } from '@reduxjs/toolkit';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import authReducer, { logout } from './slices/authSlice';
@@ -41,7 +42,11 @@ export type AppDispatch = typeof store.dispatch;
 // Guest-mode data has no backend account to live in, so persist it (and notification
 // settings, which have no backend model at all) to AsyncStorage on every relevant change.
 let lastSettingsSnapshot: string | null = null;
-let lastGuestSnapshot: string | null = null;
+export const guestStorage = createGuestStorage({
+  read: () => AsyncStorage.getItem(GUEST_DATA_STORAGE_KEY),
+  write: value => AsyncStorage.setItem(GUEST_DATA_STORAGE_KEY, value),
+  remove: () => AsyncStorage.removeItem(GUEST_DATA_STORAGE_KEY),
+});
 let lastFuelSnapshot: string | null = null;
 let lastFuelPassSnapshot: string | null = null;
 
@@ -86,9 +91,6 @@ store.subscribe(() => {
       expenses: state.expenses.expenses,
       profile: state.auth.user,
     });
-    if (guestSnapshot !== lastGuestSnapshot) {
-      lastGuestSnapshot = guestSnapshot;
-      AsyncStorage.setItem(GUEST_DATA_STORAGE_KEY, guestSnapshot).catch(() => {});
-    }
+    void guestStorage.save(guestSnapshot);
   }
 });
