@@ -1,4 +1,5 @@
 import { reviewEn, reviewSi, reviewTa } from './review';
+import { scanEn, scanSi, scanTa } from './scan';
 /**
  * Strings for the redesigned screens (English, Sinhala, Tamil).
  *
@@ -12,6 +13,7 @@ import { reviewEn, reviewSi, reviewTa } from './review';
 
 const en = {
   review: reviewEn,
+  scan: scanEn,
   appName: 'RiyaLog',
   // Greeting & shell
   goodMorning: 'Good morning',
@@ -543,6 +545,7 @@ export type UiStrings = typeof en;
 
 const si: UiStrings = {
   review: reviewSi,
+  scan: scanSi,
   appName: 'RiyaLog',
   goodMorning: 'සුබ උදෑසනක්',
   goodAfternoon: 'සුබ දහවලක්',
@@ -1062,6 +1065,7 @@ const si: UiStrings = {
 
 const ta: UiStrings = {
   review: reviewTa,
+  scan: scanTa,
   appName: 'RiyaLog',
   goodMorning: 'காலை வணக்கம்',
   goodAfternoon: 'மதிய வணக்கம்',

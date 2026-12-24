@@ -101,7 +101,7 @@ export function Sidebar({ onAddRecord }: { onAddRecord: () => void }) {
             );
           })}
         </View>
-        {!rail && (
+        {!rail && route !== 'Scan' && (
           <View style={{ marginTop: space[8] }}>
             <Button label={t.addRecord} icon={Plus} onPress={onAddRecord} size="md" />
           </View>
