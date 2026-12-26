@@ -26,7 +26,7 @@ type User = {
 };
 type UsersPage = { users: User[]; total: number; page: number; pageSize: number; canManage: boolean; counts: { all: number; active: number; suspended: number; paid: number } };
 type Detail = { user: User; vehicles: { id: string; name: string; registrationNumber: string; brand: string; model: string }[];
-  billing: { id: string; status: string; mode: string; paidUntil: string | null; createdAt: string }[];
+  billing: { id: string; status: string; mode: string; plan: string; period: string; paidUntil: string | null; createdAt: string }[];
   history: { id: string; action: string; actorId: string; reason: string; createdAt: string; before: { plan?: Tier; vehicleLimit?: number }; after: { plan?: Tier; vehicleLimit?: number } }[];
 };
 const dateLabel = (value: string | null) => value ? new Date(value).toLocaleDateString() : '—';
@@ -192,7 +192,7 @@ function UserDetail({ id, canManage, onClose, onChanged }: { id: string; canMana
           <AppText>Registered: {dateLabel(u.createdAt)}</AppText>
           <AppText>Access expires: {dateLabel(u.expiresAt)}</AppText>
           <AppText color={u.vehicleCount > u.vehicleLimit ? 'dangerText' : 'text'}>{u.vehicleCount} / {u.vehicleLimit} vehicles{u.vehicleCount > u.vehicleLimit ? ' · Limit exceeded' : ''}</AppText>
-          {u.billingProtected && <Notice message="Active or unfinished PayHere billing / paid coverage. Manual plan changes are locked." />}
+          {u.billingProtected && <Notice message="Active or unfinished billing / paid coverage. Manual plan changes are locked." />}
         </Card>
         {canManage && <View style={{ gap: space[2] }}>
           <Button label="Change plan" disabled={u.billingProtected} onPress={() => begin('plan')} />
@@ -202,7 +202,7 @@ function UserDetail({ id, canManage, onClose, onChanged }: { id: string; canMana
         <AppText variant="title">Vehicles ({u.vehicleCount})</AppText>
         {detail.vehicles.length === 0 ? <Notice message="No vehicles registered." /> : detail.vehicles.map((v) => <Card flat key={v.id} padding={space[3]}><AppText variant="bodyStrong">{v.name}</AppText><AppText variant="caption" color="textMuted">{v.brand} {v.model} · {v.registrationNumber}</AppText></Card>)}
         <AppText variant="title">Billing history</AppText>
-        {detail.billing.length === 0 ? <Notice message="No PayHere records." /> : detail.billing.map((b) => <Card flat key={b.id} padding={space[3]}><View style={row}><Badge label={b.status} /><AppText>{b.mode} · {dateLabel(b.createdAt)}</AppText></View><Notice message={`Paid until: ${dateLabel(b.paidUntil)}`} /></Card>)}
+        {detail.billing.length === 0 ? <Notice message="No billing records." /> : detail.billing.map((b) => <Card flat key={b.id} padding={space[3]}><View style={row}><Badge label={b.status} /><AppText>{b.mode} · {b.plan === 'homePlus' ? 'Home Plus' : 'Home'} / {b.period} · {dateLabel(b.createdAt)}</AppText></View><Notice message={`Paid until: ${dateLabel(b.paidUntil)}`} /></Card>)}
         <AppText variant="title">Audit history</AppText>
         {detail.history.length === 0 ? <Notice message="No admin actions recorded." /> : detail.history.map((h) => <Card flat key={h.id} padding={space[3]} style={{ gap: space[1] }}>
           <AppText variant="label">{h.action.replace(/_/g, ' ')}</AppText>

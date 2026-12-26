@@ -1,17 +1,8 @@
 import { renderEmail } from './emailTemplate';
+import { webOrigin } from './webOrigin';
 
 export function vehicleInvitationEmail(code: string) {
-  const configuredOrigin = process.env.RIYALOG_WEB_ORIGIN?.trim();
-  const defaultOrigin = process.env.VERCEL_PROJECT_PRODUCTION_URL === 'riyalog-staging-api.vercel.app'
-    ? 'https://stag.riyalog.com'
-    : 'https://riyalog.com';
-  const origin = new URL(configuredOrigin || defaultOrigin);
-  if (!['http:', 'https:'].includes(origin.protocol) || origin.username || origin.password ||
-      origin.pathname !== '/' || origin.search || origin.hash) {
-    throw new Error('RIYALOG_WEB_ORIGIN must be an HTTP(S) origin');
-  }
-
-  const url = new URL('/vehicles', origin).href;
+  const url = new URL('/vehicles', webOrigin()).href;
   const note = 'This code expires after 7 days.';
   return {
     subject: 'You have a RiyaLog vehicle invitation',

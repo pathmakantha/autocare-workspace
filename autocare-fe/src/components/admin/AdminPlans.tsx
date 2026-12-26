@@ -42,7 +42,7 @@ export function AdminPlans({ refreshKey }: { refreshKey: number }) {
   };
   return <View style={{ gap: space[3] }}>
     <AppText variant="h2">Plan management</AppText>
-    <AppText variant="small" color="textMuted">Manage default vehicle limits and manual grant availability. PayHere pricing and checkout are managed separately.</AppText>
+    <AppText variant="small" color="textMuted">Manage default vehicle limits and manual grant availability. Pricing and checkout are managed separately.</AppText>
     {!!notice && <AppText variant="small" color="successText">{notice}</AppText>}
     {!!error && !edit && <Card><AppText color="dangerText">{error}</AppText><Button label="Retry" onPress={() => setRevision((n) => n + 1)} /></Card>}
     {!data && !error && <ListSkeleton rows={3} />}

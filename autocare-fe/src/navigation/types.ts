@@ -32,7 +32,8 @@ export type RootStackParamList = {
   FuelPass: undefined;
   EditProfile: undefined;
   Permissions: undefined;
-  Subscription: undefined;
+  /** `payment` is set when coming back from hosted checkout: returned | cancelled. */
+  Subscription: { payment?: string } | undefined;
   Emergency: undefined;
   Notifications: undefined;
   Help: undefined;

@@ -1,13 +1,21 @@
 import { createHash, timingSafeEqual } from 'node:crypto';
 import { z } from 'zod';
+import { planPrice } from './plans';
+import { isStagingDeployment } from '../utils/webOrigin';
 
-export const PRO_AMOUNT = '990.00';
+export const PRO_AMOUNT = planPrice('LKR', 'home', 'month').toFixed(2);
 export const PRO_CURRENCY = 'LKR';
+/** Home was sold at LKR 990 before; subscriptions started then keep renewing at that price. */
+const PRO_AMOUNTS = [Number(PRO_AMOUNT), 990];
+export const isProAmount = (amount: number) => PRO_AMOUNTS.includes(amount);
 export const PRO_RECURRENCE = '1 Month';
 export type PayHereMode = 'sandbox' | 'live';
 
 export function payHereConfig(mode: string | undefined) {
   if (mode !== 'sandbox' && mode !== 'live') return null;
+  // Sandbox payments must never grant access on a production deployment.
+  if (mode === 'sandbox' && !isStagingDeployment() &&
+      (process.env.VERCEL || process.env.VERCEL_ENV || process.env.NODE_ENV === 'production')) return null;
   const prefix = `PAYHERE_${mode.toUpperCase()}`;
   const merchantId = process.env[`${prefix}_MERCHANT_ID`];
   const secret = process.env[`${prefix}_MERCHANT_SECRET`];
@@ -77,7 +85,7 @@ const providerPayment = z.object({
 export function paidCoverage(orderId: string, raw: unknown) {
   const payments = z.array(providerPayment).parse(raw);
   const paidDates = payments
-    .filter((p) => p.order_id === orderId && p.status === 'RECEIVED' && p.currency === PRO_CURRENCY && p.amount === Number(PRO_AMOUNT))
+    .filter((p) => p.order_id === orderId && p.status === 'RECEIVED' && p.currency === PRO_CURRENCY && isProAmount(p.amount))
     .map((p) => new Date(`${p.date.replace(' ', 'T')}+05:30`))
     .filter((date) => Number.isFinite(date.getTime()))
     .sort((a, b) => b.getTime() - a.getTime());

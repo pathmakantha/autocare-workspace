@@ -52,3 +52,6 @@ export const walletLimiter = limiter(15 * 60_000, 30);
 export const vehicleInviteLimiter = limiter(60 * 60_000, 12);
 
 export const contactLimiter = limiter(60 * 60_000, 8);
+
+/** Starting, refreshing or cancelling a subscription: each one calls the payment provider. */
+export const billingLimiter = limiter(15 * 60_000, 40);

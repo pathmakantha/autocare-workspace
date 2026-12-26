@@ -7,7 +7,7 @@ import { DEFAULT_PLAN_LIMITS, entitlement, type PlanLimits } from '../utils/plan
 import { planLimits } from '../utils/vehiclePlan';
 import { sendMail } from '../utils/mailer';
 import { issuePasswordResetCode } from './password.controller';
-import { PRO_AMOUNT } from '../billing/payhere';
+import { PLAN_PRICES, type PlanCurrency } from '../billing/plans';
 
 const tiers = z.enum(['free', 'home', 'homePlus']);
 const reason = z.string().trim().min(3).max(500);
@@ -89,7 +89,7 @@ export async function getAdminUser(req: Request, res: Response) {
     prisma.adminAuditLog.findMany({ where: { targetId: req.params.id }, orderBy: { createdAt: 'desc' }, take: 50 }),
   ]);
   if (!user) return res.status(404).json({ message: 'User not found' });
-  const billing = await prisma.proCheckout.findMany({ where: { userId: user.id }, select: { id: true, status: true, mode: true, paidUntil: true, createdAt: true }, orderBy: { createdAt: 'desc' }, take: 25 });
+  const billing = await prisma.proCheckout.findMany({ where: { userId: user.id }, select: { id: true, status: true, mode: true, plan: true, period: true, currency: true, paidUntil: true, createdAt: true }, orderBy: { createdAt: 'desc' }, take: 25 });
   res.json({ user: userSummary(user, limits), vehicles: user.vehicles, history, billing });
 }
 
@@ -181,7 +181,11 @@ export async function listAdminPlans(req: Request, res: Response) {
   res.json({ plans: Object.entries(DEFAULT_PLAN_LIMITS).map(([id, limit]) => ({
     id, vehicleLimit: rows.find((r) => r.id === id)?.vehicleLimit ?? limit,
     manualGrantsEnabled: rows.find((r) => r.id === id)?.manualGrantsEnabled ?? true,
-    billing: id === 'home' ? `Live checkout: LKR ${PRO_AMOUNT}/month` : id === 'free' ? 'Free' : 'Coming soon — manual grants only',
+    billing: id === 'home' || id === 'homePlus'
+      ? (Object.keys(PLAN_PRICES) as PlanCurrency[]).map((currency) => {
+        const { month, year } = PLAN_PRICES[currency][id];
+        return `${currency} ${month.toLocaleString('en')}/month or ${year.toLocaleString('en')}/year`;
+      }).join(' · ') : 'Free',
   })), canManage: isSuperAdminEmail(actor?.email) });
 }
 
