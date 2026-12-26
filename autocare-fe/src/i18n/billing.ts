@@ -19,6 +19,11 @@ const en = {
   phoneHint: 'We may call or message you about this subscription, for example if you do not finish paying. It is saved to your profile.',
   phoneInvalid: 'Enter a valid phone number',
   continue: 'Continue to payment',
+  requestPrice: 'Request a price', requestSend: 'Send request',
+  requestBody: 'Tell us about your vehicles and we will contact you with a price.',
+  vehicleCount: 'Number of vehicles', vehicleCountInvalid: 'Enter the number of vehicles',
+  requestMessage: 'Message', optional: 'Optional',
+  requestSent: 'Request sent. We will contact you.',
 };
 const si: typeof en = {
   perMonth: 'මසකට', perYear: 'වසරකට',
@@ -39,6 +44,11 @@ const si: typeof en = {
   phoneHint: 'මෙම දායකත්වය ගැන අපි ඔබට ඇමතුමක් හෝ පණිවිඩයක් දිය හැක, උදාහරණයක් ලෙස ගෙවීම සම්පූර්ණ නොකළහොත්. අංකය ඔබගේ පැතිකඩෙහි සුරැකේ.',
   phoneInvalid: 'වලංගු දුරකථන අංකයක් ඇතුළත් කරන්න',
   continue: 'ගෙවීමට යන්න',
+  requestPrice: 'මිල විමසන්න', requestSend: 'ඉල්ලීම යවන්න',
+  requestBody: 'ඔබගේ වාහන ගැන අපට කියන්න. මිල සමඟ අපි ඔබව සම්බන්ධ කර ගන්නෙමු.',
+  vehicleCount: 'වාහන ගණන', vehicleCountInvalid: 'වාහන ගණන ඇතුළත් කරන්න',
+  requestMessage: 'පණිවිඩය', optional: 'අත්‍යවශ්‍ය නොවේ',
+  requestSent: 'ඉල්ලීම යැව්වා. අපි ඔබව සම්බන්ධ කර ගන්නෙමු.',
 };
 const ta: typeof en = {
   perMonth: 'மாதத்திற்கு', perYear: 'ஆண்டுக்கு',
@@ -59,6 +69,11 @@ const ta: typeof en = {
   phoneHint: 'இந்தச் சந்தா பற்றி உங்களை அழைக்கலாம் அல்லது செய்தி அனுப்பலாம், உதாரணமாக நீங்கள் கட்டணத்தை முடிக்காவிட்டால். எண் உங்கள் சுயவிவரத்தில் சேமிக்கப்படும்.',
   phoneInvalid: 'சரியான தொலைபேசி எண்ணை உள்ளிடவும்',
   continue: 'கட்டணத்திற்குத் தொடரவும்',
+  requestPrice: 'விலை கேட்கவும்', requestSend: 'கோரிக்கையை அனுப்பவும்',
+  requestBody: 'உங்கள் வாகனங்களைப் பற்றிச் சொல்லுங்கள். விலையுடன் உங்களைத் தொடர்புகொள்வோம்.',
+  vehicleCount: 'வாகனங்களின் எண்ணிக்கை', vehicleCountInvalid: 'வாகனங்களின் எண்ணிக்கையை உள்ளிடவும்',
+  requestMessage: 'செய்தி', optional: 'விருப்பத்திற்குரியது',
+  requestSent: 'கோரிக்கை அனுப்பப்பட்டது. உங்களைத் தொடர்புகொள்வோம்.',
 };
 
 export function useBillingCopy() {
