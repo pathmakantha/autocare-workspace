@@ -42,6 +42,8 @@ function corsOptions(): CorsOptions {
 const DOCUMENT_UPLOAD_PATH = /^\/api\/vehicles\/[^/]+\/documents\/?$/;
 /** POST /api/vehicles/:id/photo — applies its own small limit in vehicle.routes.ts. */
 const VEHICLE_PHOTO_PATH = /^\/api\/vehicles\/[^/]+\/photo\/?$/;
+/** Signature checks need the exact bytes sent, so billing.routes.ts reads this body itself. */
+const DODO_WEBHOOK_PATH = /^\/api\/billing\/dodo\/webhook\/?$/i;
 
 export function createApp() {
   const app = express();
@@ -87,6 +89,7 @@ export function createApp() {
     // Document creation applies its own, larger limit in document.routes.ts (after the
     // ownership check), so this parser must step aside rather than reject it at 100kb.
     if (req.method === 'POST' && (DOCUMENT_UPLOAD_PATH.test(req.path) || VEHICLE_PHOTO_PATH.test(req.path))) return next();
+    if (DODO_WEBHOOK_PATH.test(req.path)) return next();
     return standardJson(req, res, next);
   });
 

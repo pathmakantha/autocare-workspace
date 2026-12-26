@@ -24,8 +24,8 @@ export function PlanUpgradeSheet({ reason, atProLimit = false, onClose }: {
     reason === 'sharing' ? copy.sharingUpgrade : atProLimit ? copy.proLimit : copy.limitUpgrade;
   const rows = [
     { name: copy.upgradeFree, capacity: copy.freeVehicles },
-    { name: copy.pro, capacity: copy.homeVehicles, featured: true },
-    { name: 'RiyaLog Home Plus', capacity: copy.plusVehicles, note: copy.homePlusStatus },
+    { name: copy.pro, capacity: copy.homeVehicles, featured: true, note: copy.upcomingProPrice },
+    { name: 'RiyaLog Home Plus', capacity: copy.plusVehicles, note: copy.homePlusPrice },
   ];
 
   return (

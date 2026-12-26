@@ -1,6 +1,6 @@
 import type { Request, Response } from 'express';
 import prisma from '../prisma';
-import { PRO_AMOUNT, PRO_CURRENCY } from '../billing/payhere';
+import { monthlyValue, PLAN_CURRENCY, PLAN_PRICES } from '../billing/plans';
 import { cloudflareTraffic, CloudflareTrafficUnavailable } from '../admin/cloudflare';
 import { spendings } from '../admin/spendings';
 
@@ -21,10 +21,11 @@ export async function adminStats(_req: Request, res: Response) {
   const now = new Date();
   const ago = (days: number) => new Date(now.getTime() - days * DAY_MS);
   const in30 = new Date(now.getTime() + 30 * DAY_MS);
+  const liveModes = { in: ['live', 'dodo_live'] };
 
   const [
     totalUsers, new7, new30, googleUsers, proUsers, proExpiring, vehicles, services, expenses, fuelLogs, documents,
-    signupRows, paidActive, paidStopped, checkoutsPending,
+    signupRows, paidGroups, paidStopped, checkoutsPending,
   ] = await Promise.all([
     prisma.user.count(),
     prisma.user.count({ where: { createdAt: { gte: ago(7) } } }),
@@ -40,11 +41,12 @@ export async function adminStats(_req: Request, res: Response) {
     prisma.$queryRaw<{ day: string; count: bigint }[]>`
       SELECT to_char(("createdAt" AT TIME ZONE 'UTC') AT TIME ZONE 'Asia/Colombo', 'YYYY-MM-DD') AS day, count(*) AS count
       FROM "User" WHERE "createdAt" >= ${ago(31)} GROUP BY 1`,
-    prisma.proCheckout.count({ where: { mode: 'live', status: 'ACTIVE' } }),
-    prisma.proCheckout.count({ where: { mode: 'live', status: 'STOPPED' } }),
-    prisma.proCheckout.count({ where: { mode: 'live', status: 'PENDING', createdAt: { gte: ago(30) } } }),
+    prisma.proCheckout.groupBy({ by: ['plan', 'period'], where: { mode: liveModes, status: 'ACTIVE' }, _count: { _all: true } }),
+    prisma.proCheckout.count({ where: { mode: liveModes, status: 'STOPPED', paidUntil: { not: null } } }),
+    prisma.proCheckout.count({ where: { mode: liveModes, status: 'PENDING', createdAt: { gte: ago(30) } } }),
   ]);
 
+  const paidActive = paidGroups.reduce((sum, group) => sum + group._count._all, 0);
   const byDay = new Map(signupRows.map((r) => [r.day, Number(r.count)]));
   const traffic = await cloudflareTraffic().catch((error: unknown) => ({
     error: error instanceof CloudflareTrafficUnavailable ? error.message : 'Website traffic unavailable. Cloudflare could not return analytics.',
@@ -68,8 +70,8 @@ export async function adminStats(_req: Request, res: Response) {
       expiringIn30d: proExpiring,
       cancelled: paidStopped,
       pendingCheckouts30d: checkoutsPending,
-      price: { amount: Number(PRO_AMOUNT), currency: PRO_CURRENCY, period: 'month' },
-      monthlyRevenue: paidActive * Number(PRO_AMOUNT),
+      price: { amount: PLAN_PRICES.home.month, currency: PLAN_CURRENCY, period: 'month' },
+      monthlyRevenue: Math.round(paidGroups.reduce((sum, group) => sum + group._count._all * monthlyValue(group.plan, group.period), 0)),
     },
     usage: { vehicles, services, expenses, fuelLogs, documents },
     traffic,

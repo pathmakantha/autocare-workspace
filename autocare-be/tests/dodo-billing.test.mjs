@@ -1,0 +1,464 @@
+// Dodo Payments subscriptions. No network: API calls to Dodo are answered by the fake below.
+// The end-to-end part writes to a throwaway PostgreSQL database and runs only when
+// BILLING_TEST_DATABASE_URL points to one on this machine.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import { createHmac, randomBytes, randomUUID } from 'node:crypto';
+import { createRequire } from 'node:module';
+const require = createRequire(import.meta.url);
+
+const databaseUrl = process.env.BILLING_TEST_DATABASE_URL;
+if (databaseUrl && !['localhost', '127.0.0.1'].includes(new URL(databaseUrl).hostname)) {
+  throw new Error('BILLING_TEST_DATABASE_URL must be a local throwaway database');
+}
+const webhookKey = `whsec_${randomBytes(24).toString('base64')}`;
+Object.assign(process.env, {
+  NODE_ENV: 'test',
+  JWT_SECRET: randomBytes(48).toString('hex'),
+  DATABASE_URL: databaseUrl ?? 'postgresql://unused:unused@127.0.0.1:1/unused',
+  DATABASE_URL_UNPOOLED: databaseUrl ?? 'postgresql://unused:unused@127.0.0.1:1/unused',
+  RIYALOG_WEB_ORIGIN: 'https://stag.riyalog.com',
+  DODO_PAYMENTS_ENVIRONMENT: 'live_mode',
+  DODO_PAYMENTS_API_KEY: 'key',
+  DODO_PAYMENTS_WEBHOOK_KEY: webhookKey,
+  DODO_PAYMENTS_PRODUCT_ID_HOME_MONTHLY: 'pdt_home_m',
+  DODO_PAYMENTS_PRODUCT_ID_HOME_YEARLY: 'pdt_home_y',
+  DODO_PAYMENTS_PRODUCT_ID_HOME_PLUS_MONTHLY: 'pdt_plus_m',
+  DODO_PAYMENTS_PRODUCT_ID_HOME_PLUS_YEARLY: 'pdt_plus_y',
+});
+for (const name of ['VERCEL', 'VERCEL_ENV', 'VERCEL_PROJECT_PRODUCTION_URL']) delete process.env[name];
+const dodo = require('../dist/billing/dodo.js');
+
+const signed = (body, { id = randomUUID(), at = Date.now(), key = webhookKey } = {}) => {
+  const timestamp = String(Math.floor(at / 1000));
+  const mac = createHmac('sha256', Buffer.from(key.slice(6), 'base64')).update(`${id}.${timestamp}.${body}`).digest('base64');
+  return { id, timestamp, signature: `v1,${mac}` };
+};
+
+test('webhook signatures', async (t) => {
+  const body = '{"type":"payment.succeeded"}';
+  const check = (headers, raw = body) => dodo.validWebhook(webhookKey, headers, Buffer.from(raw));
+  await t.test('agrees with the standardwebhooks reference library', () => {
+    // Signature produced by standardwebhooks 1.x for this key, ID, time and body.
+    const headers = { id: 'msg_p5jXN8AQM9LWM0D4loKWxJek', timestamp: '1614265330', signature: 'v1,g0hM9SsE+OTPJTGt/tmIKtSyZlE3uFJELVlNIOLJ1OE=' };
+    assert.ok(dodo.validWebhook('whsec_MfKQ9r8GKYqrTwjUPD8ILPZIo2LaLaSw', headers, Buffer.from('{"test": 2432232314}'), 1614265330_000));
+  });
+  await t.test('accepts a valid one, also among rotated signatures', () => {
+    const headers = signed(body);
+    assert.ok(check(headers));
+    assert.ok(check({ ...headers, signature: `v1,AAAA v1a,zzz ${headers.signature}` }));
+  });
+  await t.test('rejects changes, other keys, missing headers and old or future timestamps', () => {
+    assert.ok(!check(signed(body), `${body} `));
+    assert.ok(!check(signed(body, { key: `whsec_${randomBytes(24).toString('base64')}` })));
+    assert.ok(!check({ ...signed(body), id: 'other' }));
+    assert.ok(!check({ ...signed(body), signature: undefined }));
+    assert.ok(!check(signed(body, { at: Date.now() - 6 * 60_000 })));
+    assert.ok(!check(signed(body, { at: Date.now() + 6 * 60_000 })));
+  });
+});
+
+test('test mode never runs on a production deployment', () => {
+  const allowed = (env) => {
+    const saved = { ...process.env };
+    Object.assign(process.env, { DODO_PAYMENTS_ENVIRONMENT: 'test_mode' }, env);
+    const config = dodo.dodoConfig();
+    process.env = saved;
+    return config?.mode ?? null;
+  };
+  assert.equal(allowed({}), 'dodo_test');
+  assert.equal(allowed({ VERCEL: '1', VERCEL_ENV: 'production', VERCEL_PROJECT_PRODUCTION_URL: 'riyalog-staging-api.vercel.app' }), 'dodo_test');
+  assert.equal(allowed({ VERCEL: '1', VERCEL_ENV: 'production', VERCEL_PROJECT_PRODUCTION_URL: 'autocare-be.vercel.app' }), null);
+  assert.equal(allowed({ VERCEL: '1', VERCEL_ENV: 'preview' }), null);
+  assert.equal(allowed({ NODE_ENV: 'production' }), null);
+  assert.equal(allowed({ DODO_PAYMENTS_ENVIRONMENT: 'sandbox' }), null);
+  assert.equal(allowed({ DODO_PAYMENTS_WEBHOOK_KEY: '' }), null);
+});
+
+test('only Dodo pages are accepted as checkout', () => {
+  assert.ok(dodo.isDodoCheckoutUrl('https://checkout.dodopayments.com/session/cks_1'));
+  for (const url of ['http://checkout.dodopayments.com/x', 'https://dodopayments.com.evil.test/x', 'https://evildodopayments.com/', 'javascript:alert(1)']) {
+    assert.ok(!dodo.isDodoCheckoutUrl(url), url);
+  }
+});
+
+// ---- End to end -------------------------------------------------------------------------
+
+const DAY = 86_400_000;
+const run = randomBytes(4).toString('hex'); // Keeps IDs unique when the database is reused.
+const fake = { products: {}, sessions: new Map(), subscriptions: new Map(), payments: new Map(), customers: 0, down: false, calls: [] };
+const price = (amount, interval) => ({ price: { type: 'recurring_price', currency: 'LKR', price: amount, payment_frequency_count: 1, payment_frequency_interval: interval, trial_period_days: 0, discount: 0 } });
+const resetProducts = () => { fake.products = { pdt_home_m: price(39000, 'Month'), pdt_home_y: price(390000, 'Year'), pdt_plus_m: price(99000, 'Month'), pdt_plus_y: price(990000, 'Year') }; };
+resetProducts();
+
+function dodoApi(method, url, body) {
+  if (fake.down) return [500, {}];
+  const [, resource, id, action] = url.pathname.split('/');
+  if (resource === 'products') return fake.products[id] ? [200, fake.products[id]] : [404, {}];
+  if (resource === 'customers') return [200, { customer_id: `cus_${run}_${++fake.customers}` }];
+  if (resource === 'checkouts' && !id) {
+    const session = { id: `cks_${run}_${fake.sessions.size + 1}`, body, payment_id: null, payment_status: null, expired: false };
+    fake.sessions.set(session.id, session);
+    return [200, { session_id: session.id, checkout_url: `https://checkout.dodopayments.com/session/${session.id}` }];
+  }
+  if (resource === 'checkouts') {
+    const session = fake.sessions.get(id);
+    if (action !== 'expire') return [200, session];
+    if (session.payment_id) return [409, {}];
+    session.expired = true;
+    return [200, {}];
+  }
+  if (resource === 'subscriptions') {
+    const subscription = fake.subscriptions.get(id);
+    if (!subscription) return [404, {}];
+    if (method === 'PATCH') Object.assign(subscription, body);
+    return [200, subscription];
+  }
+  if (resource === 'payments' && id) return fake.payments.has(id) ? [200, fake.payments.get(id)] : [404, {}];
+  if (resource === 'payments') {
+    const items = [...fake.payments.values()].filter((p) => p.subscription_id === url.searchParams.get('subscription_id') && !p.unlisted);
+    return [200, { items: Number(url.searchParams.get('page_number')) ? [] : items }];
+  }
+  return [404, {}];
+}
+
+const realFetch = globalThis.fetch;
+globalThis.fetch = async (input, init = {}) => {
+  const url = new URL(input);
+  if (!url.hostname.endsWith('dodopayments.com')) return realFetch(input, init);
+  assert.equal(url.hostname, 'live.dodopayments.com');
+  assert.equal(init.headers.Authorization, 'Bearer key');
+  fake.calls.push(`${init.method} ${url.pathname}`);
+  const [status, json] = dodoApi(init.method, url, init.body && JSON.parse(init.body));
+  return new Response(JSON.stringify(json), { status });
+};
+
+test('subscriptions end to end', { skip: databaseUrl ? false : 'BILLING_TEST_DATABASE_URL is not set' }, async (t) => {
+  execFileSync('npx', ['prisma', 'migrate', 'deploy'], { stdio: 'pipe', env: process.env });
+  const prisma = require('../dist/prisma.js').default;
+  const { signToken } = require('../dist/utils/jwt.js');
+  const errors = t.mock.method(console, 'error', () => {});
+  const server = require('../dist/app.js').createApp().listen(0, '127.0.0.1');
+  await new Promise((resolve) => server.once('listening', resolve));
+  t.after(async () => { server.close(); await prisma.$disconnect(); });
+  const base = `http://127.0.0.1:${server.address().port}/api/billing`;
+
+  const newUser = (data = {}) => prisma.user.create({ data: { name: 'Test', email: `${randomUUID()}@example.test`, ...data } });
+  let address = 0;
+  const api = async (user, method, path, body) => {
+    const response = await realFetch(base + path, {
+      method,
+      // Each call comes from its own address, so the per-address rate limit stays out of the way.
+      headers: { 'X-Forwarded-For': `10.0.${++address >> 8}.${address & 255}`, 'Content-Type': 'application/json', ...(user ? { Authorization: `Bearer ${signToken({ userId: user.id, tokenVersion: 0 })}` } : {}) },
+      ...(body ? { body: JSON.stringify(body) } : {}),
+    });
+    return { status: response.status, data: await response.json().catch(() => null) };
+  };
+  const checkout = (user, plan = 'home', period = 'month', platform = 'web') => api(user, 'POST', '/dodo/checkout', { plan, period, platform });
+  const deliver = async (type, data, options) => {
+    const body = JSON.stringify({ type, timestamp: new Date().toISOString(), business_id: 'b', data });
+    const s = signed(body, options);
+    const response = await realFetch(`${base}/dodo/webhook`, { method: 'POST', body, headers: {
+      'Content-Type': 'application/json', 'webhook-id': s.id, 'webhook-timestamp': s.timestamp, 'webhook-signature': s.signature,
+    } });
+    return response.status;
+  };
+  const latestSession = () => [...fake.sessions.values()].at(-1);
+  let count = 0;
+  const pay = (subscription, from, days, extra = {}) => {
+    const payment = {
+      payment_id: `pay_${run}_${++count}`, status: 'succeeded', subscription_id: subscription.subscription_id, checkout_session_id: null,
+      total_amount: 39000, refund_status: null, customer: subscription.customer, metadata: subscription.metadata,
+      service_periods: [{ subscription_id: subscription.subscription_id, starts_at: new Date(from).toISOString(), ends_at: new Date(from + days * DAY).toISOString() }], ...extra,
+    };
+    fake.payments.set(payment.payment_id, payment);
+    return payment;
+  };
+  const subscribe = (session, extra = {}) => {
+    const subscription = {
+      subscription_id: `sub_${run}_${++count}`, product_id: session.body.product_cart[0].product_id, quantity: 1, status: 'active',
+      cancel_at_next_billing_date: false, customer: session.body.customer, metadata: session.body.metadata, ...extra,
+    };
+    fake.subscriptions.set(subscription.subscription_id, subscription);
+    return subscription;
+  };
+  const access = async (user) => prisma.user.findUniqueOrThrow({ where: { id: user.id }, select: { proUntil: true, homePlusUntil: true } });
+  const start = Date.now() - 60_000;
+  /** A user who has bought a plan, with the webhook already delivered. */
+  const subscriber = async (plan = 'home', period = 'month') => {
+    const user = await newUser();
+    assert.equal((await checkout(user, plan, period)).status, 201);
+    const session = latestSession();
+    const subscription = subscribe(session);
+    const payment = pay(subscription, start, 30, { checkout_session_id: session.id });
+    Object.assign(session, { payment_id: payment.payment_id, payment_status: 'succeeded' });
+    assert.equal(await deliver('payment.succeeded', payment), 200);
+    return { user, session, subscription, payment };
+  };
+  const ends = (payment) => payment.service_periods[0].ends_at;
+
+  await t.test('checkout needs a session and a known plan', async () => {
+    const user = await newUser();
+    assert.equal((await api(null, 'POST', '/dodo/checkout', {})).status, 401);
+    assert.equal((await checkout(user, 'business')).status, 400);
+    assert.equal((await api(null, 'GET', '/dodo')).status, 401);
+  });
+
+  await t.test('checkout is created on the server for the right product and customer', async () => {
+    const user = await newUser();
+    const { data } = await checkout(user, 'homePlus', 'year');
+    const { body } = latestSession();
+    assert.match(data.checkoutUrl, /^https:\/\/checkout\.dodopayments\.com\//);
+    assert.deepEqual(body.product_cart, [{ product_id: 'pdt_plus_y', quantity: 1 }]);
+    assert.equal(body.return_url, 'https://stag.riyalog.com/profile/plan?payment=returned');
+    assert.equal(body.billing_currency, 'LKR');
+    const order = await prisma.proCheckout.findUnique({ where: { id: body.metadata.riyalog_checkout_id } });
+    assert.deepEqual([order.userId, order.plan, order.period, order.customerId, order.status], [user.id, 'homePlus', 'year', body.customer.customer_id, 'PENDING']);
+    assert.deepEqual(await access(user), { proUntil: null, homePlusUntil: null });
+  });
+
+  await t.test('native checkout returns to the app', async () => {
+    await checkout(await newUser(), 'home', 'month', 'native');
+    assert.equal(latestSession().body.return_url, 'autocare://profile/plan?payment=returned');
+  });
+
+  await t.test('a dashboard price that differs from the app is refused', async () => {
+    for (const wrong of [price(99000, 'Month'), price(39000, 'Year'), { price: { ...price(39000, 'Month').price, currency: 'USD' } }, { price: { ...price(39000, 'Month').price, trial_period_days: 7 } }]) {
+      fake.products.pdt_home_m = wrong;
+      assert.equal((await checkout(await newUser())).status, 503);
+    }
+    resetProducts();
+  });
+
+  await t.test('Home payment unlocks Home until the end of the service period', async () => {
+    const { user, payment } = await subscriber();
+    assert.deepEqual(await access(user), { proUntil: new Date(ends(payment)), homePlusUntil: null });
+    const { data } = await api(user, 'GET', '/dodo');
+    assert.equal(data.subscription.plan, 'home');
+    assert.equal(data.subscription.renews, true);
+    assert.equal(data.blocked, 'subscribed');
+  });
+
+  await t.test('Home Plus payment unlocks Home Plus', async () => {
+    const { user, payment } = await subscriber('homePlus', 'year');
+    const until = new Date(ends(payment));
+    assert.deepEqual(await access(user), { proUntil: until, homePlusUntil: until });
+  });
+
+  await t.test('unsigned, altered and stale webhooks are rejected', async () => {
+    const { user, subscription } = await subscriber();
+    const before = await access(user);
+    const renewal = pay(subscription, start + 30 * DAY, 30);
+    const body = JSON.stringify({ type: 'payment.succeeded', data: renewal });
+    assert.equal((await realFetch(`${base}/dodo/webhook`, { method: 'POST', body })).status, 401);
+    assert.equal(await deliver('payment.succeeded', renewal, { at: Date.now() - 10 * 60_000 }), 401);
+    assert.equal(await deliver('payment.succeeded', renewal, { key: `whsec_${randomBytes(24).toString('base64')}` }), 401);
+    assert.deepEqual(await access(user), before);
+  });
+
+  await t.test('renewals extend access; repeats and late events change nothing', async () => {
+    const { user, subscription, payment } = await subscriber();
+    const renewal = pay(subscription, start + 30 * DAY, 30);
+    const id = randomUUID();
+    assert.equal(await deliver('subscription.renewed', { ...subscription, payment_id: renewal.payment_id }, { id }), 200);
+    const calls = fake.calls.length;
+    assert.equal(await deliver('subscription.renewed', { ...subscription, payment_id: renewal.payment_id }, { id }), 200);
+    assert.equal(fake.calls.length, calls, 'a repeated delivery is skipped');
+    assert.equal(await deliver('payment.succeeded', payment), 200);
+    assert.equal(await deliver('subscription.active', subscription), 200);
+    assert.deepEqual((await access(user)).proUntil, new Date(ends(renewal)));
+  });
+
+  await t.test('events at the same moment do not conflict', async () => {
+    const user = await newUser();
+    await checkout(user);
+    const session = latestSession();
+    const subscription = subscribe(session);
+    const payment = pay(subscription, start, 30, { checkout_session_id: session.id });
+    const results = await Promise.all([
+      deliver('subscription.active', subscription), deliver('payment.succeeded', payment),
+      deliver('subscription.renewed', { ...subscription, payment_id: payment.payment_id }), deliver('subscription.updated', subscription),
+    ]);
+    assert.deepEqual(results, [200, 200, 200, 200]);
+    assert.deepEqual((await access(user)).proUntil, new Date(ends(payment)));
+  });
+
+  await t.test('a payment Dodo has not listed yet still counts', async () => {
+    const { user, subscription } = await subscriber();
+    const renewal = pay(subscription, start + 30 * DAY, 30, { unlisted: true });
+    assert.equal(await deliver('payment.succeeded', renewal), 200);
+    assert.equal(await deliver('subscription.updated', subscription), 200);
+    assert.deepEqual((await access(user)).proUntil, new Date(ends(renewal)));
+  });
+
+  await t.test('payments without a paid period, or that failed, give nothing', async () => {
+    for (const extra of [{ service_periods: [] }, { status: 'failed' }, { status: 'processing' }, { total_amount: 0 }]) {
+      const user = await newUser();
+      await checkout(user);
+      const session = latestSession();
+      const payment = pay(subscribe(session), start, 30, { checkout_session_id: session.id, ...extra });
+      assert.equal(await deliver('payment.succeeded', payment), 200);
+      assert.equal((await access(user)).proUntil, null);
+    }
+  });
+
+  await t.test('another product, customer or checkout gives nothing', async () => {
+    for (const change of [{ product_id: 'pdt_cheap' }, { customer: { customer_id: 'cus_other' } }, { metadata: { riyalog_checkout_id: randomUUID() } }, { quantity: 2 }]) {
+      const user = await newUser();
+      await checkout(user);
+      const session = latestSession();
+      const payment = pay(subscribe(session, change), start, 30, { checkout_session_id: session.id, metadata: session.body.metadata });
+      assert.equal(await deliver('payment.succeeded', payment), 200);
+      assert.equal((await access(user)).proUntil, null, JSON.stringify(change));
+    }
+    assert.equal(await deliver('subscription.active', { subscription_id: 'sub_unknown', metadata: {} }), 200);
+  });
+
+  await t.test('a declined card can be retried on the same checkout', async () => {
+    const user = await newUser();
+    await checkout(user);
+    const session = latestSession();
+    const failed = subscribe(session, { status: 'failed' });
+    assert.equal(await deliver('subscription.failed', failed), 200);
+    const payment = pay(subscribe(session), start, 30, { checkout_session_id: session.id });
+    assert.equal(await deliver('payment.succeeded', payment), 200);
+    assert.deepEqual((await access(user)).proUntil, new Date(ends(payment)));
+  });
+
+  await t.test('a failed renewal keeps the paid period and is reported', async () => {
+    const { user, subscription, payment } = await subscriber();
+    subscription.status = 'on_hold';
+    assert.equal(await deliver('subscription.on_hold', subscription), 200);
+    assert.deepEqual((await access(user)).proUntil, new Date(ends(payment)));
+    const { data } = await api(user, 'GET', '/dodo');
+    assert.equal(data.subscription.paymentFailed, true);
+    assert.equal((await checkout(user)).status, 409);
+    assert.equal((await api(user, 'DELETE', '/dodo')).status, 200);
+    assert.equal(subscription.status, 'cancelled');
+  });
+
+  await t.test('cancelling stops renewal and keeps access to the end', async () => {
+    const { user, subscription, payment } = await subscriber();
+    const { status, data } = await api(user, 'DELETE', '/dodo');
+    assert.equal(status, 200);
+    assert.equal(subscription.cancel_at_next_billing_date, true);
+    assert.equal(subscription.status, 'active');
+    assert.equal(data.subscription.renews, false);
+    subscription.status = 'cancelled';
+    assert.equal(await deliver('subscription.cancelled', subscription), 200);
+    assert.deepEqual((await access(user)).proUntil, new Date(ends(payment)));
+    assert.equal((await checkout(user)).status, 409, 'covered until the period ends');
+    assert.equal((await api(user, 'DELETE', '/dodo')).status, 404);
+  });
+
+  await t.test('subscribing again works after the period has ended', async () => {
+    const { user, subscription } = await subscriber();
+    subscription.status = 'cancelled';
+    await deliver('subscription.cancelled', subscription);
+    const past = new Date(Date.now() - DAY);
+    await prisma.proCheckout.updateMany({ where: { userId: user.id }, data: { paidUntil: past } });
+    await prisma.user.update({ where: { id: user.id }, data: { proUntil: past } });
+    assert.equal((await checkout(user, 'homePlus')).status, 201);
+    assert.equal(latestSession().body.customer.customer_id, subscription.customer.customer_id, 'the same Dodo customer');
+  });
+
+  await t.test('a full refund removes the access it paid for, and only that', async () => {
+    const { user, payment } = await subscriber();
+    payment.refund_status = 'partial';
+    await deliver('refund.succeeded', { payment_id: payment.payment_id });
+    assert.deepEqual((await access(user)).proUntil, new Date(ends(payment)));
+    payment.refund_status = 'full';
+    await deliver('refund.succeeded', { payment_id: payment.payment_id });
+    assert.equal((await access(user)).proUntil, null);
+
+    const other = await subscriber();
+    const granted = new Date(Date.now() + 400 * DAY);
+    await prisma.user.update({ where: { id: other.user.id }, data: { proUntil: granted } });
+    other.payment.refund_status = 'full';
+    await deliver('refund.succeeded', { payment_id: other.payment.payment_id });
+    assert.deepEqual((await access(other.user)).proUntil, granted);
+  });
+
+  await t.test('existing coverage is kept and blocks a second purchase', async () => {
+    const until = new Date(Date.now() + 90 * DAY);
+    assert.equal((await checkout(await newUser({ proUntil: until }))).status, 409);
+    assert.equal((await checkout(await newUser({ proUntil: until, manualPlanUntil: until }))).status, 409);
+    for (const row of [{ status: 'ACTIVE', subscriptionId: run }, { status: 'PENDING' }, { status: 'STOPPED', paidUntil: until }]) {
+      const user = await newUser();
+      await prisma.proCheckout.create({ data: { userId: user.id, mode: 'live', ...row } });
+      assert.equal((await checkout(user)).status, 409, JSON.stringify(row));
+    }
+  });
+
+  await t.test('two taps start one checkout; choosing again replaces an unpaid one', async () => {
+    const user = await newUser();
+    const results = await Promise.all([checkout(user), checkout(user)]);
+    assert.ok(results.some((r) => r.status === 201));
+    assert.equal(await prisma.proCheckout.count({ where: { userId: user.id, status: 'PENDING' } }), 1);
+    const first = latestSession();
+    assert.equal((await checkout(user, 'homePlus')).status, 201);
+    assert.equal(first.expired, true);
+    Object.assign(latestSession(), { payment_id: 'pay_x', payment_status: 'processing' });
+    assert.equal((await checkout(user)).status, 409, 'a payment in progress is not replaced');
+  });
+
+  await t.test('two paid checkouts keep one renewing subscription', async () => {
+    const { user } = await subscriber();
+    const order = await prisma.proCheckout.create({ data: { userId: user.id, mode: 'dodo_live', plan: 'home', period: 'month', productId: 'pdt_home_m', customerId: 'cus_dup', status: 'STOPPED' } });
+    const second = subscribe({ body: { product_cart: [{ product_id: 'pdt_home_m' }], customer: { customer_id: 'cus_dup' }, metadata: { riyalog_checkout_id: order.id } } });
+    const payment = pay(second, start, 45);
+    assert.equal(await deliver('payment.succeeded', payment), 200);
+    assert.equal(second.cancel_at_next_billing_date, true);
+    assert.equal(await prisma.proCheckout.count({ where: { userId: user.id, status: 'ACTIVE' } }), 1);
+    assert.deepEqual((await access(user)).proUntil, new Date(ends(payment)));
+  });
+
+  await t.test('returning from checkout works before any webhook', async () => {
+    const user = await newUser();
+    await checkout(user);
+    const session = latestSession();
+    const payment = pay(subscribe(session), start, 30, { checkout_session_id: session.id });
+    Object.assign(session, { payment_id: payment.payment_id, payment_status: 'succeeded' });
+    const { data } = await api(user, 'POST', '/dodo/sync');
+    assert.equal(data.subscription.paidUntil, new Date(ends(payment)).toISOString());
+  });
+
+  await t.test('an outage asks Dodo to retry, and the retry succeeds', async () => {
+    const { user, subscription } = await subscriber();
+    const renewal = pay(subscription, start + 30 * DAY, 30);
+    const id = randomUUID();
+    fake.down = true;
+    assert.equal(await deliver('payment.succeeded', renewal, { id }), 503);
+    assert.equal((await api(user, 'DELETE', '/dodo')).status, 503);
+    assert.equal((await checkout(await newUser())).status, 503);
+    fake.down = false;
+    assert.equal(await deliver('payment.succeeded', renewal, { id }), 200);
+    assert.deepEqual((await access(user)).proUntil, new Date(ends(renewal)));
+  });
+
+  await t.test('test-mode records never count as live coverage', async () => {
+    const user = await newUser();
+    await prisma.proCheckout.create({ data: { userId: user.id, mode: 'dodo_test', status: 'STOPPED', paidUntil: new Date(Date.now() + 900 * DAY), subscriptionId: `sub_test_${run}` } });
+    assert.equal((await api(user, 'GET', '/dodo')).data.subscription, null);
+    assert.equal((await checkout(user)).status, 201);
+    const session = latestSession();
+    const payment = pay(subscribe(session), start, 30, { checkout_session_id: session.id });
+    await deliver('payment.succeeded', payment);
+    assert.deepEqual((await access(user)).proUntil, new Date(ends(payment)));
+  });
+
+  await t.test('PayHere checkout refuses someone who has a Dodo subscription', async () => {
+    const { user } = await subscriber();
+    Object.assign(process.env, { PAYHERE_CHECKOUT_MODE: 'live', PAYHERE_LIVE_MERCHANT_ID: '1', PAYHERE_LIVE_MERCHANT_SECRET: 's', PAYHERE_LIVE_APP_ID: 'a', PAYHERE_LIVE_APP_SECRET: 'b' });
+    const billing = { firstName: 'A', lastName: 'B', phone: '0771234567', address: 'Street 1', city: 'Colombo' };
+    assert.equal((await api(user, 'POST', '/pro', billing)).status, 409);
+    const fresh = await api(await newUser(), 'POST', '/pro', billing);
+    assert.equal(fresh.status, 201);
+    assert.equal(fresh.data.fields.amount, '390.00');
+    assert.equal((await api(user, 'DELETE', '/pro')).status, 404);
+  });
+
+  assert.ok(errors.mock.callCount() > 0);
+  for (const call of errors.mock.calls) assert.doesNotMatch(call.arguments.join(' '), /@example\.test|Bearer|whsec_/);
+});

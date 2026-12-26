@@ -1,10 +1,13 @@
 import { useCallback, type ReactNode } from 'react';
-import { useFocusEffect } from '@react-navigation/native';
+import { RouteProp, useFocusEffect, useRoute } from '@react-navigation/native';
 import { useRefreshAccount } from '@/data/AccountDataContext';
 import { CarFront, Check, Layers3, Users } from 'lucide-react-native';
 import type { LucideIcon } from 'lucide-react-native';
 import { View } from 'react-native';
+import { DodoCheckout, DodoNotices } from '@/components/vehicle/DodoCheckout';
 import { ProCheckout } from '@/components/vehicle/ProCheckout';
+import type { RootStackParamList } from '@/navigation/types';
+import { useDodoBilling } from '@/hooks/useDodoBilling';
 import { useAppSelector } from '@/redux/hooks';
 import { useBreakpoint } from '@/hooks/useBreakpoint';
 import { useTheme } from '@/hooks/useTheme';
@@ -61,6 +64,9 @@ export default function SubscriptionScreen() {
   useFocusEffect(useCallback(() => { if (!isGuest) void refresh(); }, [isGuest, refresh]));
   const { planTier: plan, vehicleLimit: limit, planLimits: limits } = useAppSelector((s) => s.vehicles);
   const vehicleCount = useAppSelector((s) => s.vehicles.vehicles.length);
+  const billing = useDodoBilling(useRoute<RouteProp<RootStackParamList, 'Subscription'>>().params?.payment);
+  const homeOnSale = billing.sells('home');
+  const plusOnSale = billing.sells('homePlus');
   const isHome = plan === 'home';
   const isPlus = plan === 'homePlus';
   const over = vehicleCount > limit;
@@ -80,19 +86,22 @@ export default function SubscriptionScreen() {
           </View>
         </Card>
 
+        <DodoNotices billing={billing} />
+
         <View style={{ flexDirection: columns ? 'row' : 'column', alignItems: 'stretch', gap: space[3] }}>
           <PlanCard columns={columns} title={t.planFree} capacity={limits.free === 1 ? copy.freeVehicles : String(limits.free) + " vehicles"} icon={CarFront}
             status={plan === "free" ? t.currentLabel : undefined} items={[copy.planLogs, copy.planInAppReminders, copy.planDocuments, copy.planFuelStats, copy.planReports]} />
           <PlanCard columns={columns} title={copy.pro} capacity={limits.home === 3 ? copy.homeVehicles : String(limits.home) + " vehicles"} icon={Users} highlighted
             status={isHome ? t.currentLabel : undefined} items={[copy.includesFree, copy.planSharing, copy.planEmailReminders]}
-            supplement={showPlanPreview && <View style={{ gap: space[1] }}>
+            supplement={showPlanPreview && !homeOnSale && <View style={{ gap: space[1] }}>
               <AppText variant="label">{copy.upcomingProPrice}</AppText>
               <AppText variant="caption" color="textMuted">{copy.upcomingPro}</AppText>
             </View>}
-            action={<ProCheckout currentPlan={isHome || isPlus} />} />
-          <PlanCard columns={columns} title="RiyaLog Home Plus" capacity={limits.homePlus === 10 ? copy.plusVehicles : String(limits.homePlus) + " vehicles"} icon={Layers3} status={isPlus ? t.currentLabel : copy.homePlusStatus}
+            action={billing.handles('home') ? <DodoCheckout plan="home" billing={billing} /> : <ProCheckout currentPlan={isHome || isPlus} />} />
+          <PlanCard columns={columns} title="RiyaLog Home Plus" capacity={limits.homePlus === 10 ? copy.plusVehicles : String(limits.homePlus) + " vehicles"} icon={Layers3} status={isPlus ? t.currentLabel : plusOnSale ? undefined : copy.homePlusStatus}
             items={[copy.includesHome]}
-            supplement={showPlanPreview && <AppText variant="label">{copy.homePlusPrice}</AppText>} />
+            supplement={showPlanPreview && !plusOnSale && <AppText variant="label">{copy.homePlusPrice}</AppText>}
+            action={billing.handles('homePlus') && <DodoCheckout plan="homePlus" billing={billing} />} />
         </View>
 
         {showPlanPreview && <Card flat style={{ padding: space[4], flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: space[2] }}>

@@ -1,8 +1,12 @@
 import { createHash, timingSafeEqual } from 'node:crypto';
 import { z } from 'zod';
+import { PLAN_CURRENCY, PLAN_PRICES } from './plans';
 
-export const PRO_AMOUNT = '990.00';
-export const PRO_CURRENCY = 'LKR';
+export const PRO_AMOUNT = PLAN_PRICES.home.month.toFixed(2);
+export const PRO_CURRENCY = PLAN_CURRENCY;
+/** Home was sold at LKR 990 before; subscriptions started then keep renewing at that price. */
+const PRO_AMOUNTS = [Number(PRO_AMOUNT), 990];
+export const isProAmount = (amount: number) => PRO_AMOUNTS.includes(amount);
 export const PRO_RECURRENCE = '1 Month';
 export type PayHereMode = 'sandbox' | 'live';
 
@@ -77,7 +81,7 @@ const providerPayment = z.object({
 export function paidCoverage(orderId: string, raw: unknown) {
   const payments = z.array(providerPayment).parse(raw);
   const paidDates = payments
-    .filter((p) => p.order_id === orderId && p.status === 'RECEIVED' && p.currency === PRO_CURRENCY && p.amount === Number(PRO_AMOUNT))
+    .filter((p) => p.order_id === orderId && p.status === 'RECEIVED' && p.currency === PRO_CURRENCY && isProAmount(p.amount))
     .map((p) => new Date(`${p.date.replace(' ', 'T')}+05:30`))
     .filter((date) => Number.isFinite(date.getTime()))
     .sort((a, b) => b.getTime() - a.getTime());

@@ -1,0 +1,139 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { Platform } from 'react-native';
+import { useFocusEffect, useNavigation } from '@react-navigation/native';
+import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import * as WebBrowser from 'expo-web-browser';
+import apiClient from '@/api/client';
+import { useRefreshAccount } from '@/data/AccountDataContext';
+import { errorMessage } from '@/data/useDataActions';
+import { useUi } from '@/hooks/useUi';
+import type { RootStackParamList } from '@/navigation/types';
+import { useAppSelector } from '@/redux/hooks';
+
+export type PaidPlan = 'home' | 'homePlus';
+export type BillingPeriod = 'month' | 'year';
+type Status = {
+  available: boolean;
+  test?: boolean;
+  currency: string;
+  plans: { plan: PaidPlan; period: BillingPeriod; amount: number }[];
+  subscription: { plan: PaidPlan; period: BillingPeriod; renews: boolean; paidUntil: string | null; paymentFailed: boolean } | null;
+  pending?: boolean;
+  blocked: 'subscribed' | 'payhere' | 'complimentary' | 'covered' | null;
+  accessUntil?: string | null;
+};
+
+const RETURN_URL = 'autocare://profile/plan';
+// App Store and Google Play restrict outside checkout for digital plans, so store builds do
+// not sell plans unless this is switched on for a build where it is allowed.
+const canBuyHere = Platform.OS === 'web' || process.env.EXPO_PUBLIC_NATIVE_CHECKOUT_ENABLED === '1';
+// These calls wait for the payment provider, which takes longer than a normal request.
+const slow = { timeout: 45_000 };
+const POLL_MS = 5000;
+const POLLS = 12;
+
+function isCheckoutUrl(value: string) {
+  return /^https:\/\/(?:[a-z0-9-]+\.)+dodopayments\.com\//i.test(value);
+}
+
+export function useDodoBilling(payment: string | undefined) {
+  const ui = useUi();
+  const refresh = useRefreshAccount();
+  const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList, 'Subscription'>>();
+  const isGuest = useAppSelector((s) => s.auth.isGuest);
+  const [status, setStatus] = useState<Status | null>(null);
+  const [busy, setBusy] = useState<string | null>(null);
+  const [error, setError] = useState('');
+  const [phase, setPhase] = useState<'confirming' | 'unconfirmed' | 'cancelled' | null>(null);
+  const mounted = useRef(true);
+  useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
+
+  const sync = useCallback(async () => {
+    const { data } = await apiClient.post<Status>('/billing/dodo/sync', undefined, slow);
+    if (mounted.current) setStatus(data);
+    return data;
+  }, []);
+
+  useFocusEffect(useCallback(() => {
+    if (isGuest) return;
+    apiClient.get<Status>('/billing/dodo').then(async ({ data }) => {
+      if (!mounted.current) return;
+      setStatus(data);
+      const lapsed = data.subscription?.renews && data.subscription.paidUntil && Date.parse(data.subscription.paidUntil) <= Date.now();
+      if (!data.pending && !lapsed) return;
+      const fresh = await sync();
+      if (fresh.subscription) await refresh();
+    }).catch(() => { /* The plan cards fall back to "Coming soon". */ });
+  }, [isGuest, refresh, sync]));
+
+  // The return address only says that checkout closed. The plan changes when the API,
+  // which asks Dodo Payments directly, reports a paid subscription.
+  const confirmPayment = useCallback(async () => {
+    setPhase('confirming');
+    for (let i = 0; i < POLLS && mounted.current; i++) {
+      const result = await sync().catch(() => null);
+      if (result?.subscription?.paidUntil) {
+        await refresh();
+        if (mounted.current) setPhase(null);
+        return;
+      }
+      await new Promise((resolve) => setTimeout(resolve, POLL_MS));
+    }
+    if (mounted.current) setPhase('unconfirmed');
+  }, [refresh, sync]);
+
+  useEffect(() => {
+    if (!payment || isGuest) return;
+    // Also drops the payment ID and email that Dodo Payments appends to the address.
+    navigation.setParams({ payment: undefined, subscription_id: undefined, payment_id: undefined, status: undefined, email: undefined } as never);
+    if (payment === 'returned') void confirmPayment();
+    else if (payment === 'cancelled') setPhase('cancelled');
+  }, [confirmPayment, isGuest, navigation, payment]);
+
+  const start = async (plan: PaidPlan, period: BillingPeriod) => {
+    setBusy(`${plan}/${period}`);
+    setError('');
+    setPhase(null);
+    try {
+      const { data } = await apiClient.post<{ checkoutUrl: string }>('/billing/dodo/checkout',
+        { plan, period, platform: Platform.OS === 'web' ? 'web' : 'native' }, slow);
+      if (!isCheckoutUrl(data.checkoutUrl)) throw new Error('Unexpected checkout destination');
+      if (Platform.OS === 'web') {
+        window.location.assign(data.checkoutUrl);
+        return;
+      }
+      const result = await WebBrowser.openAuthSessionAsync(data.checkoutUrl, RETURN_URL);
+      if (result.type === 'success' && result.url.includes('payment=returned')) void confirmPayment();
+      // Closing the browser is not proof that nothing was paid, so ask the API once.
+      else if (!(await sync()).subscription) setPhase('cancelled');
+      else await refresh();
+    } catch (e) {
+      if (mounted.current) setError(errorMessage(e, ui.errorBody));
+    } finally {
+      if (mounted.current) setBusy(null);
+    }
+  };
+
+  const cancel = async () => {
+    setBusy('cancel');
+    setError('');
+    try {
+      const { data } = await apiClient.delete<Status>('/billing/dodo', slow);
+      if (mounted.current) setStatus(data);
+      await refresh();
+    } catch (e) {
+      if (mounted.current) setError(errorMessage(e, ui.errorBody));
+    } finally {
+      if (mounted.current) setBusy(null);
+    }
+  };
+
+  const sells = (plan: PaidPlan) => canBuyHere && !!status?.available && status.blocked !== 'payhere' && status.plans.some((p) => p.plan === plan);
+  return {
+    status, busy, error, phase, start, cancel, sells,
+    /** False leaves the card to the existing PayHere or "Coming soon" controls. */
+    handles: (plan: PaidPlan) => status?.subscription?.plan === plan || sells(plan),
+  };
+}
+
+export type DodoBilling = ReturnType<typeof useDodoBilling>;

@@ -261,18 +261,43 @@ model VehicleShare {
   @@index([recipientId])
 }
 
+/// One checkout and the subscription it started. PENDING: not paid yet. ACTIVE: will
+/// renew. STOPPED: will not be charged again; paidUntil may still be in the future.
 model ProCheckout {
   id              String    @id @default(uuid())
   userId          String
+  /// PayHere: sandbox | live. Dodo Payments: dodo_test | dodo_live.
   mode            String
   subscriptionId  String?
   status          String    @default("PENDING")
   paidUntil       DateTime?
+  /// home | homePlus
+  plan            String    @default("home")
+  /// month | year
+  period          String    @default("month")
+  /// Dodo Payments only. productId is kept per checkout so that existing subscriptions
+  /// still match after the configured product changes.
+  productId         String?
+  customerId        String?
+  checkoutSessionId String?
+  /// Last subscription status reported by Dodo Payments (active, on_hold, ...).
+  providerStatus    String?
   createdAt       DateTime  @default(now())
   user            User      @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId, mode, createdAt])
   @@unique([mode, subscriptionId])
+  @@index([checkoutSessionId])
+}
+
+/// Dodo Payments webhook deliveries that were fully processed, so repeats are skipped.
+model DodoWebhookEvent {
+  mode        String
+  id          String
+  type        String
+  processedAt DateTime @default(now())
+
+  @@id([mode, id])
 }
 
 /// Server-side vehicle limits for the existing supported tiers. No gateway prices here.

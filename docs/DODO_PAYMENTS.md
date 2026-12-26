@@ -1,0 +1,129 @@
+# Dodo Payments subscriptions
+
+RiyaLog Home and Home Plus are sold through Dodo Payments' hosted checkout. Card details never
+reach RiyaLog. Business stays "pricing on request". PayHere code is kept and unchanged in behaviour,
+except that new PayHere checkouts for Home now use LKR 390 and older LKR 990 renewals still count.
+
+| Plan | Vehicles | Monthly | Yearly |
+| --- | --- | --- | --- |
+| Free | 1 | - | - |
+| Home | 3 | LKR 390 | LKR 3,900 |
+| Home Plus | 10 | LKR 990 | LKR 9,900 |
+
+Prices live in `autocare-be/src/billing/plans.ts`. `tests/plan-prices.test.mjs` fails if the app or
+website quotes something else.
+
+## 1. Create the products
+
+Do this in **test mode** first, then again in **live mode**. The two modes have separate products,
+API keys and webhook secrets.
+
+Dodo dashboard > Products > create four subscription products:
+
+| Product | Price | Repeat payment every |
+| --- | --- | --- |
+| RiyaLog Home (monthly) | LKR 390.00 | 1 month |
+| RiyaLog Home (yearly) | LKR 3,900.00 | 1 year |
+| RiyaLog Home Plus (monthly) | LKR 990.00 | 1 month |
+| RiyaLog Home Plus (yearly) | LKR 9,900.00 | 1 year |
+
+For each one:
+
+- Currency **LKR**, with no trial and no discount.
+- Subscription period **20 years**. This is the total length, not the billing cycle. If it is set to
+  one month, the subscription ends after one month.
+- Turn on **tax inclusive** if customers should pay exactly the listed price. Otherwise Dodo adds any
+  tax on its page.
+
+The API compares the product with `plans.ts` before every checkout and refuses to sell when the
+price, currency, billing cycle, trial or discount differs. The reason is in the API log.
+
+## 2. Backend environment variables
+
+Set these on the API project in Vercel. Never put them in the app, the website or the repository.
+
+| Variable | Value |
+| --- | --- |
+| `DODO_PAYMENTS_ENVIRONMENT` | `test_mode` or `live_mode` |
+| `DODO_PAYMENTS_API_KEY` | Developer > API Keys, from the same mode |
+| `DODO_PAYMENTS_WEBHOOK_KEY` | Signing secret of the webhook below (`whsec_...`) |
+| `DODO_PAYMENTS_PRODUCT_ID_HOME_MONTHLY` | Product ID (`pdt_...`) |
+| `DODO_PAYMENTS_PRODUCT_ID_HOME_YEARLY` | Product ID |
+| `DODO_PAYMENTS_PRODUCT_ID_HOME_PLUS_MONTHLY` | Product ID |
+| `DODO_PAYMENTS_PRODUCT_ID_HOME_PLUS_YEARLY` | Product ID |
+
+`RIYALOG_WEB_ORIGIN` (already used for invitations) decides where customers return after paying.
+
+A plan is on sale only while its product ID is set. To stop new sales, remove the product IDs and
+keep the other three variables, so that renewals and cancellations keep working.
+
+**Test mode works only on the staging API and on a local machine.** Any other deployment ignores
+`test_mode`, so a test card can never unlock an account in the production database.
+
+## 3. Webhook
+
+Developer > Webhooks > Add endpoint:
+
+- Test mode: `https://riyalog-staging-api.vercel.app/api/billing/dodo/webhook`
+- Live mode: `https://autocare-be.vercel.app/api/billing/dodo/webhook`
+
+Select all `payment.*` and `subscription.*` events and `refund.succeeded`. Other events are accepted
+and ignored.
+
+## 4. Website and app flags
+
+| Flag | Where | Effect |
+| --- | --- | --- |
+| `NEXT_PUBLIC_CHECKOUT_ENABLED=1` | GitHub environment variable (`staging`, `prod`) | Website shows "Choose plan" instead of "Upcoming pricing" |
+| `EXPO_PUBLIC_NATIVE_CHECKOUT_ENABLED=1` | Native app build | iOS and Android builds sell plans too |
+
+The web app needs no flag: it shows the plans as soon as the API reports them on sale. Native builds
+open Dodo's page in the system browser and return through `autocare://profile/plan`. The native flag
+is off by default because the App Store and Google Play restrict outside checkout for digital plans.
+Check the rules for each store and country before turning it on. Subscribers can always see and
+cancel their plan in the native app.
+
+## 5. Release order
+
+1. Back up the database and run `npx prisma migrate deploy` in `autocare-be` against **staging**.
+   Migration `20261226100000_dodo_subscriptions` only adds columns with defaults and one table, so the
+   version already running keeps working.
+2. Set the test-mode variables on the staging API, deploy it, and add the test webhook.
+3. On `stag.riyalog.com`, buy each plan with a Dodo test card, then check: the plan and vehicle limit
+   change, cancelling keeps access until the end date, and Dodo's webhook log shows `200`.
+4. Publish the Terms and refund policy, and name Dodo Payments in the privacy policy.
+5. Repeat steps 1 and 2 for production with live-mode values. Make one real purchase, then refund it.
+6. Set `NEXT_PUBLIC_CHECKOUT_ENABLED=1` and release the website.
+
+Nothing in the repository deploys the API or runs migrations automatically.
+
+## How access is decided
+
+- A webhook must have a valid Standard Webhooks signature that is less than five minutes old. It is then only a
+  signal: the API reads the subscription and its payments back from Dodo.
+- Access is given for a succeeded, non-zero payment whose customer, subscription, product and
+  checkout all match. It ends at the latest `service_periods[].ends_at` that was paid for.
+- Repeated, late and out-of-order events lead to the same result. If something fails, the API answers
+  `503` and Dodo sends the event again.
+- A failed renewal gives no extra time and does not shorten the paid period.
+- Cancelling sets `cancel_at_next_billing_date`. If the last renewal is unpaid, the subscription is
+  cancelled at once so the card is not retried.
+- A full refund removes the period it paid for. Partial refunds and disputes do not change access.
+- Checkout is refused while an account has an active subscription (Dodo or PayHere), remaining paid or
+  complimentary access, or a payment in progress. If two payment pages are both paid anyway, the
+  second subscription is set not to renew and the log asks for a refund review.
+- Moving between Home and Home Plus means cancelling and subscribing again when the period ends.
+
+## Tests
+
+```sh
+cd autocare-be
+BILLING_TEST_DATABASE_URL=postgresql://postgres@127.0.0.1:5432/riyalog_test yarn test:billing
+```
+
+Use an empty local database. Without the variable, the database tests are skipped. GitHub runs them
+against a temporary PostgreSQL.
+
+References: [checkout sessions](https://docs.dodopayments.com/developer-resources/checkout-session),
+[subscriptions](https://docs.dodopayments.com/developer-resources/subscription-integration-guide),
+[webhooks](https://docs.dodopayments.com/developer-resources/webhooks).
