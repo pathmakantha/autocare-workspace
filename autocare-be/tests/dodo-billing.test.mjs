@@ -248,6 +248,39 @@ test('subscriptions end to end', { skip: databaseUrl ? false : 'BILLING_TEST_DAT
     assert.deepEqual(await access(user), { proUntil: null, homePlusUntil: null });
   });
 
+  await t.test('checkout status links a paid subscription when metadata is absent', async () => {
+    const user = await newUser();
+    await checkout(user);
+    const session = latestSession();
+    const subscription = subscribe(session, { metadata: undefined });
+    const payment = pay(subscription, start, 30, { metadata: undefined, checkout_session_id: null });
+    Object.assign(session, { payment_id: payment.payment_id, payment_status: 'succeeded' });
+    // The event identifies the checkout, while the retrieved objects omit the link.
+    const hinted = { ...subscription, metadata: session.body.metadata };
+    assert.equal(await deliver('subscription.active', hinted), 200);
+    assert.equal((await access(user)).proUntil.toISOString(), ends(payment));
+  });
+
+  await t.test('subscription events can find a checkout through the payment session ID', async () => {
+    const user = await newUser();
+    await checkout(user);
+    const session = latestSession();
+    const subscription = subscribe(session, { metadata: undefined });
+    const payment = pay(subscription, start, 30, { metadata: undefined, checkout_session_id: session.id });
+    assert.equal(await deliver('subscription.active', subscription), 200);
+    assert.equal((await access(user)).proUntil.toISOString(), ends(payment));
+  });
+
+  await t.test('retention failure does not stop the reminder job', async (subtest) => {
+    const { sendReminderEmails } = require('../dist/controllers/reminderEmail.controller.js');
+    const retention = require('../dist/billing/checkoutIntents.js');
+    subtest.mock.method(retention, 'pruneCheckoutIntents', async () => { throw new Error('database unavailable'); });
+    const secret = process.env.CRON_SECRET = randomUUID();
+    const response = { statusCode: 0, status(code) { this.statusCode = code; return this; }, json() { return this; } };
+    await sendReminderEmails({ get: () => `Bearer ${secret}` }, response);
+    assert.equal(response.statusCode, 200);
+  });
+
   await t.test('checkout is created on the server for the right product and customer', async () => {
     const user = await newUser();
     const { data } = await checkout(user, 'homePlus', 'year');

@@ -61,7 +61,19 @@ async function findCheckout(mode: string, subscriptionId: string, hints: Hints) 
  * checkout. That makes repeated, late and out-of-order events harmless.
  */
 export async function syncSubscription(config: DodoConfig, subscriptionId: string, hints: Hints = {}): Promise<SyncOutcome> {
-  const found = await findCheckout(config.mode, subscriptionId, hints);
+  let found = await findCheckout(config.mode, subscriptionId, hints);
+  if (!found) {
+    // Subscription events may omit checkout metadata. Dodo's payment detail can
+    // identify the original checkout session even when the subscription cannot.
+    const payments = await listPayments(config, subscriptionId);
+    for (const payment of payments) {
+      if (payment.subscription_id !== subscriptionId) continue;
+      found = await findCheckout(config.mode, subscriptionId, {
+        checkoutId: payment.metadata?.[CHECKOUT_ID_KEY], sessionId: payment.checkout_session_id,
+      });
+      if (found) break;
+    }
+  }
   if (!found) return 'unmatched'; // Not a RiyaLog checkout, or its account was deleted.
 
   const result = await prisma.$transaction(async (db): Promise<{ outcome: SyncOutcome; duplicate?: { orderId: string; status: string } }> => {
@@ -95,8 +107,16 @@ export async function syncSubscription(config: DodoConfig, subscriptionId: strin
       ((!!order.checkoutSessionId && p.checkout_session_id === order.checkoutSessionId) ||
        p.metadata?.[CHECKOUT_ID_KEY] === order.id));
     if (order.subscriptionId !== subscriptionId && !checkoutMatches) {
-      report('Subscription is not linked to the checkout; no access granted', order.id);
-      return { outcome: 'subscription_mismatch' };
+      // The session status can prove the link even if neither object includes
+      // metadata or checkout_session_id. Require its payment to belong to this subscription.
+      const session = order.checkoutSessionId ? await getCheckoutSession(config, order.checkoutSessionId) : null;
+      const linked = session?.payment_id && payments.some((p) =>
+        p.payment_id === session.payment_id && p.subscription_id === subscriptionId &&
+        p.customer.customer_id === order.customerId);
+      if (!linked) {
+        report('Subscription is not linked to the checkout; no access granted', order.id);
+        return { outcome: 'subscription_mismatch' };
+      }
     }
 
     await recordDodoPayments(db, config, order, payments.filter((p) => p.customer.customer_id === order.customerId), hinted?.payment_id);
