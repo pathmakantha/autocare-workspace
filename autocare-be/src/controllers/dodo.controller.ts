@@ -59,7 +59,19 @@ async function findCheckout(mode: string, subscriptionId: string, hints: Hints) 
  * checkout. That makes repeated, late and out-of-order events harmless.
  */
 async function syncSubscription(config: DodoConfig, subscriptionId: string, hints: Hints = {}) {
-  const found = await findCheckout(config.mode, subscriptionId, hints);
+  let found = await findCheckout(config.mode, subscriptionId, hints);
+  if (!found) {
+    // Subscription events may omit checkout metadata. Dodo's payment detail can
+    // identify the original checkout session even when the subscription cannot.
+    const payments = await listPayments(config, subscriptionId);
+    for (const payment of payments) {
+      if (payment.subscription_id !== subscriptionId) continue;
+      found = await findCheckout(config.mode, subscriptionId, {
+        checkoutId: payment.metadata?.[CHECKOUT_ID_KEY], sessionId: payment.checkout_session_id,
+      });
+      if (found) break;
+    }
+  }
   if (!found) return; // Not a RiyaLog checkout, or its account was deleted.
 
   const duplicate = await prisma.$transaction(async (db) => {
@@ -88,8 +100,16 @@ async function syncSubscription(config: DodoConfig, subscriptionId: string, hint
       ((!!order.checkoutSessionId && p.checkout_session_id === order.checkoutSessionId) ||
        p.metadata?.[CHECKOUT_ID_KEY] === order.id));
     if (order.subscriptionId !== subscriptionId && !checkoutMatches) {
-      report('Subscription is not linked to the checkout; no access granted', order.id);
-      return null;
+      // The session status can prove the link even if neither object includes
+      // metadata or checkout_session_id. Require its payment to belong to this subscription.
+      const session = order.checkoutSessionId ? await getCheckoutSession(config, order.checkoutSessionId) : null;
+      const linked = session?.payment_id && payments.some((p) =>
+        p.payment_id === session.payment_id && p.subscription_id === subscriptionId &&
+        p.customer.customer_id === order.customerId);
+      if (!linked) {
+        report('Subscription is not linked to the checkout; no access granted', order.id);
+        return null;
+      }
     }
 
     const paid = paidUntil(payments, subscriptionId, order.customerId);
