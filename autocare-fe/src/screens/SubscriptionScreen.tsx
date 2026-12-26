@@ -6,7 +6,7 @@ import type { LucideIcon } from 'lucide-react-native';
 import { Platform, View, type LayoutChangeEvent } from 'react-native';
 import { PrepaidCheckout } from '@/components/vehicle/PrepaidCheckout';
 import { BusinessRequest } from '@/components/vehicle/BusinessRequest';
-import { DodoCheckout, DodoNotices } from '@/components/vehicle/DodoCheckout';
+import { DodoCheckout, DodoNotices, DodoSwitch } from '@/components/vehicle/DodoCheckout';
 import { ProCheckout } from '@/components/vehicle/ProCheckout';
 import type { RootStackParamList } from '@/navigation/types';
 import { useDodoBilling } from '@/hooks/useDodoBilling';
@@ -120,7 +120,7 @@ export default function SubscriptionScreen() {
 
         <View {...planCardsVisible} style={{ flexDirection: columns ? 'row' : 'column', alignItems: 'stretch', gap: space[3] }}>
           <PlanCard {...planLayout('free')} title={t.planFree} capacity={limits.free === 1 ? copy.freeVehicles : String(limits.free) + " vehicles"} icon={CarFront}
-            status={plan === "free" ? t.currentLabel : undefined} items={[copy.planLogs, copy.planInAppReminders, copy.planDocuments, copy.planFuelStats, copy.planReports]} />
+            status={plan === "free" ? t.currentLabel : undefined} action={<DodoSwitch target="free" billing={billing} />} items={[copy.planLogs, copy.planInAppReminders, copy.planDocuments, copy.planFuelStats, copy.planReports]} />
           <PlanCard {...planLayout('home')} title={copy.pro} capacity={limits.home === 3 ? copy.homeVehicles : String(limits.home) + " vehicles"} icon={Users} highlighted
             status={isHome ? t.currentLabel : undefined} items={[copy.includesFree, copy.planSharing, copy.planEmailReminders]}
             supplement={prices.home && !homeOnSale && <View style={{ gap: space[1] }}>
