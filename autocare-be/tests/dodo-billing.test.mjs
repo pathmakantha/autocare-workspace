@@ -524,6 +524,17 @@ test('subscriptions end to end', { skip: databaseUrl ? false : 'BILLING_TEST_DAT
     assert.deepEqual((await access(user)).proUntil, new Date(ends(payment)));
   });
 
+  await t.test('daily retention removes old checkout contact records', async () => {
+    const { pruneCheckoutIntents } = require('../dist/billing/checkoutIntents.js');
+    const user = await newUser();
+    const old = await prisma.checkoutIntent.create({ data: {
+      userId: user.id, mode: 'dodo_live', plan: 'home', period: 'month', currency: 'LKR',
+      updatedAt: new Date(Date.now() - 181 * DAY),
+    } });
+    await pruneCheckoutIntents();
+    assert.equal(await prisma.checkoutIntent.findUnique({ where: { id: old.id } }), null);
+  });
+
   await t.test('admins see who left checkout, and where', async () => {
     const admin = await newUser({ email: process.env.ADMIN_EMAILS });
     const dropOffs = async (user = admin) => (await realFetch(`${base}/../admin/drop-offs`, { headers: { Authorization: `Bearer ${signToken({ userId: user.id, tokenVersion: 0 })}` } }));

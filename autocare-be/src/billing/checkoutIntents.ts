@@ -30,5 +30,9 @@ export async function recordIntent(input: {
 export const recordFailedPayment = (checkoutId: string) =>
   prisma.checkoutIntent.updateMany({ where: { checkoutId, failedAt: null }, data: { failedAt: new Date() } });
 
+/** Called by the daily jobs endpoint even when no new checkouts are started. */
+export const pruneCheckoutIntents = (now = Date.now()) =>
+  prisma.checkoutIntent.deleteMany({ where: { updatedAt: { lt: new Date(now - KEEP_MS) } } });
+
 /** Tracking must never stop someone from paying. */
 export const untracked = (error: unknown) => console.warn('[dodo] Drop-off tracking failed:', (error as Error).name);
