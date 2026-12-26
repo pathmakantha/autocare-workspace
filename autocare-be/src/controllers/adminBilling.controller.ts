@@ -399,18 +399,33 @@ export async function syncCheckout(req: Request, res: Response) {
   }
 }
 
-/** GET /api/admin/audit */
+const auditQuery = z.object({
+  page, search, from: colomboDate, to: colomboDate,
+  action: z.string().regex(/^[A-Z_]{1,40}$/).optional(),
+});
+
+/** GET /api/admin/audit — `search` matches the admin or the account concerned; dates are Sri Lanka days. */
 export async function listAudit(req: Request, res: Response) {
-  const parsed = z.object({ page }).safeParse(req.query);
-  if (!parsed.success) return res.status(400).json({ message: 'Invalid page' });
+  const parsed = auditQuery.safeParse(req.query);
+  if (!parsed.success) return res.status(400).json({ message: 'Invalid search or filters' });
+  const q = parsed.data;
+  const matches = q.search ? await prisma.user.findMany({
+    where: { OR: [{ name: contains(q.search) }, { email: contains(q.search) }] }, select: { id: true }, take: 500,
+  }) : [];
+  const where: Prisma.AdminAuditLogWhereInput = { AND: [
+    q.action ? { action: q.action } : {},
+    q.from ? { createdAt: { gte: q.from } } : {},
+    q.to ? { createdAt: { lt: new Date(q.to.getTime() + DAY) } } : {},
+    q.search ? { OR: [{ actorEmail: contains(q.search) }, { targetId: q.search }, { targetId: { in: matches.map((user) => user.id) } }] } : {},
+  ] };
   const [rows, total] = await Promise.all([
-    prisma.adminAuditLog.findMany({ orderBy: [{ createdAt: 'desc' }, { id: 'desc' }], skip: (parsed.data.page - 1) * PAGE, take: PAGE }),
-    prisma.adminAuditLog.count(),
+    prisma.adminAuditLog.findMany({ where, orderBy: [{ createdAt: 'desc' }, { id: 'desc' }], skip: (q.page - 1) * PAGE, take: PAGE }),
+    prisma.adminAuditLog.count({ where }),
   ]);
   const users = await prisma.user.findMany({ where: { id: { in: rows.flatMap((row) => [row.targetId, row.actorId]) } }, ...person });
   const byId = new Map(users.map((user) => [user.id, user]));
   res.json({
-    total, page: parsed.data.page, pageSize: PAGE,
+    total, page: q.page, pageSize: PAGE,
     items: rows.map((row) => ({ ...row, actorEmail: row.actorEmail ?? byId.get(row.actorId)?.email ?? null, target: byId.get(row.targetId) ?? null })),
   });
 }

@@ -1,5 +1,7 @@
 # Admin panel
 
+This is the panel inside the app. The separate site at `admin.riyalog.com` uses the same endpoints: see [ADMIN_WEB.md](ADMIN_WEB.md).
+
 Profile > Admin dashboard (`/admin`), in English, Sinhala and Tamil. Nothing here deploys or migrates automatically.
 
 | Tab | What it shows and does |

@@ -34,6 +34,7 @@ model User {
   proCheckouts  ProCheckout[]
   billingPayments      BillingPayment[]
   checkoutIntents CheckoutIntent[]
+  adminSessions AdminSession[]
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
@@ -403,7 +404,27 @@ model PlanConfig {
   updatedAt DateTime @updatedAt
 }
 
-/// Append-only audit, retained even if the target account is deleted.
+/// A sign-in to the separate admin site. The browser holds a random token in an HttpOnly
+/// cookie; only its hash is stored. Every request also needs a valid Cloudflare Access token.
+model AdminSession {
+  id           String    @id @default(uuid())
+  tokenHash    String    @unique
+  userId       String
+  /// User.tokenVersion at sign-in: a password change or "log out everywhere" ends the session.
+  tokenVersion Int
+  userAgent    String?
+  createdAt    DateTime  @default(now())
+  lastSeenAt   DateTime  @default(now())
+  expiresAt    DateTime
+  revokedAt    DateTime?
+  user         User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+/// Append-only audit, retained even if the target account is deleted. A database trigger
+/// refuses UPDATE, DELETE and TRUNCATE (migration 20261226180000_admin_web).
 model AdminAuditLog {
   id String @id @default(uuid())
   actorId String

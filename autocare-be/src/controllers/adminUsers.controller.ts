@@ -81,7 +81,9 @@ export async function listAdminUsers(req: Request, res: Response) {
     prisma.user.count({ where: { suspendedAt: { not: null } } }), prisma.user.count({ where: paid }),
     prisma.user.findUnique({ where: { id: req.userId }, select: { email: true } }),
   ]);
-  res.json({ users: users.map((u) => userSummary(u, limits)), total, page, pageSize: 20,
+  // The admin site shows no phone numbers, so they are not sent to it.
+  const summary = (u: SelectedUser) => ({ ...userSummary(u, limits), ...(req.adminSessionId ? { phone: undefined } : {}) });
+  res.json({ users: users.map(summary), total, page, pageSize: 20,
     counts: { all, active: all - suspended, suspended, paid: paidCount }, canManage: isSuperAdminEmail(actor?.email) });
 }
 
@@ -98,6 +100,9 @@ export async function getAdminUser(req: Request, res: Response) {
   if (!user) return res.status(404).json({ message: 'User not found' });
   const billing = await prisma.proCheckout.findMany({ where: { userId: user.id }, select: { id: true, status: true, mode: true, plan: true, period: true, currency: true, paidUntil: true, createdAt: true }, orderBy: { createdAt: 'desc' }, take: 25 });
   const [subscriptions, payments] = await Promise.all([recentSubscriptions(user.id), recentPayments(user.id)]);
+  if (req.adminSessionId) { // The admin site needs the vehicle count only, not phone numbers or registrations.
+    return res.json({ user: { ...userSummary(user, limits), phone: undefined }, history, subscriptions, payments, canManage: isSuperAdminEmail(req.adminEmail) });
+  }
   // `billing` is what app versions before the billing tabs read.
   res.json({ user: userSummary(user, limits), vehicles: user.vehicles, history, billing, subscriptions, payments, canManage: isSuperAdminEmail(req.adminEmail) });
 }
