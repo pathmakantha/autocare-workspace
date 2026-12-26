@@ -1,6 +1,7 @@
 import { timingSafeEqual } from 'node:crypto';
 import type { Request, Response } from 'express';
 import prisma from '../prisma';
+import { pruneCheckoutIntents } from '../billing/checkoutIntents';
 import { isMailConfigured, sendMail } from '../utils/mailer';
 import { renderEmail } from '../utils/emailTemplate';
 import { unsubscribeUrl } from '../utils/unsubscribe';
@@ -20,6 +21,7 @@ export async function sendReminderEmails(req: Request, res: Response) {
   if (!secret || actual.length !== expected.length || !timingSafeEqual(actual, expected)) {
     return res.status(401).json({ message: 'Unauthorized' });
   }
+  await pruneCheckoutIntents();
   if (!isMailConfigured) return res.status(503).json({ message: 'Email delivery is unavailable' });
 
   const day = dateFormatter.format(new Date());
