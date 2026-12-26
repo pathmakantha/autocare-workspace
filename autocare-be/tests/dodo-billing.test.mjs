@@ -88,13 +88,20 @@ test('only Dodo pages are accepted as checkout', () => {
 const DAY = 86_400_000;
 const run = randomBytes(4).toString('hex'); // Keeps IDs unique when the database is reused.
 const fake = { products: {}, sessions: new Map(), subscriptions: new Map(), payments: new Map(), customers: 0, down: false, calls: [] };
-const price = (amount, interval) => ({ price: { type: 'recurring_price', currency: 'LKR', price: amount, payment_frequency_count: 1, payment_frequency_interval: interval, trial_period_days: 0, discount: 0 } });
-const resetProducts = () => { fake.products = { pdt_home_m: price(39000, 'Month'), pdt_home_y: price(390000, 'Year'), pdt_plus_m: price(99000, 'Month'), pdt_plus_y: price(990000, 'Year') }; };
+const product = (usd, lkr, interval, price = {}, rest = {}) => ({
+  pricing_mode: 'by_country', localized: [{ amount: lkr, currency: 'LKR', country_code: 'LK' }], ...rest,
+  price: { type: 'recurring_price', currency: 'USD', price: usd, payment_frequency_count: 1, payment_frequency_interval: interval, trial_period_days: 0, discount: 0, ...price },
+});
+const resetProducts = () => { fake.products = {
+  pdt_home_m: product(299, 59000, 'Month'), pdt_home_y: product(2990, 590000, 'Year'),
+  pdt_plus_m: product(599, 129000, 'Month'), pdt_plus_y: product(5990, 1290000, 'Year'),
+}; };
 resetProducts();
 
 function dodoApi(method, url, body) {
   if (fake.down) return [500, {}];
   const [, resource, id, action] = url.pathname.split('/');
+  if (resource === 'products' && action) return [200, { items: fake.products[id].localized }];
   if (resource === 'products') return fake.products[id] ? [200, fake.products[id]] : [404, {}];
   if (resource === 'customers') return [200, { customer_id: `cus_${run}_${++fake.customers}` }];
   if (resource === 'checkouts' && !id) {
@@ -146,11 +153,11 @@ test('subscriptions end to end', { skip: databaseUrl ? false : 'BILLING_TEST_DAT
 
   const newUser = (data = {}) => prisma.user.create({ data: { name: 'Test', email: `${randomUUID()}@example.test`, ...data } });
   let address = 0;
-  const api = async (user, method, path, body) => {
+  const api = async (user, method, path, body, country) => {
     const response = await realFetch(base + path, {
       method,
       // Each call comes from its own address, so the per-address rate limit stays out of the way.
-      headers: { 'X-Forwarded-For': `10.0.${++address >> 8}.${address & 255}`, 'Content-Type': 'application/json', ...(user ? { Authorization: `Bearer ${signToken({ userId: user.id, tokenVersion: 0 })}` } : {}) },
+      headers: { 'X-Forwarded-For': `10.0.${++address >> 8}.${address & 255}`, 'Content-Type': 'application/json', ...(country ? { 'X-Vercel-IP-Country': country } : {}), ...(user ? { Authorization: `Bearer ${signToken({ userId: user.id, tokenVersion: 0 })}` } : {}) },
       ...(body ? { body: JSON.stringify(body) } : {}),
     });
     return { status: response.status, data: await response.json().catch(() => null) };
@@ -177,7 +184,7 @@ test('subscriptions end to end', { skip: databaseUrl ? false : 'BILLING_TEST_DAT
   };
   const subscribe = (session, extra = {}) => {
     const subscription = {
-      subscription_id: `sub_${run}_${++count}`, product_id: session.body.product_cart[0].product_id, quantity: 1, status: 'active',
+      subscription_id: `sub_${run}_${++count}`, product_id: session.body.product_cart[0].product_id, quantity: 1, currency: session.body.billing_currency, status: 'active',
       cancel_at_next_billing_date: false, customer: session.body.customer, metadata: session.body.metadata, ...extra,
     };
     fake.subscriptions.set(subscription.subscription_id, subscription);
@@ -218,13 +225,46 @@ test('subscriptions end to end', { skip: databaseUrl ? false : 'BILLING_TEST_DAT
     assert.deepEqual(await access(user), { proUntil: null, homePlusUntil: null });
   });
 
+  await t.test('Sri Lanka pays in LKR, everywhere else in USD', async () => {
+    const prices = async (country) => (await api(null, 'GET', '/prices', undefined, country)).data;
+    assert.deepEqual(await prices('LK'), { currency: 'LKR', plans: [
+      { plan: 'home', period: 'month', amount: 590 }, { plan: 'home', period: 'year', amount: 5900 },
+      { plan: 'homePlus', period: 'month', amount: 1290 }, { plan: 'homePlus', period: 'year', amount: 12900 },
+    ] });
+    assert.deepEqual((await prices('DE')).plans.map((p) => p.amount), [2.99, 29.9, 5.99, 59.9]);
+    process.env.VERCEL = '1';
+    assert.equal((await prices(undefined)).currency, 'USD', 'an unknown country never gets the local price');
+    delete process.env.VERCEL;
+
+    const user = await newUser();
+    await api(user, 'POST', '/dodo/checkout', { plan: 'home', period: 'month', platform: 'web' }, 'LK');
+    assert.equal(latestSession().body.billing_currency, 'LKR');
+    assert.deepEqual(latestSession().body.billing_address, { country: 'LK' });
+    assert.equal(latestSession().body.feature_flags.allow_customer_editing_country, false);
+
+    const abroad = await newUser();
+    await api(abroad, 'POST', '/dodo/checkout', { plan: 'homePlus', period: 'month', platform: 'web' }, 'GB');
+    const session = latestSession();
+    assert.equal(session.body.billing_currency, 'USD');
+    assert.deepEqual(session.body.billing_address, { country: 'GB' });
+    assert.equal(session.body.feature_flags.allow_customer_editing_country, false);
+    await deliver('payment.succeeded', pay(subscribe(session), start, 30, { checkout_session_id: session.id }));
+    const { data } = await api(abroad, 'GET', '/dodo', undefined, 'LK');
+    assert.deepEqual([data.subscription.currency, data.subscription.amount], ['USD', 5.99], 'travelling does not change the price shown');
+  });
+
   await t.test('native checkout returns to the app', async () => {
     await checkout(await newUser(), 'home', 'month', 'native');
     assert.equal(latestSession().body.return_url, 'autocare://profile/plan?payment=returned');
   });
 
   await t.test('a dashboard price that differs from the app is refused', async () => {
-    for (const wrong of [price(99000, 'Month'), price(39000, 'Year'), { price: { ...price(39000, 'Month').price, currency: 'USD' } }, { price: { ...price(39000, 'Month').price, trial_period_days: 7 } }]) {
+    for (const wrong of [
+      product(399, 59000, 'Month'), product(299, 39000, 'Month'), product(299, 59000, 'Year'),
+      product(299, 59000, 'Month', { currency: 'LKR' }), product(299, 59000, 'Month', { trial_period_days: 7 }),
+      product(299, 59000, 'Month', { purchasing_power_parity: true }),
+      product(299, 59000, 'Month', {}, { localized: [] }), product(299, 59000, 'Month', {}, { pricing_mode: null }),
+    ]) {
       fake.products.pdt_home_m = wrong;
       assert.equal((await checkout(await newUser())).status, 503);
     }
@@ -406,7 +446,7 @@ test('subscriptions end to end', { skip: databaseUrl ? false : 'BILLING_TEST_DAT
   await t.test('two paid checkouts keep one renewing subscription', async () => {
     const { user } = await subscriber();
     const order = await prisma.proCheckout.create({ data: { userId: user.id, mode: 'dodo_live', plan: 'home', period: 'month', productId: 'pdt_home_m', customerId: 'cus_dup', status: 'STOPPED' } });
-    const second = subscribe({ body: { product_cart: [{ product_id: 'pdt_home_m' }], customer: { customer_id: 'cus_dup' }, metadata: { riyalog_checkout_id: order.id } } });
+    const second = subscribe({ body: { billing_currency: 'LKR', product_cart: [{ product_id: 'pdt_home_m' }], customer: { customer_id: 'cus_dup' }, metadata: { riyalog_checkout_id: order.id } } });
     const payment = pay(second, start, 45);
     assert.equal(await deliver('payment.succeeded', payment), 200);
     assert.equal(second.cancel_at_next_billing_date, true);
@@ -455,7 +495,7 @@ test('subscriptions end to end', { skip: databaseUrl ? false : 'BILLING_TEST_DAT
     assert.equal((await api(user, 'POST', '/pro', billing)).status, 409);
     const fresh = await api(await newUser(), 'POST', '/pro', billing);
     assert.equal(fresh.status, 201);
-    assert.equal(fresh.data.fields.amount, '390.00');
+    assert.equal(fresh.data.fields.amount, '590.00');
     assert.equal((await api(user, 'DELETE', '/pro')).status, 404);
   });
 

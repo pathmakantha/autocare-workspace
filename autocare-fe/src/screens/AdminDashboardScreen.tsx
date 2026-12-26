@@ -32,6 +32,7 @@ interface AdminStats {
     pendingCheckouts30d: number;
     price: { amount: number; currency: string; period: string };
     monthlyRevenue: number;
+    monthlyRevenueUsd?: number;
   };
   usage: { vehicles: number; services: number; expenses: number; fuelLogs: number; documents: number };
   traffic:
@@ -150,7 +151,7 @@ function Dashboard({ stats }: { stats: AdminStats }) {
       <Section title="RiyaLog Home (Pro)">
         <StatRow>
           <Stat label="Active Pro" value={n(pro.active)} hint={`${n(pro.paying)} paying, ${n(pro.other)} other`} />
-          <Stat label="Monthly revenue" value={formatMoney(pro.monthlyRevenue, pro.price.currency)} hint={`${formatMoney(pro.price.amount, pro.price.currency)} / ${pro.price.period}`} />
+          <Stat label="Monthly revenue" value={[formatMoney(pro.monthlyRevenue, pro.price.currency), ...(pro.monthlyRevenueUsd ? [formatMoney(pro.monthlyRevenueUsd, 'USD', 2)] : [])].join(' + ')} hint={`${formatMoney(pro.price.amount, pro.price.currency)} / ${pro.price.period}`} />
           <Stat label="Expiring in 30 days" value={n(pro.expiringIn30d)} />
           <Stat label="Cancelled" value={n(pro.cancelled)} hint={`${n(pro.pendingCheckouts30d)} unfinished checkouts (30 days)`} />
         </StatRow>

@@ -1,5 +1,6 @@
 -- AlterTable
 ALTER TABLE "ProCheckout" ADD COLUMN     "checkoutSessionId" TEXT,
+ADD COLUMN     "currency" TEXT NOT NULL DEFAULT 'LKR',
 ADD COLUMN     "customerId" TEXT,
 ADD COLUMN     "period" TEXT NOT NULL DEFAULT 'month',
 ADD COLUMN     "plan" TEXT NOT NULL DEFAULT 'home',

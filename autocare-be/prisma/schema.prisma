@@ -275,6 +275,8 @@ model ProCheckout {
   plan            String    @default("home")
   /// month | year
   period          String    @default("month")
+  /// LKR in Sri Lanka, USD elsewhere.
+  currency        String    @default("LKR")
   /// Dodo Payments only. productId is kept per checkout so that existing subscriptions
   /// still match after the configured product changes.
   productId         String?

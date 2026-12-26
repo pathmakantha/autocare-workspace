@@ -2,41 +2,56 @@
 
 RiyaLog Home and Home Plus are sold through Dodo Payments' hosted checkout. Card details never
 reach RiyaLog. Business stays "pricing on request". PayHere code is kept and unchanged in behaviour,
-except that new PayHere checkouts for Home now use LKR 390 and older LKR 990 renewals still count.
+except that new PayHere checkouts for Home now use LKR 590 and older LKR 990 renewals still count.
 
-| Plan | Vehicles | Monthly | Yearly |
+| Plan | Vehicles | Sri Lanka | Other countries |
 | --- | --- | --- | --- |
 | Free | 1 | - | - |
-| Home | 3 | LKR 390 | LKR 3,900 |
-| Home Plus | 10 | LKR 990 | LKR 9,900 |
+| Home | 3 | LKR 590/month or LKR 5,900/year | USD 2.99/month or USD 29.90/year |
+| Home Plus | 10 | LKR 1,290/month or LKR 12,900/year | USD 5.99/month or USD 59.90/year |
 
-Prices live in `autocare-be/src/billing/plans.ts`. `tests/plan-prices.test.mjs` fails if the app or
-website quotes something else.
+Prices live in `autocare-be/src/billing/plans.ts`. The app reads them from the API, and
+`tests/plan-prices.test.mjs` fails if the website quotes something else.
+
+**Who pays which price.** The API uses the country of the buyer's internet connection
+(`x-vercel-ip-country`), not the region chosen in the app, because anyone can change that setting. It
+sends the country to Dodo and locks it there, so the price shown is the price charged. If the country
+is unknown, the app shows USD and the buyer picks the country on Dodo's page. A VPN can still get
+around this. Someone travelling sees the price of the country they are in; an existing subscription
+keeps its currency.
 
 ## 1. Create the products
 
 Do this in **test mode** first, then again in **live mode**. The two modes have separate products,
-API keys and webhook secrets.
+API keys and webhook secrets. The script creates all four products with both prices and prints the
+environment variables to copy. It only runs when you start it, and running it twice is safe:
 
-Dodo dashboard > Products > create four subscription products:
+```sh
+cd autocare-be && yarn build
+read -rs DODO_PAYMENTS_API_KEY && export DODO_PAYMENTS_API_KEY   # paste the key; it is not shown
+DODO_PAYMENTS_ENVIRONMENT=test_mode node scripts/create-dodo-products.mjs
+```
 
-| Product | Price | Repeat payment every |
-| --- | --- | --- |
-| RiyaLog Home (monthly) | LKR 390.00 | 1 month |
-| RiyaLog Home (yearly) | LKR 3,900.00 | 1 year |
-| RiyaLog Home Plus (monthly) | LKR 990.00 | 1 month |
-| RiyaLog Home Plus (yearly) | LKR 9,900.00 | 1 year |
+To do it by hand instead, create four subscription products in the Dodo dashboard. Set the USD price as
+the base price, choose localized pricing **by country**, and add an LKR price for Sri Lanka:
 
-For each one:
+| Product | Base price | Sri Lanka (LK) | Repeat payment every |
+| --- | --- | --- | --- |
+| RiyaLog Home (monthly) | USD 2.99 | LKR 590.00 | 1 month |
+| RiyaLog Home (yearly) | USD 29.90 | LKR 5,900.00 | 1 year |
+| RiyaLog Home Plus (monthly) | USD 5.99 | LKR 1,290.00 | 1 month |
+| RiyaLog Home Plus (yearly) | USD 59.90 | LKR 12,900.00 | 1 year |
 
-- Currency **LKR**, with no trial and no discount.
+- No trial, no discount, and purchasing power parity off.
 - Subscription period **20 years**. This is the total length, not the billing cycle. If it is set to
   one month, the subscription ends after one month.
 - Turn on **tax inclusive** if customers should pay exactly the listed price. Otherwise Dodo adds any
-  tax on its page.
+  tax on its page. The script leaves it off.
+- If Adaptive Currency is on in the Dodo account, check with a test purchase that a buyer outside Sri
+  Lanka is charged in USD.
 
-The API compares the product with `plans.ts` before every checkout and refuses to sell when the
-price, currency, billing cycle, trial or discount differs. The reason is in the API log.
+The API compares the product with `plans.ts` before every checkout and refuses to sell when a price,
+currency, billing cycle, trial or discount differs. The reason is in the API log.
 
 ## 2. Backend environment variables
 
@@ -89,7 +104,8 @@ cancel their plan in the native app.
    Migration `20261226100000_dodo_subscriptions` only adds columns with defaults and one table, so the
    version already running keeps working.
 2. Set the test-mode variables on the staging API, deploy it, and add the test webhook.
-3. On `stag.riyalog.com`, buy each plan with a Dodo test card, then check: the plan and vehicle limit
+3. On `stag.riyalog.com`, buy each plan with a Dodo test card, from Sri Lanka and
+   through a VPN in another country, then check: the price and currency are right, the plan and vehicle limit
    change, cancelling keeps access until the end date, and Dodo's webhook log shows `200`.
 4. Publish the Terms and refund policy, and name Dodo Payments in the privacy policy.
 5. Repeat steps 1 and 2 for production with live-mode values. Make one real purchase, then refund it.
@@ -124,6 +140,7 @@ BILLING_TEST_DATABASE_URL=postgresql://postgres@127.0.0.1:5432/riyalog_test yarn
 Use an empty local database. Without the variable, the database tests are skipped. GitHub runs them
 against a temporary PostgreSQL.
 
-References: [checkout sessions](https://docs.dodopayments.com/developer-resources/checkout-session),
+References: [localized pricing](https://docs.dodopayments.com/features/localized-pricing),
+[checkout sessions](https://docs.dodopayments.com/developer-resources/checkout-session),
 [subscriptions](https://docs.dodopayments.com/developer-resources/subscription-integration-guide),
 [webhooks](https://docs.dodopayments.com/developer-resources/webhooks).

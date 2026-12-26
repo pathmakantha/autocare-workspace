@@ -7,11 +7,11 @@ import {
   getCheckoutSession, getPayment, getSubscription, listPayments, paidUntil, PENDING_WINDOW_MS, productMatches,
   stopRenewal, validWebhook, type DodoConfig,
 } from '../billing/dodo';
-import { PLAN_CURRENCY, PLAN_PRICES, type BillingPeriod, type PaidPlan } from '../billing/plans';
+import {
+  BILLING_PERIODS, buyerCountry, currencyFor, PAID_PLANS, PLAN_PRICES, planPrice, type BillingPeriod, type PaidPlan, type PlanCurrency,
+} from '../billing/plans';
 import { webOrigin } from '../utils/webOrigin';
 
-const PLANS = ['home', 'homePlus'] as const;
-const PERIODS = ['month', 'year'] as const;
 /** The app's URL scheme (autocare-fe/app.json). */
 const NATIVE_PLAN_URL = 'autocare://profile/plan';
 /** Statuses in which Dodo may charge the card again. */
@@ -101,6 +101,8 @@ async function syncSubscription(config: DodoConfig, subscriptionId: string, hint
     await db.proCheckout.update({ where: { id: order.id }, data: {
       subscriptionId,
       providerStatus: subscription.status,
+      // A buyer of unknown country picks it on Dodo's page, which can change the currency.
+      ...(subscription.currency in PLAN_PRICES ? { currency: subscription.currency } : {}),
       status: renews && !other ? 'ACTIVE' : subscription.status === 'pending' ? order.status : 'STOPPED',
       // Without a refund, a shorter list only means that Dodo has not listed a payment yet.
       paidUntil: refunded ? paid : later(order.paidUntil, paid),
@@ -165,14 +167,20 @@ async function refreshUser(config: DodoConfig, userId: string, replacePending = 
   }
 }
 
-function plansOnSale() {
-  return PLANS.flatMap((plan) => PERIODS.filter((period) => dodoProductId(plan, period))
-    .map((period) => ({ plan, period, amount: PLAN_PRICES[plan][period] })));
+function priceList(currency: PlanCurrency) {
+  return PAID_PLANS.flatMap((plan) => BILLING_PERIODS.map((period) => ({ plan, period, amount: planPrice(currency, plan, period) })));
+}
+
+/** GET /api/billing/prices — public: the prices where the visitor is, on sale or not. */
+export async function planPrices(req: Request, res: Response) {
+  const currency = currencyFor(buyerCountry(req));
+  res.set('Cache-Control', 'no-store').json({ currency, plans: priceList(currency) });
 }
 
 async function sendStatus(req: Request, res: Response) {
   const config = dodoConfig();
-  if (!config) return res.json({ available: false, currency: PLAN_CURRENCY, plans: [], subscription: null, blocked: null });
+  const currency = currencyFor(buyerCountry(req));
+  if (!config) return res.json({ available: false, currency, plans: [], subscription: null, blocked: null });
   const now = new Date();
   const [user, legacy, orders] = await Promise.all([
     prisma.user.findUniqueOrThrow({ where: { id: req.userId }, select: { proUntil: true, manualPlanUntil: true } }),
@@ -183,7 +191,7 @@ async function sendStatus(req: Request, res: Response) {
     }),
   ]);
   const current = orders.find((o) => o.status === 'ACTIVE') ?? orders.find((o) => o.paidUntil && o.paidUntil > now);
-  const plans = plansOnSale();
+  const plans = priceList(currency).filter(({ plan, period }) => dodoProductId(plan, period));
   const blocked = current ? 'subscribed'
     : legacy ? 'payhere'
     : user.manualPlanUntil && user.manualPlanUntil > now ? 'complimentary'
@@ -191,10 +199,12 @@ async function sendStatus(req: Request, res: Response) {
   res.set('Cache-Control', 'no-store').json({
     available: plans.length > 0,
     test: config.test,
-    currency: PLAN_CURRENCY,
+    currency,
     plans,
     subscription: current ? {
-      plan: current.plan, period: current.period, renews: current.status === 'ACTIVE', paidUntil: current.paidUntil,
+      plan: current.plan, period: current.period, currency: current.currency,
+      amount: planPrice(current.currency as PlanCurrency, current.plan as PaidPlan, current.period as BillingPeriod),
+      renews: current.status === 'ACTIVE', paidUntil: current.paidUntil,
       paymentFailed: current.status === 'ACTIVE' && ['past_due', 'on_hold'].includes(current.providerStatus ?? ''),
     } : null,
     pending: orders.some((o) => o.status === 'PENDING'),
@@ -216,13 +226,13 @@ export async function syncDodo(req: Request, res: Response) {
 }
 
 const checkoutSchema = z.object({
-  plan: z.enum(PLANS),
-  period: z.enum(PERIODS),
+  plan: z.enum(['home', 'homePlus']),
+  period: z.enum(['month', 'year']),
   platform: z.enum(['web', 'native']),
 }).strict();
 
 /** Reserves the checkout while holding the account lock, so two taps cannot start two. */
-async function reserve(config: DodoConfig, userId: string, plan: PaidPlan, period: BillingPeriod, productId: string) {
+async function reserve(config: DodoConfig, userId: string, plan: PaidPlan, period: BillingPeriod, productId: string, currency: PlanCurrency) {
   return prisma.$transaction(async (db) => {
     await db.$queryRaw`SELECT id FROM "User" WHERE id = ${userId} FOR UPDATE`;
     const now = new Date();
@@ -243,7 +253,7 @@ async function reserve(config: DodoConfig, userId: string, plan: PaidPlan, perio
     const known = await db.proCheckout.findFirst({
       where: { userId, mode: config.mode, customerId: { not: null } }, orderBy: { createdAt: 'desc' }, select: { customerId: true },
     });
-    return db.proCheckout.create({ data: { userId, mode: config.mode, plan, period, productId, customerId: known?.customerId } });
+    return db.proCheckout.create({ data: { userId, mode: config.mode, plan, period, currency, productId, customerId: known?.customerId } });
   });
 }
 
@@ -258,7 +268,7 @@ export async function startDodoCheckout(req: Request, res: Response) {
 
   try {
     if (!await productMatches(config, productId, plan, period)) {
-      console.error(`[dodo] Product for ${plan}/${period} must be ${PLAN_CURRENCY} ${PLAN_PRICES[plan][period]} per ${period}, without trial or discount`);
+      console.error(`[dodo] Product for ${plan}/${period} must cost USD ${planPrice('USD', plan, period)} per ${period}, with a by-country price of LKR ${planPrice('LKR', plan, period)} for Sri Lanka and no trial or discount`);
       return res.status(503).json(unavailable);
     }
     await refreshUser(config, req.userId!, true);
@@ -267,7 +277,9 @@ export async function startDodoCheckout(req: Request, res: Response) {
     return res.status(503).json(unavailable);
   }
 
-  const order = await reserve(config, req.userId!, plan, period, productId);
+  const country = buyerCountry(req);
+  const currency = currencyFor(country);
+  const order = await reserve(config, req.userId!, plan, period, productId, currency);
   if ('error' in order) return res.status(409).json({ message: order.error });
 
   try {
@@ -277,7 +289,7 @@ export async function startDodoCheckout(req: Request, res: Response) {
     // Saved before the session exists, so that even an instant webhook can be matched.
     await prisma.proCheckout.update({ where: { id: order.id }, data: { customerId } });
     const session = await createCheckoutSession(config, {
-      checkoutId: order.id, productId, customerId,
+      checkoutId: order.id, productId, customerId, country, currency,
       returnUrl: `${planUrl}?payment=returned`, cancelUrl: `${planUrl}?payment=cancelled`,
     });
     await prisma.proCheckout.update({ where: { id: order.id }, data: { checkoutSessionId: session.sessionId } });

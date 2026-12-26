@@ -4,6 +4,7 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import type { RootStackParamList } from '@/navigation/types';
 import { radius, space } from '@/design/tokens';
 import { usePlanCopy } from '@/hooks/usePlanCopy';
+import { usePlanPrices } from '@/hooks/usePlanPrices';
 import { useTheme } from '@/hooks/useTheme';
 import { Sheet } from '@/components/ui/Sheet';
 import { Button } from '@/components/ui/Button';
@@ -18,14 +19,15 @@ export function PlanUpgradeSheet({ reason, atProLimit = false, onClose }: {
 }) {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const copy = usePlanCopy();
+  const prices = usePlanPrices(reason !== null);
   const { c } = useTheme();
   const title = reason === 'locked-vehicle' ? copy.locked : copy.upgrade;
   const message = reason === 'locked-vehicle' ? copy.lockedBody :
     reason === 'sharing' ? copy.sharingUpgrade : atProLimit ? copy.proLimit : copy.limitUpgrade;
   const rows = [
     { name: copy.upgradeFree, capacity: copy.freeVehicles },
-    { name: copy.pro, capacity: copy.homeVehicles, featured: true, note: copy.upcomingProPrice },
-    { name: 'RiyaLog Home Plus', capacity: copy.plusVehicles, note: copy.homePlusPrice },
+    { name: copy.pro, capacity: copy.homeVehicles, featured: true, note: prices.home },
+    { name: 'RiyaLog Home Plus', capacity: copy.plusVehicles, note: prices.homePlus },
   ];
 
   return (

@@ -14,6 +14,7 @@ import { useTheme } from '@/hooks/useTheme';
 import { useTranslation } from '@/hooks/useTranslation';
 import { useUi } from '@/hooks/useUi';
 import { usePlanCopy } from '@/hooks/usePlanCopy';
+import { usePlanPrices } from '@/hooks/usePlanPrices';
 import { radius, space } from '@/design/tokens';
 import { Screen } from '@/components/shell/Screen';
 import { AppText } from '@/components/ui/AppText';
@@ -65,6 +66,7 @@ export default function SubscriptionScreen() {
   const { planTier: plan, vehicleLimit: limit, planLimits: limits } = useAppSelector((s) => s.vehicles);
   const vehicleCount = useAppSelector((s) => s.vehicles.vehicles.length);
   const billing = useDodoBilling(useRoute<RouteProp<RootStackParamList, 'Subscription'>>().params?.payment);
+  const prices = usePlanPrices(showPlanPreview);
   const homeOnSale = billing.sells('home');
   const plusOnSale = billing.sells('homePlus');
   const isHome = plan === 'home';
@@ -93,14 +95,14 @@ export default function SubscriptionScreen() {
             status={plan === "free" ? t.currentLabel : undefined} items={[copy.planLogs, copy.planInAppReminders, copy.planDocuments, copy.planFuelStats, copy.planReports]} />
           <PlanCard columns={columns} title={copy.pro} capacity={limits.home === 3 ? copy.homeVehicles : String(limits.home) + " vehicles"} icon={Users} highlighted
             status={isHome ? t.currentLabel : undefined} items={[copy.includesFree, copy.planSharing, copy.planEmailReminders]}
-            supplement={showPlanPreview && !homeOnSale && <View style={{ gap: space[1] }}>
-              <AppText variant="label">{copy.upcomingProPrice}</AppText>
+            supplement={prices.home && !homeOnSale && <View style={{ gap: space[1] }}>
+              <AppText variant="label">{prices.home}</AppText>
               <AppText variant="caption" color="textMuted">{copy.upcomingPro}</AppText>
             </View>}
             action={billing.handles('home') ? <DodoCheckout plan="home" billing={billing} /> : <ProCheckout currentPlan={isHome || isPlus} />} />
           <PlanCard columns={columns} title="RiyaLog Home Plus" capacity={limits.homePlus === 10 ? copy.plusVehicles : String(limits.homePlus) + " vehicles"} icon={Layers3} status={isPlus ? t.currentLabel : plusOnSale ? undefined : copy.homePlusStatus}
             items={[copy.includesHome]}
-            supplement={showPlanPreview && !plusOnSale && <AppText variant="label">{copy.homePlusPrice}</AppText>}
+            supplement={prices.homePlus && !plusOnSale && <AppText variant="label">{prices.homePlus}</AppText>}
             action={billing.handles('homePlus') && <DodoCheckout plan="homePlus" billing={billing} />} />
         </View>
 

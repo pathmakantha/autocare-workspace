@@ -1,6 +1,6 @@
 import type { Request, Response } from 'express';
 import prisma from '../prisma';
-import { monthlyValue, PLAN_CURRENCY, PLAN_PRICES } from '../billing/plans';
+import { monthlyRevenue, planPrice } from '../billing/plans';
 import { cloudflareTraffic, CloudflareTrafficUnavailable } from '../admin/cloudflare';
 import { spendings } from '../admin/spendings';
 
@@ -41,12 +41,13 @@ export async function adminStats(_req: Request, res: Response) {
     prisma.$queryRaw<{ day: string; count: bigint }[]>`
       SELECT to_char(("createdAt" AT TIME ZONE 'UTC') AT TIME ZONE 'Asia/Colombo', 'YYYY-MM-DD') AS day, count(*) AS count
       FROM "User" WHERE "createdAt" >= ${ago(31)} GROUP BY 1`,
-    prisma.proCheckout.groupBy({ by: ['plan', 'period'], where: { mode: liveModes, status: 'ACTIVE' }, _count: { _all: true } }),
+    prisma.proCheckout.groupBy({ by: ['plan', 'period', 'currency'], where: { mode: liveModes, status: 'ACTIVE' }, _count: { _all: true } }),
     prisma.proCheckout.count({ where: { mode: liveModes, status: 'STOPPED', paidUntil: { not: null } } }),
     prisma.proCheckout.count({ where: { mode: liveModes, status: 'PENDING', createdAt: { gte: ago(30) } } }),
   ]);
 
-  const paidActive = paidGroups.reduce((sum, group) => sum + group._count._all, 0);
+  const paid = paidGroups.map(({ _count, ...group }) => ({ ...group, count: _count._all }));
+  const paidActive = paid.reduce((sum, group) => sum + group.count, 0);
   const byDay = new Map(signupRows.map((r) => [r.day, Number(r.count)]));
   const traffic = await cloudflareTraffic().catch((error: unknown) => ({
     error: error instanceof CloudflareTrafficUnavailable ? error.message : 'Website traffic unavailable. Cloudflare could not return analytics.',
@@ -70,8 +71,9 @@ export async function adminStats(_req: Request, res: Response) {
       expiringIn30d: proExpiring,
       cancelled: paidStopped,
       pendingCheckouts30d: checkoutsPending,
-      price: { amount: PLAN_PRICES.home.month, currency: PLAN_CURRENCY, period: 'month' },
-      monthlyRevenue: Math.round(paidGroups.reduce((sum, group) => sum + group._count._all * monthlyValue(group.plan, group.period), 0)),
+      price: { amount: planPrice('LKR', 'home', 'month'), currency: 'LKR', period: 'month' },
+      monthlyRevenue: Math.round(monthlyRevenue(paid, 'LKR')),
+      monthlyRevenueUsd: monthlyRevenue(paid, 'USD'),
     },
     usage: { vehicles, services, expenses, fuelLogs, documents },
     traffic,

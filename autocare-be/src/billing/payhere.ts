@@ -1,9 +1,9 @@
 import { createHash, timingSafeEqual } from 'node:crypto';
 import { z } from 'zod';
-import { PLAN_CURRENCY, PLAN_PRICES } from './plans';
+import { planPrice } from './plans';
 
-export const PRO_AMOUNT = PLAN_PRICES.home.month.toFixed(2);
-export const PRO_CURRENCY = PLAN_CURRENCY;
+export const PRO_AMOUNT = planPrice('LKR', 'home', 'month').toFixed(2);
+export const PRO_CURRENCY = 'LKR';
 /** Home was sold at LKR 990 before; subscriptions started then keep renewing at that price. */
 const PRO_AMOUNTS = [Number(PRO_AMOUNT), 990];
 export const isProAmount = (amount: number) => PRO_AMOUNTS.includes(amount);

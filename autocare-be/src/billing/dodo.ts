@@ -1,7 +1,7 @@
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import { z } from 'zod';
 import { isStagingDeployment } from '../utils/webOrigin';
-import { PLAN_CURRENCY, PLAN_PRICES, type BillingPeriod, type PaidPlan } from './plans';
+import { LOCAL_COUNTRY, minorUnits, planPrice, type BillingPeriod, type PaidPlan, type PlanCurrency } from './plans';
 
 /**
  * Dodo Payments REST client and webhook verification.
@@ -73,6 +73,7 @@ const subscriptionSchema = z.object({
   subscription_id: z.string().min(1),
   product_id: z.string(),
   quantity: z.number(),
+  currency: z.string(),
   status: z.string(),
   cancel_at_next_billing_date: z.boolean(),
   customer,
@@ -126,14 +127,20 @@ export function isDodoCheckoutUrl(value: string) {
 }
 
 export async function createCheckoutSession(config: DodoConfig, input: {
-  checkoutId: string; productId: string; customerId: string; returnUrl: string; cancelUrl: string;
+  checkoutId: string; productId: string; customerId: string; country: string | null; currency: PlanCurrency; returnUrl: string; cancelUrl: string;
 }) {
   const session = z.object({ session_id: z.string().min(1), checkout_url: z.string().refine(isDodoCheckoutUrl) })
     .parse(await request(config, 'POST', '/checkouts', {
       product_cart: [{ product_id: input.productId, quantity: 1 }],
       customer: { customer_id: input.customerId },
-      billing_currency: PLAN_CURRENCY,
-      feature_flags: { allow_currency_selection: false, allow_discount_code: false, allow_customer_editing_email: false },
+      // Dodo picks the price from the billing country: the LKR rule for Sri Lanka, else USD.
+      billing_currency: input.currency,
+      ...(input.country ? { billing_address: { country: input.country } } : {}),
+      feature_flags: {
+        // Changing the country would change the price that the app just showed.
+        ...(input.country ? { allow_customer_editing_country: false } : {}),
+        allow_currency_selection: false, allow_discount_code: false, allow_customer_editing_email: false,
+      },
       metadata: { [CHECKOUT_ID_KEY]: input.checkoutId },
       return_url: input.returnUrl,
       cancel_url: input.cancelUrl,
@@ -162,22 +169,34 @@ export async function stopRenewal(config: DodoConfig, id: string, status: string
     status === 'active' ? { cancel_at_next_billing_date: true } : { status: 'cancelled' });
 }
 
-/** Refuse to sell when the dashboard product differs from the price the app shows. */
+/**
+ * Refuse to sell when the dashboard differs from the prices the app shows: a USD base price,
+ * plus a "by country" price in LKR for Sri Lanka.
+ */
 export async function productMatches(config: DodoConfig, productId: string, plan: PaidPlan, period: BillingPeriod) {
-  const { price } = z.object({ price: z.object({
-    type: z.string(),
-    currency: z.string().optional(),
-    price: z.number().optional(),
-    payment_frequency_count: z.number().optional(),
-    payment_frequency_interval: z.string().optional(),
-    trial_period_days: z.number().nullish(),
-    discount: z.number().nullish(),
-    discount_bps: z.number().nullish(),
-  }) }).parse(await request(config, 'GET', `/products/${segment(productId)}`));
-  return price.type === 'recurring_price' && price.currency === PLAN_CURRENCY &&
-    price.price === PLAN_PRICES[plan][period] * 100 && price.payment_frequency_count === 1 &&
+  const path = `/products/${segment(productId)}`;
+  const [product, localized] = await Promise.all([request(config, 'GET', path), request(config, 'GET', `${path}/localized-prices`)]);
+  const { price, pricing_mode: mode } = z.object({
+    pricing_mode: z.string().nullish(),
+    price: z.object({
+      type: z.string(),
+      currency: z.string().optional(),
+      price: z.number().optional(),
+      payment_frequency_count: z.number().optional(),
+      payment_frequency_interval: z.string().optional(),
+      trial_period_days: z.number().nullish(),
+      discount: z.number().nullish(),
+      discount_bps: z.number().nullish(),
+      purchasing_power_parity: z.boolean().nullish(),
+    }),
+  }).parse(product);
+  const { items } = z.object({ items: z.array(z.object({ amount: z.number(), currency: z.string(), country_code: z.string().nullish() })) }).parse(localized);
+  return price.type === 'recurring_price' && price.currency === 'USD' &&
+    price.price === minorUnits(planPrice('USD', plan, period)) && price.payment_frequency_count === 1 &&
     price.payment_frequency_interval?.toLowerCase() === period &&
-    !price.trial_period_days && !price.discount && !price.discount_bps;
+    !price.trial_period_days && !price.discount && !price.discount_bps && !price.purchasing_power_parity &&
+    mode === 'by_country' && items.some((item) => item.country_code === LOCAL_COUNTRY && item.currency === 'LKR' &&
+      item.amount === minorUnits(planPrice('LKR', plan, period)));
 }
 
 /** End of the paid access these payments prove, for one subscription of one customer. */

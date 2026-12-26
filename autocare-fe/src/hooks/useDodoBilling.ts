@@ -12,12 +12,13 @@ import { useAppSelector } from '@/redux/hooks';
 
 export type PaidPlan = 'home' | 'homePlus';
 export type BillingPeriod = 'month' | 'year';
+export type PlanOffer = { plan: PaidPlan; period: BillingPeriod; amount: number };
 type Status = {
   available: boolean;
   test?: boolean;
   currency: string;
-  plans: { plan: PaidPlan; period: BillingPeriod; amount: number }[];
-  subscription: { plan: PaidPlan; period: BillingPeriod; renews: boolean; paidUntil: string | null; paymentFailed: boolean } | null;
+  plans: PlanOffer[];
+  subscription: PlanOffer & { currency: string; renews: boolean; paidUntil: string | null; paymentFailed: boolean } | null;
   pending?: boolean;
   blocked: 'subscribed' | 'payhere' | 'complimentary' | 'covered' | null;
   accessUntil?: string | null;
