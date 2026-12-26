@@ -76,6 +76,8 @@ const subscriptionSchema = z.object({
   currency: z.string(),
   status: z.string(),
   cancel_at_next_billing_date: z.boolean(),
+  next_billing_date: z.string().datetime({ offset: true }).nullish(),
+  recurring_pre_tax_amount: z.number().int().nullish(),
   customer,
   metadata,
 });
@@ -89,6 +91,18 @@ const paymentSchema = z.object({
   customer,
   metadata,
   service_periods: z.array(z.object({ subscription_id: z.string(), ends_at: z.string().datetime({ offset: true }) })),
+  // Only for the payment ledger (ledger.ts); access never depends on these. The list
+  // response leaves out fees, refunds and failure codes.
+  currency: z.string().nullish(),
+  created_at: z.string().datetime({ offset: true }).nullish(),
+  tax: z.number().int().nullish(),
+  settlement_currency: z.string().nullish(),
+  settlement_amount: z.number().int().nullish(),
+  settlement_fee: z.number().int().nullish(),
+  error_code: z.string().nullish(),
+  refunds: z.array(z.object({ status: z.string(), amount: z.number().int().nullish(), created_at: z.string() })).nullish(),
+  dispute_status: z.string().nullish(),
+  disputes: z.array(z.object({ dispute_status: z.string() })).nullish(),
 });
 export type DodoPayment = z.infer<typeof paymentSchema>;
 
@@ -114,6 +128,15 @@ export async function listPayments(config: DodoConfig, subscriptionId: string) {
 
 export async function createCustomer(config: DodoConfig, email: string, name: string) {
   return customer.parse(await request(config, 'POST', '/customers', { email, name })).customer_id;
+}
+
+const payoutSchema = z.object({
+  payout_id: z.string(), status: z.string(), currency: z.string(), amount: z.number(), fee: z.number(), created_at: z.string(),
+});
+
+/** Latest transfers from the Dodo balance to the owner's bank account. */
+export async function listPayouts(config: DodoConfig) {
+  return z.object({ items: z.array(payoutSchema) }).parse(await request(config, 'GET', '/payouts?page_size=20')).items;
 }
 
 /** Only ever send people to Dodo's own hosted checkout. */

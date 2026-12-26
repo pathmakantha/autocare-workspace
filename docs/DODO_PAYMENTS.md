@@ -82,7 +82,7 @@ Developer > Webhooks > Add endpoint:
 - Test mode: `https://riyalog-staging-api.vercel.app/api/billing/dodo/webhook`
 - Live mode: `https://autocare-be.vercel.app/api/billing/dodo/webhook`
 
-Select all `payment.*` and `subscription.*` events and `refund.succeeded`. Other events are accepted
+Select all `payment.*`, `subscription.*` and `dispute.*` events and `refund.succeeded`. Other events are accepted
 and ignored.
 
 ## 4. Website and app flags

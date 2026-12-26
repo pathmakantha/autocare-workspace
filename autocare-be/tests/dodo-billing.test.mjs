@@ -585,7 +585,7 @@ test('subscriptions end to end', { skip: databaseUrl ? false : 'BILLING_TEST_DAT
     await checkout(declined);
     let session = latestSession();
     await deliver('payment.failed', pay(subscribe(session, { status: 'failed' }), start, 30, { status: 'failed' }));
-    // A provider can create a subscription before collecting any payment.
+    // A subscription may exist before any payment has been collected.
     await prisma.proCheckout.updateMany({ where: { userId: declined.id }, data: { subscriptionId: 'unpaid_' + declined.id } });
     await checkout(bought);
     session = latestSession();

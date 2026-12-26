@@ -11,6 +11,8 @@ import {
 import {
   BILLING_PERIODS, buyerCountry, currencyFor, PAID_PLANS, PLAN_PRICES, planPrice, type BillingPeriod, type PaidPlan, type PlanCurrency,
 } from '../billing/plans';
+import { alreadyHandled, beginEvent, failEvent, finishEvent, type BillingEventRef, type SyncOutcome } from '../billing/events';
+import { recordDodoPayments } from '../billing/ledger';
 import { phoneSchema } from '../utils/phone';
 import { webOrigin } from '../utils/webOrigin';
 
@@ -58,7 +60,7 @@ async function findCheckout(mode: string, subscriptionId: string, hints: Hints) 
  * something changed; the state is always read back from the API, while holding a lock on the
  * checkout. That makes repeated, late and out-of-order events harmless.
  */
-async function syncSubscription(config: DodoConfig, subscriptionId: string, hints: Hints = {}) {
+export async function syncSubscription(config: DodoConfig, subscriptionId: string, hints: Hints = {}): Promise<SyncOutcome> {
   let found = await findCheckout(config.mode, subscriptionId, hints);
   if (!found) {
     // Subscription events may omit checkout metadata. Dodo's payment detail can
@@ -72,29 +74,34 @@ async function syncSubscription(config: DodoConfig, subscriptionId: string, hint
       if (found) break;
     }
   }
-  if (!found) return; // Not a RiyaLog checkout, or its account was deleted.
+  if (!found) return 'unmatched'; // Not a RiyaLog checkout, or its account was deleted.
 
-  const duplicate = await prisma.$transaction(async (db) => {
+  const result = await prisma.$transaction(async (db): Promise<{ outcome: SyncOutcome; duplicate?: { orderId: string; status: string } }> => {
     await db.$queryRaw`SELECT id FROM "ProCheckout" WHERE id = ${found.id} FOR UPDATE`;
     const order = await db.proCheckout.findUnique({ where: { id: found.id } });
-    if (!order) return null;
+    if (!order) return { outcome: 'unmatched' };
 
     const [subscription, payments, hinted] = await Promise.all([
       getSubscription(config, subscriptionId),
       listPayments(config, subscriptionId),
       hints.paymentId ? getPayment(config, hints.paymentId) : null,
     ]);
-    if (hinted && !payments.some((p) => p.payment_id === hinted.payment_id)) payments.push(hinted);
+    if (hinted) {
+      const listed = payments.findIndex((p) => p.payment_id === hinted.payment_id);
+      if (listed < 0) payments.push(hinted);
+      else payments[listed] = { ...payments[listed], ...hinted };
+    }
 
     const namedCheckout = subscription.metadata?.[CHECKOUT_ID_KEY];
     if (subscription.subscription_id !== subscriptionId || !order.customerId || subscription.customer.customer_id !== order.customerId ||
         subscription.product_id !== order.productId || subscription.quantity !== 1 ||
         (namedCheckout !== undefined && namedCheckout !== order.id)) {
       report('Subscription does not match its checkout; no access granted', order.id);
-      return null;
+      return { outcome: 'subscription_mismatch' };
     }
 
     // An event's checkout hint alone cannot bind an unrelated subscription.
+    // Verify the link against data read directly from Dodo before the first binding.
     const checkoutMatches = namedCheckout === order.id || payments.some((p) =>
       p.subscription_id === subscriptionId && p.customer.customer_id === order.customerId &&
       ((!!order.checkoutSessionId && p.checkout_session_id === order.checkoutSessionId) ||
@@ -108,18 +115,20 @@ async function syncSubscription(config: DodoConfig, subscriptionId: string, hint
         p.customer.customer_id === order.customerId);
       if (!linked) {
         report('Subscription is not linked to the checkout; no access granted', order.id);
-        return null;
+        return { outcome: 'subscription_mismatch' };
       }
     }
+
+    await recordDodoPayments(db, config, order, payments.filter((p) => p.customer.customer_id === order.customerId), hinted?.payment_id);
 
     const paid = paidUntil(payments, subscriptionId, order.customerId);
     const renewing = RENEWING.includes(subscription.status);
     const rebinding = order.subscriptionId !== subscriptionId;
     // A declined first attempt leaves a dead subscription behind. Leave the checkout open for the next attempt.
-    if (rebinding && !paid && !renewing) return null;
+    if (rebinding && !paid && !renewing) return { outcome: 'synced' };
     if (rebinding && order.subscriptionId && (order.paidUntil || order.status === 'ACTIVE')) {
       report('Checkout already has another subscription; review it in the Dodo dashboard', order.id);
-      return null;
+      return { outcome: 'second_subscription' };
     }
 
     await db.$queryRaw`SELECT id FROM "User" WHERE id = ${order.userId} FOR UPDATE`;
@@ -133,6 +142,10 @@ async function syncSubscription(config: DodoConfig, subscriptionId: string, hint
     await db.proCheckout.update({ where: { id: order.id }, data: {
       subscriptionId,
       providerStatus: subscription.status,
+      recurringAmount: subscription.recurring_pre_tax_amount,
+      nextBillingAt: renews && subscription.next_billing_date ? new Date(subscription.next_billing_date) : null,
+      cancelAtPeriodEnd: renewing && subscription.cancel_at_next_billing_date,
+      syncedAt: new Date(),
       // A buyer of unknown country picks it on Dodo's page, which can change the currency.
       ...(subscription.currency in PLAN_PRICES ? { currency: subscription.currency } : {}),
       status: renews && !other ? 'ACTIVE' : subscription.status === 'pending' ? order.status : 'STOPPED',
@@ -145,29 +158,33 @@ async function syncSubscription(config: DodoConfig, subscriptionId: string, hint
     if (proUntil?.getTime() !== user.proUntil?.getTime() || homePlusUntil?.getTime() !== user.homePlusUntil?.getTime()) {
       await db.user.update({ where: { id: order.userId }, data: { proUntil, homePlusUntil } });
     }
-    return other ? { orderId: order.id, status: subscription.status } : null;
+    return other
+      ? { outcome: 'duplicate_subscription', duplicate: { orderId: order.id, status: subscription.status } }
+      : { outcome: 'synced' };
   }, { maxWait: 10_000, timeout: 25_000 });
 
   // Checkout refuses a second subscription, but two open payment pages could still both be
   // paid. Keep the first, honour what was paid, and make sure the second never renews.
+  const { outcome, duplicate } = result;
   if (duplicate) {
     report('Second subscription for one account; stopping its renewal, consider a refund', duplicate.orderId);
     await stopRenewal(config, subscriptionId, duplicate.status);
   }
+  return outcome;
 }
 
-async function syncPayment(config: DodoConfig, paymentId: string, checkoutId?: string) {
+async function syncPayment(config: DodoConfig, paymentId: string, checkoutId?: string): Promise<SyncOutcome> {
   const payment = await getPayment(config, paymentId);
   const named = checkoutId ?? payment.metadata?.[CHECKOUT_ID_KEY];
   if (payment.status === 'failed' && typeof named === 'string') await recordFailedPayment(named).catch(untracked);
-  if (!payment.subscription_id) return;
-  await syncSubscription(config, payment.subscription_id, {
+  if (!payment.subscription_id) return 'unmatched';
+  return syncSubscription(config, payment.subscription_id, {
     paymentId, checkoutId: named, sessionId: payment.checkout_session_id,
   });
 }
 
 /** Finds out how an unfinished checkout ended. `replace` also closes a page nobody has paid on. */
-async function settlePending(config: DodoConfig, order: ProCheckout, replace: boolean) {
+export async function settlePending(config: DodoConfig, order: ProCheckout, replace: boolean) {
   const stop = () => prisma.proCheckout.updateMany({ where: { id: order.id, status: 'PENDING', subscriptionId: null }, data: { status: 'STOPPED' } });
   const age = Date.now() - order.createdAt.getTime();
   if (!order.checkoutSessionId) {
@@ -179,7 +196,7 @@ async function settlePending(config: DodoConfig, order: ProCheckout, replace: bo
     throw error;
   });
   if (!session) return void await stop(); // Dodo no longer knows the page, so it cannot be paid.
-  if (session.payment_status === 'succeeded' && session.payment_id) return syncPayment(config, session.payment_id, order.id);
+  if (session.payment_status === 'succeeded' && session.payment_id) return void await syncPayment(config, session.payment_id, order.id);
   if (session.payment_status === 'failed' || session.payment_status === 'cancelled') {
     if (session.payment_status === 'failed') await recordFailedPayment(order.id).catch(untracked);
     if (replace) await stop();
@@ -385,6 +402,14 @@ const eventSchema = z.object({
   }),
 });
 
+/** Also used by the admin panel to run a failed event again; everything is read back from Dodo. */
+export async function processDodoEvent(config: DodoConfig, event: BillingEventRef): Promise<SyncOutcome> {
+  const { type, subscriptionId, paymentId, checkoutId } = event;
+  if (type.startsWith('subscription.') && subscriptionId) return syncSubscription(config, subscriptionId, { paymentId, checkoutId });
+  if ((type.startsWith('payment.') || type === 'refund.succeeded' || type.startsWith('dispute.')) && paymentId) return syncPayment(config, paymentId);
+  return 'unmatched';
+}
+
 /** POST /api/billing/dodo/webhook — req.body is the raw request body (see app.ts). */
 export async function dodoWebhook(req: Request, res: Response) {
   const config = dodoConfig();
@@ -399,20 +424,22 @@ export async function dodoWebhook(req: Request, res: Response) {
   const event = eventSchema.safeParse(json);
   if (!event.success) return res.sendStatus(200); // An event type without the fields used here.
   const { type, data } = event.data;
-  const key = { mode: config.mode, id };
-  if (await prisma.dodoWebhookEvent.findUnique({ where: { mode_id: key } })) return res.sendStatus(200);
+
+  const checkoutId = data.metadata?.[CHECKOUT_ID_KEY];
+  const ref: BillingEventRef = {
+    mode: config.mode, id, type, subscriptionId: data.subscription_id, paymentId: data.payment_id,
+    checkoutId: typeof checkoutId === 'string' ? checkoutId : null,
+  };
 
   try {
-    if (type.startsWith('subscription.') && data.subscription_id) {
-      await syncSubscription(config, data.subscription_id, { paymentId: data.payment_id, checkoutId: data.metadata?.[CHECKOUT_ID_KEY] });
-    } else if ((type.startsWith('payment.') || type === 'refund.succeeded') && data.payment_id) {
-      await syncPayment(config, data.payment_id);
-    }
-    // Recorded only after success: a failure answers 503 and Dodo delivers the event again.
-    await prisma.dodoWebhookEvent.createMany({ data: [{ ...key, type }], skipDuplicates: true });
+    if (await alreadyHandled(ref)) return res.sendStatus(200);
+    await beginEvent(ref);
+    await finishEvent(ref, await processDodoEvent(config, ref));
     return res.sendStatus(200);
   } catch (error) {
+    // Dodo delivers the event again after a 503. An admin can also retry it.
     console.error(`[dodo] ${type} failed:`, (error as Error).message.slice(0, 200));
+    await failEvent(ref, error);
     return res.sendStatus(503);
   }
 }
