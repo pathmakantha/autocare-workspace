@@ -2,7 +2,7 @@ import { raw, Router, urlencoded } from 'express';
 import { asyncHandler } from '../middleware/asyncHandler';
 import { requireAuth } from '../middleware/auth.middleware';
 import { billingLimiter } from '../middleware/rateLimit.middleware';
-import { cancelDodoSubscription, dodoStatus, dodoWebhook, planPrices, startDodoCheckout, syncDodo } from '../controllers/dodo.controller';
+import { cancelDodoSubscription, choosePlan, dodoStatus, dodoWebhook, planPrices, startDodoCheckout, syncDodo } from '../controllers/dodo.controller';
 import { cancelProCheckout, payHereNotify, proCheckoutStatus, startProCheckout } from '../controllers/proCheckout.controller';
 
 const router = Router();
@@ -13,6 +13,7 @@ router.post('/payhere/:mode/notify', urlencoded({ extended: false, limit: '12kb'
 
 router.get('/prices', asyncHandler(planPrices));
 router.get('/dodo', requireAuth, asyncHandler(dodoStatus));
+router.post('/dodo/interest', billingLimiter, requireAuth, asyncHandler(choosePlan));
 router.post('/dodo/checkout', billingLimiter, requireAuth, asyncHandler(startDodoCheckout));
 router.post('/dodo/sync', billingLimiter, requireAuth, asyncHandler(syncDodo));
 router.delete('/dodo', billingLimiter, requireAuth, asyncHandler(cancelDodoSubscription));

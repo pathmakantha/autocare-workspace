@@ -14,6 +14,11 @@ const en = {
   cancelled: 'You left checkout before paying.',
   test: 'Test checkout. No real money is charged.',
   complimentary: 'Complimentary access',
+  contactTitle: 'Your contact details',
+  email: 'Email', phone: 'Phone number',
+  phoneHint: 'We may call or message you about this subscription, for example if you do not finish paying. It is saved to your profile.',
+  phoneInvalid: 'Enter a valid phone number',
+  continue: 'Continue to payment',
 };
 const si: typeof en = {
   perMonth: 'මසකට', perYear: 'වසරකට',
@@ -29,6 +34,11 @@ const si: typeof en = {
   cancelled: 'ගෙවීමට පෙර ඔබ ආපසු පැමිණ ඇත.',
   test: 'පරීක්ෂණ ගෙවීමකි. සැබෑ මුදල් අය නොකෙරේ.',
   complimentary: 'නොමිලේ ලබා දුන් ප්‍රවේශය',
+  contactTitle: 'ඔබව සම්බන්ධ කරගත හැකි තොරතුරු',
+  email: 'ඊමේල්', phone: 'දුරකථන අංකය',
+  phoneHint: 'මෙම දායකත්වය ගැන අපි ඔබට ඇමතුමක් හෝ පණිවිඩයක් දිය හැක, උදාහරණයක් ලෙස ගෙවීම සම්පූර්ණ නොකළහොත්. අංකය ඔබගේ පැතිකඩෙහි සුරැකේ.',
+  phoneInvalid: 'වලංගු දුරකථන අංකයක් ඇතුළත් කරන්න',
+  continue: 'ගෙවීමට යන්න',
 };
 const ta: typeof en = {
   perMonth: 'மாதத்திற்கு', perYear: 'ஆண்டுக்கு',
@@ -44,6 +54,11 @@ const ta: typeof en = {
   cancelled: 'கட்டணம் செலுத்தும் முன் திரும்பிவிட்டீர்கள்.',
   test: 'சோதனைக் கட்டணம். உண்மையான பணம் வசூலிக்கப்படாது.',
   complimentary: 'இலவச அணுகல்',
+  contactTitle: 'உங்கள் தொடர்பு விவரங்கள்',
+  email: 'மின்னஞ்சல்', phone: 'தொலைபேசி எண்',
+  phoneHint: 'இந்தச் சந்தா பற்றி உங்களை அழைக்கலாம் அல்லது செய்தி அனுப்பலாம், உதாரணமாக நீங்கள் கட்டணத்தை முடிக்காவிட்டால். எண் உங்கள் சுயவிவரத்தில் சேமிக்கப்படும்.',
+  phoneInvalid: 'சரியான தொலைபேசி எண்ணை உள்ளிடவும்',
+  continue: 'கட்டணத்திற்குத் தொடரவும்',
 };
 
 export function useBillingCopy() {

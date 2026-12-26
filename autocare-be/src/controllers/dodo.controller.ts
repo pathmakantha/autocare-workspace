@@ -2,6 +2,7 @@ import type { Request, Response } from 'express';
 import type { Prisma, ProCheckout } from '@prisma/client';
 import { z } from 'zod';
 import prisma from '../prisma';
+import { recordFailedPayment, recordIntent, untracked } from '../billing/checkoutIntents';
 import {
   CHECKOUT_ID_KEY, createCheckoutSession, createCustomer, dodoConfig, DodoError, dodoProductId, expireCheckoutSession,
   getCheckoutSession, getPayment, getSubscription, listPayments, paidUntil, PENDING_WINDOW_MS, productMatches,
@@ -126,9 +127,11 @@ async function syncSubscription(config: DodoConfig, subscriptionId: string, hint
 
 async function syncPayment(config: DodoConfig, paymentId: string, checkoutId?: string) {
   const payment = await getPayment(config, paymentId);
+  const named = checkoutId ?? payment.metadata?.[CHECKOUT_ID_KEY];
+  if (payment.status === 'failed' && typeof named === 'string') await recordFailedPayment(named).catch(untracked);
   if (!payment.subscription_id) return;
   await syncSubscription(config, payment.subscription_id, {
-    paymentId, checkoutId: checkoutId ?? payment.metadata?.[CHECKOUT_ID_KEY], sessionId: payment.checkout_session_id,
+    paymentId, checkoutId: named, sessionId: payment.checkout_session_id,
   });
 }
 
@@ -147,6 +150,7 @@ async function settlePending(config: DodoConfig, order: ProCheckout, replace: bo
   if (!session) return void await stop(); // Dodo no longer knows the page, so it cannot be paid.
   if (session.payment_status === 'succeeded' && session.payment_id) return syncPayment(config, session.payment_id, order.id);
   if (session.payment_status === 'failed' || session.payment_status === 'cancelled') {
+    if (session.payment_status === 'failed') await recordFailedPayment(order.id).catch(untracked);
     if (replace) await stop();
     return;
   }
@@ -225,11 +229,20 @@ export async function syncDodo(req: Request, res: Response) {
   return sendStatus(req, res);
 }
 
-const checkoutSchema = z.object({
-  plan: z.enum(['home', 'homePlus']),
-  period: z.enum(['month', 'year']),
+const choiceSchema = z.object({ plan: z.enum(['home', 'homePlus']), period: z.enum(['month', 'year']) }).strict();
+const checkoutSchema = choiceSchema.extend({
   platform: z.enum(['web', 'native']),
+  phone: z.string().trim().max(32).regex(/^\+?[\d\s()-]+$/).refine((value) => /^\d{9,15}$/.test(value.replace(/\D/g, ''))),
 }).strict();
+
+/** POST /api/billing/dodo/interest — a price was tapped and the contact step opened. */
+export async function choosePlan(req: Request, res: Response) {
+  const parsed = choiceSchema.safeParse(req.body);
+  if (!parsed.success) return res.status(400).json({ message: 'Choose a plan and billing period' });
+  const config = dodoConfig();
+  if (config) await recordIntent({ userId: req.userId!, mode: config.mode, ...parsed.data, currency: currencyFor(buyerCountry(req)) });
+  return res.sendStatus(204);
+}
 
 /** Reserves the checkout while holding the account lock, so two taps cannot start two. */
 async function reserve(config: DodoConfig, userId: string, plan: PaidPlan, period: BillingPeriod, productId: string, currency: PlanCurrency) {
@@ -260,11 +273,16 @@ async function reserve(config: DodoConfig, userId: string, plan: PaidPlan, perio
 /** POST /api/billing/dodo/checkout */
 export async function startDodoCheckout(req: Request, res: Response) {
   const parsed = checkoutSchema.safeParse(req.body);
-  if (!parsed.success) return res.status(400).json({ message: 'Choose a plan and billing period' });
-  const { plan, period, platform } = parsed.data;
+  if (!parsed.success) {
+    const phone = parsed.error.issues.some((issue) => issue.path[0] === 'phone');
+    return res.status(400).json({ message: phone ? 'Enter a valid phone number' : 'Choose a plan and billing period' });
+  }
+  const { plan, period, platform, phone } = parsed.data;
   const config = dodoConfig();
   const productId = dodoProductId(plan, period);
   if (!config || !productId) return res.status(503).json(unavailable);
+  // Kept on the profile, where the customer can see, change or remove it.
+  await prisma.user.update({ where: { id: req.userId }, data: { phone } });
 
   try {
     if (!await productMatches(config, productId, plan, period)) {
@@ -293,6 +311,7 @@ export async function startDodoCheckout(req: Request, res: Response) {
       returnUrl: `${planUrl}?payment=returned`, cancelUrl: `${planUrl}?payment=cancelled`,
     });
     await prisma.proCheckout.update({ where: { id: order.id }, data: { checkoutSessionId: session.sessionId } });
+    await recordIntent({ userId: req.userId!, mode: config.mode, plan, period, currency, checkoutId: order.id }).catch(untracked);
     return res.set('Cache-Control', 'no-store').status(201).json({ checkoutUrl: session.url });
   } catch (error) {
     // The payment page was never handed out, so nobody can pay on it.

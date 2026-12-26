@@ -9,6 +9,7 @@ import { errorMessage } from '@/data/useDataActions';
 import { useUi } from '@/hooks/useUi';
 import type { RootStackParamList } from '@/navigation/types';
 import { useAppSelector } from '@/redux/hooks';
+import { clarityEvent } from '@/utils/clarity';
 
 export type PaidPlan = 'home' | 'homePlus';
 export type BillingPeriod = 'month' | 'year';
@@ -85,20 +86,28 @@ export function useDodoBilling(payment: string | undefined) {
 
   useEffect(() => {
     if (!payment || isGuest) return;
-    // Also drops the payment ID and email that Dodo Payments appends to the address.
+    // Also drops the payment details that Dodo Payments appends, for the native return link.
     navigation.setParams({ payment: undefined, subscription_id: undefined, payment_id: undefined, status: undefined, email: undefined } as never);
     if (payment === 'returned') void confirmPayment();
     else if (payment === 'cancelled') setPhase('cancelled');
   }, [confirmPayment, isGuest, navigation, payment]);
 
-  const start = async (plan: PaidPlan, period: BillingPeriod) => {
+  /** Tells the API that a price was tapped, so it knows who left before paying. */
+  const choose = (plan: PaidPlan, period: BillingPeriod) => {
+    setError('');
+    clarityEvent('plan_chosen');
+    apiClient.post('/billing/dodo/interest', { plan, period }).catch(() => { /* Never in the way of paying. */ });
+  };
+
+  const start = async (plan: PaidPlan, period: BillingPeriod, phone: string) => {
     setBusy(`${plan}/${period}`);
     setError('');
     setPhase(null);
     try {
       const { data } = await apiClient.post<{ checkoutUrl: string }>('/billing/dodo/checkout',
-        { plan, period, platform: Platform.OS === 'web' ? 'web' : 'native' }, slow);
+        { plan, period, phone: phone.trim(), platform: Platform.OS === 'web' ? 'web' : 'native' }, slow);
       if (!isCheckoutUrl(data.checkoutUrl)) throw new Error('Unexpected checkout destination');
+      clarityEvent('checkout_opened');
       if (Platform.OS === 'web') {
         window.location.assign(data.checkoutUrl);
         return;
@@ -131,7 +140,7 @@ export function useDodoBilling(payment: string | undefined) {
 
   const sells = (plan: PaidPlan) => canBuyHere && !!status?.available && status.blocked !== 'payhere' && status.plans.some((p) => p.plan === plan);
   return {
-    status, busy, error, phase, start, cancel, sells,
+    status, busy, error, phase, choose, start, cancel, sells,
     /** False leaves the card to the existing PayHere or "Coming soon" controls. */
     handles: (plan: PaidPlan) => status?.subscription?.plan === plan || sells(plan),
   };

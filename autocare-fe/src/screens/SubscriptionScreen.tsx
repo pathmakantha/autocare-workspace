@@ -9,6 +9,7 @@ import { ProCheckout } from '@/components/vehicle/ProCheckout';
 import type { RootStackParamList } from '@/navigation/types';
 import { useDodoBilling } from '@/hooks/useDodoBilling';
 import { useAppSelector } from '@/redux/hooks';
+import { recordPlanScreen } from '@/utils/clarity';
 import { useBreakpoint } from '@/hooks/useBreakpoint';
 import { useTheme } from '@/hooks/useTheme';
 import { useTranslation } from '@/hooks/useTranslation';
@@ -22,6 +23,8 @@ import { Badge } from '@/components/ui/Badge';
 import { Card } from '@/components/ui/Card';
 import { ProgressBar } from '@/components/ui/ProgressBar';
 
+// Everything else on the page is masked in Clarity recordings (utils/clarity.web.ts).
+const planCardsVisible = { dataSet: { clarityUnmask: 'true' } } as object;
 const showPlanPreview = process.env.EXPO_PUBLIC_PLANS_PREVIEW === '1';
 
 function PlanCard({ title, capacity, icon: Icon, highlighted, status, items, supplement, action, columns }: {
@@ -66,6 +69,7 @@ export default function SubscriptionScreen() {
   const { planTier: plan, vehicleLimit: limit, planLimits: limits } = useAppSelector((s) => s.vehicles);
   const vehicleCount = useAppSelector((s) => s.vehicles.vehicles.length);
   const billing = useDodoBilling(useRoute<RouteProp<RootStackParamList, 'Subscription'>>().params?.payment);
+  useFocusEffect(useCallback(() => recordPlanScreen(), []));
   const prices = usePlanPrices(showPlanPreview);
   const homeOnSale = billing.sells('home');
   const plusOnSale = billing.sells('homePlus');
@@ -90,7 +94,7 @@ export default function SubscriptionScreen() {
 
         <DodoNotices billing={billing} />
 
-        <View style={{ flexDirection: columns ? 'row' : 'column', alignItems: 'stretch', gap: space[3] }}>
+        <View {...planCardsVisible} style={{ flexDirection: columns ? 'row' : 'column', alignItems: 'stretch', gap: space[3] }}>
           <PlanCard columns={columns} title={t.planFree} capacity={limits.free === 1 ? copy.freeVehicles : String(limits.free) + " vehicles"} icon={CarFront}
             status={plan === "free" ? t.currentLabel : undefined} items={[copy.planLogs, copy.planInAppReminders, copy.planDocuments, copy.planFuelStats, copy.planReports]} />
           <PlanCard columns={columns} title={copy.pro} capacity={limits.home === 3 ? copy.homeVehicles : String(limits.home) + " vehicles"} icon={Users} highlighted
