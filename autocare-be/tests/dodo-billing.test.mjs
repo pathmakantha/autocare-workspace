@@ -78,6 +78,24 @@ test('test mode never runs on a production deployment', () => {
   assert.equal(allowed({ DODO_PAYMENTS_WEBHOOK_KEY: '' }), null);
 });
 
+test('PayHere sandbox cannot run on a production deployment', () => {
+  const payhere = require('../dist/billing/payhere.js');
+  const saved = { ...process.env };
+  try {
+    Object.assign(process.env, {
+      PAYHERE_SANDBOX_MERCHANT_ID: 'test', PAYHERE_SANDBOX_MERCHANT_SECRET: 'test',
+      PAYHERE_SANDBOX_APP_ID: 'test', PAYHERE_SANDBOX_APP_SECRET: 'test',
+    });
+    assert.ok(payhere.payHereConfig('sandbox'));
+    Object.assign(process.env, { VERCEL: '1', VERCEL_ENV: 'production', VERCEL_PROJECT_PRODUCTION_URL: 'autocare-be.vercel.app' });
+    assert.equal(payhere.payHereConfig('sandbox'), null);
+    process.env.VERCEL_PROJECT_PRODUCTION_URL = 'riyalog-staging-api.vercel.app';
+    assert.ok(payhere.payHereConfig('sandbox'));
+  } finally {
+    process.env = saved;
+  }
+});
+
 test('only Dodo pages are accepted as checkout', () => {
   assert.ok(dodo.isDodoCheckoutUrl('https://checkout.dodopayments.com/session/cks_1'));
   for (const url of ['http://checkout.dodopayments.com/x', 'https://dodopayments.com.evil.test/x', 'https://evildodopayments.com/', 'javascript:alert(1)']) {
@@ -217,6 +235,17 @@ test('subscriptions end to end', { skip: databaseUrl ? false : 'BILLING_TEST_DAT
     assert.equal((await api(null, 'POST', '/dodo/checkout', {})).status, 401);
     assert.equal((await checkout(user, 'business')).status, 400);
     assert.equal((await api(null, 'GET', '/dodo')).status, 401);
+  });
+
+  await t.test('an event hint cannot bind an unrelated provider subscription', async () => {
+    const user = await newUser();
+    await checkout(user);
+    const session = latestSession();
+    const subscription = subscribe(session, { metadata: undefined });
+    pay(subscription, start, 30, { metadata: undefined, checkout_session_id: null });
+    const hinted = { ...subscription, metadata: session.body.metadata };
+    assert.equal(await deliver('subscription.active', hinted), 200);
+    assert.deepEqual(await access(user), { proUntil: null, homePlusUntil: null });
   });
 
   await t.test('checkout is created on the server for the right product and customer', async () => {
@@ -512,6 +541,8 @@ test('subscriptions end to end', { skip: databaseUrl ? false : 'BILLING_TEST_DAT
     await checkout(declined);
     let session = latestSession();
     await deliver('payment.failed', pay(subscribe(session, { status: 'failed' }), start, 30, { status: 'failed' }));
+    // A subscription may exist before any payment has been collected.
+    await prisma.proCheckout.updateMany({ where: { userId: declined.id }, data: { subscriptionId: 'unpaid_' + declined.id } });
     await checkout(bought);
     session = latestSession();
     await deliver('payment.succeeded', pay(subscribe(session), start, 30));

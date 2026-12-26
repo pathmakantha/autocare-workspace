@@ -20,8 +20,10 @@ function useCurrency() {
   useEffect(() => {
     let active = true;
     // Shown until the API answers, and kept if it cannot be reached.
-    setCurrency(Intl.DateTimeFormat().resolvedOptions().timeZone === 'Asia/Colombo' ? 'LKR' : 'USD');
-    void currencyFromApi().then((known) => { if (active && known) setCurrency(known); });
+    void Promise.resolve().then(() => {
+      if (active) setCurrency(Intl.DateTimeFormat().resolvedOptions().timeZone === 'Asia/Colombo' ? 'LKR' : 'USD');
+      return currencyFromApi();
+    }).then((known) => { if (active && known) setCurrency(known); });
     return () => { active = false; };
   }, []);
   return currency;
