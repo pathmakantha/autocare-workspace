@@ -32,6 +32,7 @@ model User {
   vehicleLimitOverride Int?
   vehicleShares VehicleShare[]
   proCheckouts  ProCheckout[]
+  billingPayments      BillingPayment[]
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
@@ -284,22 +285,92 @@ model ProCheckout {
   checkoutSessionId String?
   /// Last subscription status reported by Dodo Payments (active, on_hold, ...).
   providerStatus    String?
+  /// What the provider says it charges per period, in cents. Null until first read back.
+  recurringAmount   Int?
+  /// Next charge announced by the provider. Null when unknown or when it will not renew.
+  nextBillingAt     DateTime?
+  /// The provider will end the subscription after the period that is already paid.
+  cancelAtPeriodEnd Boolean   @default(false)
+  /// Last time the provider's state was read back successfully.
+  syncedAt          DateTime?
   createdAt       DateTime  @default(now())
   user            User      @relation(fields: [userId], references: [id], onDelete: Cascade)
 
-  @@index([userId, mode, createdAt])
   @@unique([mode, subscriptionId])
+  @@index([userId, mode, createdAt])
   @@index([checkoutSessionId])
 }
 
-/// Dodo Payments webhook deliveries that were fully processed, so repeats are skipped.
-model DodoWebhookEvent {
+/// One row per payment provider notification that passed its signature check, with the
+/// outcome of processing it. Notifications with a bad signature are never stored.
+/// The table keeps its first name so that an API version already running keeps working.
+model BillingEvent {
+  /// Same values as ProCheckout.mode.
   mode        String
+  /// Dodo Payments: webhook-id header. PayHere: order, payment and status code.
   id          String
   type        String
-  processedAt DateTime @default(now())
+  /// RECEIVED: being processed. PROCESSED. IGNORED: not about a RiyaLog checkout. FAILED.
+  status         String    @default("PROCESSED")
+  attempts       Int       @default(1)
+  /// Short code for the last failure. Never a raw message, which could hold customer data.
+  errorCode      String?
+  /// Processed, but a person should look at it, for example duplicate_subscription.
+  issue          String?
+  checkoutId     String?
+  subscriptionId String?
+  paymentId      String?
+  receivedAt     DateTime  @default(now())
+  lastAttemptAt  DateTime  @default(now())
+  processedAt    DateTime? @default(now())
+  /// Set when an admin has dealt with the failure or issue.
+  reviewedAt     DateTime?
 
   @@id([mode, id])
+  @@index([mode, status, receivedAt])
+  @@map("DodoWebhookEvent")
+}
+
+/// Payments as last read back from the provider, one row per provider payment. Written
+/// only from provider API responses. It is a ledger for the owner; access to paid
+/// features never depends on it. Amounts are in cents of their own currency.
+model BillingPayment {
+  id                 String    @id @default(uuid())
+  /// Same values as ProCheckout.mode.
+  mode               String
+  providerPaymentId  String
+  subscriptionId     String?
+  /// Plain id, no FK: the payment stays on the books after the checkout is gone.
+  checkoutId         String?
+  userId             String?
+  plan               String
+  period             String
+  /// succeeded | failed | cancelled | processing | requires_action
+  status             String
+  currency           String
+  amount             Int
+  tax                Int?
+  /// none | partial | full | unknown (refunded, but the provider does not say how much)
+  refundStatus       String    @default("none")
+  refundedAmount     Int?
+  refundedAt         DateTime?
+  disputeStatus      String?
+  /// Provider's short failure code, for example insufficient_funds.
+  failureCode        String?
+  settlementCurrency String?
+  settlementAmount   Int?
+  feeAmount          Int?
+  /// Only when the provider states it. Never calculated here.
+  netAmount          Int?
+  /// When the payment was made, by the provider's clock.
+  paidAt             DateTime
+  syncedAt           DateTime  @default(now())
+  user               User?     @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@unique([mode, providerPaymentId])
+  @@index([mode, paidAt])
+  @@index([userId])
+  @@index([subscriptionId])
 }
 
 /// Server-side vehicle limits for the existing supported tiers. No gateway prices here.
@@ -314,6 +385,8 @@ model PlanConfig {
 model AdminAuditLog {
   id String @id @default(uuid())
   actorId String
+  /// Kept with the entry, so it still says who acted if that account is deleted.
+  actorEmail String?
   targetId String
   action String
   reason String
@@ -322,4 +395,5 @@ model AdminAuditLog {
   createdAt DateTime @default(now())
 
   @@index([targetId, createdAt])
+  @@index([createdAt])
 }

@@ -7,6 +7,8 @@ import { DEFAULT_PLAN_LIMITS, entitlement, type PlanLimits } from '../utils/plan
 import { planLimits } from '../utils/vehiclePlan';
 import { sendMail } from '../utils/mailer';
 import { issuePasswordResetCode } from './password.controller';
+import { defaultEnvironment, modesOf, stateWhere } from '../billing/environment';
+import { recentPayments, recentSubscriptions } from './adminBilling.controller';
 import { PLAN_PRICES, type PlanCurrency } from '../billing/plans';
 
 const tiers = z.enum(['free', 'home', 'homePlus']);
@@ -48,6 +50,7 @@ const querySchema = z.object({
   search: z.string().trim().max(100).default(''),
   status: z.enum(['all', 'active', 'suspended']).default('all'),
   plan: z.enum(['all', 'free', 'home', 'homePlus']).default('all'),
+  subscription: z.enum(['all', 'active', 'past_due', 'cancelling', 'complimentary', 'none']).default('all'),
   since: z.enum(['all', '7', '30', '90']).default('all'),
   page: z.coerce.number().int().min(1).max(10000).default(1),
 });
@@ -55,7 +58,7 @@ const querySchema = z.object({
 export async function listAdminUsers(req: Request, res: Response) {
   const parsed = querySchema.safeParse(req.query);
   if (!parsed.success) return res.status(400).json({ message: 'Invalid search or filters' });
-  const { search, status, plan, since, page } = parsed.data;
+  const { search, status, plan, subscription, since, page } = parsed.data;
   const now = new Date();
   const conditions: Prisma.UserWhereInput[] = [];
   if (search) conditions.push({ OR: ['name', 'email', 'phone'].map((key) => ({ [key]: { contains: search, mode: 'insensitive' } })) });
@@ -67,6 +70,10 @@ export async function listAdminUsers(req: Request, res: Response) {
   if (plan === 'free') conditions.push(free);
   if (plan === 'home') conditions.push(paid, { OR: [{ homePlusUntil: null }, { homePlusUntil: { lte: now } }] });
   if (plan === 'homePlus') conditions.push(paid, plus);
+  const mode = modesOf(defaultEnvironment());
+  if (subscription === 'complimentary') conditions.push({ manualPlanUntil: { gt: now } });
+  else if (subscription === 'none') conditions.push({ proCheckouts: { none: { mode, OR: [{ status: 'ACTIVE' }, { paidUntil: { gt: now } }] } } });
+  else if (subscription !== 'all') conditions.push({ proCheckouts: { some: { mode, ...stateWhere(subscription, now) } } });
   const where: Prisma.UserWhereInput = { AND: conditions };
   const [users, total, limits, all, suspended, paidCount, actor] = await Promise.all([
     prisma.user.findMany({ where, select: userSelect(now), orderBy: [{ createdAt: 'desc' }, { id: 'desc' }], skip: (page - 1) * 20, take: 20 }),
@@ -90,7 +97,9 @@ export async function getAdminUser(req: Request, res: Response) {
   ]);
   if (!user) return res.status(404).json({ message: 'User not found' });
   const billing = await prisma.proCheckout.findMany({ where: { userId: user.id }, select: { id: true, status: true, mode: true, plan: true, period: true, currency: true, paidUntil: true, createdAt: true }, orderBy: { createdAt: 'desc' }, take: 25 });
-  res.json({ user: userSummary(user, limits), vehicles: user.vehicles, history, billing });
+  const [subscriptions, payments] = await Promise.all([recentSubscriptions(user.id), recentPayments(user.id)]);
+  // `billing` is what app versions before the billing tabs read.
+  res.json({ user: userSummary(user, limits), vehicles: user.vehicles, history, billing, subscriptions, payments, canManage: isSuperAdminEmail(req.adminEmail) });
 }
 
 const changeSchema = z.object({
@@ -111,10 +120,10 @@ export async function changeAdminUserPlan(req: Request, res: Response) {
     await db.$queryRaw`SELECT id FROM "User" WHERE id = ${req.params.id} FOR UPDATE`;
     const current = await db.user.findUnique({ where: { id: req.params.id }, select: userSelect(now) });
     if (!current) return { error: 'User not found', status: 404 } as const;
-    if (current.updatedAt.toISOString() !== input.expectedUpdatedAt) return { error: 'Account changed. Reload before editing.', status: 409 } as const;
-    if (current.proCheckouts.length) return { error: 'This account has active billing, a pending checkout or paid coverage. Manage billing separately before changing access.', status: 409 } as const;
+    if (current.updatedAt.toISOString() !== input.expectedUpdatedAt) return { code: 'stale', error: 'Account changed. Reload before editing.', status: 409 } as const;
+    if (current.proCheckouts.length) return { code: 'billing_active', error: 'This account has active billing, a pending checkout or paid coverage. Manage billing separately before changing access.', status: 409 } as const;
     const config = await db.planConfig.findUnique({ where: { id: input.plan } });
-    if (config && !config.manualGrantsEnabled && input.plan !== 'free') return { error: 'Manual grants for this plan are disabled', status: 409 } as const;
+    if (config && !config.manualGrantsEnabled && input.plan !== 'free') return { code: 'grants_disabled', error: 'Manual grants for this plan are disabled', status: 409 } as const;
     const expiry = input.expiresAt ? new Date(input.expiresAt) : null;
     if (expiry && expiry <= now) return { error: 'Expiry must be in the future', status: 400 } as const;
     const limits = await planLimits(db);
@@ -123,12 +132,12 @@ export async function changeAdminUserPlan(req: Request, res: Response) {
       manualPlanUntil: expiry, manualBillingPeriod: input.billingPeriod, vehicleLimitOverride: input.limitOverride,
     }, select: userSelect(now) });
     await db.adminAuditLog.create({ data: {
-      actorId: req.userId!, targetId: current.id, action: 'PLAN_CHANGE', reason: input.reason,
+      actorId: req.userId!, actorEmail: req.adminEmail, targetId: current.id, action: 'PLAN_CHANGE', reason: input.reason,
       before: snapshot(current, limits), after: snapshot(updated, limits),
     } });
     return { user: userSummary(updated, limits) };
   });
-  if ('error' in result) return res.status(result.status ?? 500).json({ message: result.error });
+  if ('error' in result) return res.status(result.status ?? 500).json({ code: 'code' in result ? result.code : undefined, message: result.error });
   let notified = false;
   if (input.notify) {
     const label = { free: 'Free', home: 'RiyaLog Home', homePlus: 'RiyaLog Home Plus' }[input.plan];
@@ -150,16 +159,16 @@ export async function changeAdminUserStatus(req: Request, res: Response) {
     const user = await db.user.findUnique({ where: { id: req.params.id }, select: userSelect(now) });
     if (!user) return { error: 'User not found', status: 404 } as const;
     if (isAdminEmail(user.email)) return { error: 'Admin accounts cannot be suspended or reactivated here', status: 403 } as const;
-    if (user.updatedAt.toISOString() !== input.expectedUpdatedAt) return { error: 'Account changed. Reload before editing.', status: 409 } as const;
+    if (user.updatedAt.toISOString() !== input.expectedUpdatedAt) return { code: 'stale', error: 'Account changed. Reload before editing.', status: 409 } as const;
     if (!!user.suspendedAt === input.suspended) return { error: 'Account already has this status', status: 409 } as const;
     const limits = await planLimits(db);
     const updated = await db.user.update({ where: { id: user.id }, data: { suspendedAt: input.suspended ? now : null, tokenVersion: { increment: 1 } }, select: userSelect(now) });
     await db.passwordResetCode.deleteMany({ where: { userId: user.id } });
-    await db.adminAuditLog.create({ data: { actorId: req.userId!, targetId: user.id, action: input.suspended ? 'SUSPEND' : 'REACTIVATE',
+    await db.adminAuditLog.create({ data: { actorId: req.userId!, actorEmail: req.adminEmail, targetId: user.id, action: input.suspended ? 'SUSPEND' : 'REACTIVATE',
       reason: input.reason, before: snapshot(user, limits), after: snapshot(updated, limits) } });
     return { user: userSummary(updated, limits) };
   });
-  if ('error' in result) return res.status(result.status ?? 500).json({ message: result.error });
+  if ('error' in result) return res.status(result.status ?? 500).json({ code: 'code' in result ? result.code : undefined, message: result.error });
   res.json(result);
 }
 
@@ -170,7 +179,7 @@ export async function adminPasswordReset(req: Request, res: Response) {
   if (!user) return res.status(404).json({ message: 'User not found' });
   if (user.suspendedAt || isAdminEmail(user.email)) return res.status(403).json({ message: 'Password reset is unavailable for this account' });
   // Record the request before delivery; never store the OTP in admin history.
-  await prisma.adminAuditLog.create({ data: { actorId: req.userId!, targetId: user.id, action: 'PASSWORD_RESET_REQUEST', reason: parsed.data.reason, before: {}, after: {} } });
+  await prisma.adminAuditLog.create({ data: { actorId: req.userId!, actorEmail: req.adminEmail, targetId: user.id, action: 'PASSWORD_RESET_REQUEST', reason: parsed.data.reason, before: {}, after: {} } });
   const result = await issuePasswordResetCode(user.id, user.email);
   if (result !== 'sent') return res.status(result === 'cooldown' ? 429 : 503).json({ message: result === 'cooldown' ? 'Wait before requesting another reset' : 'Email could not be delivered' });
   res.json({ sent: true });
@@ -199,7 +208,7 @@ export async function updateAdminPlan(req: Request, res: Response) {
     await db.$queryRaw`SELECT id FROM "PlanConfig" WHERE id = ${id.data} FOR UPDATE`;
     const before = await db.planConfig.findUnique({ where: { id: id.data } });
     await db.planConfig.upsert({ where: { id: id.data }, create: { id: id.data, vehicleLimit, manualGrantsEnabled }, update: { vehicleLimit, manualGrantsEnabled } });
-    await db.adminAuditLog.create({ data: { actorId: req.userId!, targetId: 'plan:' + id.data, action: 'PLAN_CONFIG', reason: why,
+    await db.adminAuditLog.create({ data: { actorId: req.userId!, actorEmail: req.adminEmail, targetId: 'plan:' + id.data, action: 'PLAN_CONFIG', reason: why,
       before: { vehicleLimit: before?.vehicleLimit ?? DEFAULT_PLAN_LIMITS[id.data], manualGrantsEnabled: before?.manualGrantsEnabled ?? true },
       after: { vehicleLimit, manualGrantsEnabled } } });
   });

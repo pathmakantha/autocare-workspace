@@ -7,6 +7,7 @@ import { isAdminEmail, isSuperAdminEmail } from '../utils/admin';
 async function checkAdmin(req: Request, res: Response, next: NextFunction) {
   const user = req.userId ? await prisma.user.findUnique({ where: { id: req.userId }, select: { email: true } }) : null;
   if (!isAdminEmail(user?.email)) return res.status(404).json({ message: 'Not found' });
+  req.adminEmail = user!.email;
   next();
 }
 
