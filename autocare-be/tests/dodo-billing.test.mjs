@@ -201,7 +201,7 @@ test('subscriptions end to end', { skip: databaseUrl ? false : 'BILLING_TEST_DAT
   const pay = (subscription, from, days, extra = {}) => {
     const payment = {
       payment_id: `pay_${run}_${++count}`, status: 'succeeded', subscription_id: subscription.subscription_id, checkout_session_id: null,
-      total_amount: 39000, refund_status: null, customer: subscription.customer, metadata: subscription.metadata,
+      total_amount: 39000, currency: subscription.currency, refund_status: null, customer: subscription.customer, metadata: subscription.metadata,
       service_periods: [{ subscription_id: subscription.subscription_id, starts_at: new Date(from).toISOString(), ends_at: new Date(from + days * DAY).toISOString() }], ...extra,
     };
     fake.payments.set(payment.payment_id, payment);
@@ -320,6 +320,17 @@ test('subscriptions end to end', { skip: databaseUrl ? false : 'BILLING_TEST_DAT
     await deliver('payment.succeeded', pay(subscribe(session), start, 30, { checkout_session_id: session.id }));
     const { data } = await api(abroad, 'GET', '/dodo', undefined, 'LK');
     assert.deepEqual([data.subscription.currency, data.subscription.amount], ['USD', 5.99], 'travelling does not change the price shown');
+  });
+
+  await t.test('localized payment currency wins over the subscription base currency', async () => {
+    const user = await newUser();
+    assert.equal((await checkout(user)).status, 201);
+    const session = latestSession();
+    const subscription = subscribe(session, { currency: 'USD' });
+    const payment = pay(subscription, start, 30, { currency: 'LKR', checkout_session_id: session.id });
+    assert.equal(await deliver('payment.succeeded', payment), 200);
+    const { data } = await api(user, 'GET', '/dodo');
+    assert.deepEqual([data.subscription.currency, data.subscription.amount], ['LKR', 590]);
   });
 
   await t.test('native checkout returns to the app', async () => {
