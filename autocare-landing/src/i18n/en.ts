@@ -27,6 +27,7 @@ const en = {
     proEmailNote: 'Email reminders are included with RiyaLog Home.',
     annualSavings: 'Two months free with annual billing',
     upcomingPricing: 'Upcoming pricing',
+    choosePlan: 'Choose plan',
     freeFeatures: ['Manage 1 vehicle',
     'View shared vehicles without using your vehicle allowance',
     'Log services, fuel and expenses',

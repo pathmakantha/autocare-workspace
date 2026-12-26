@@ -2,7 +2,7 @@ import type { Request, Response } from 'express';
 import { z } from 'zod';
 import prisma from '../prisma';
 import {
-  checkoutHash, merchantRequest, paidCoverage, payHereConfig, PRO_AMOUNT, PRO_CURRENCY,
+  checkoutHash, isProAmount, merchantRequest, paidCoverage, payHereConfig, PRO_AMOUNT, PRO_CURRENCY,
   PRO_RECURRENCE, validNotification, type PayHereConfig,
 } from '../billing/payhere';
 
@@ -39,7 +39,7 @@ const pendingSince = () => new Date(Date.now() - checkoutWindow);
 
 async function reconcile(config: PayHereConfig, orderId: string, subscriptionId: string) {
   const subscription = subscriptionState.parse(await merchantRequest(config, `/${subscriptionId}`));
-  if (subscription.order_id !== orderId || subscription.currency !== PRO_CURRENCY || subscription.amount !== Number(PRO_AMOUNT) ||
+  if (subscription.order_id !== orderId || subscription.currency !== PRO_CURRENCY || !isProAmount(subscription.amount) ||
       !/^charged every (?:1 )?month(?:\s|$)/i.test(subscription.recurring)) {
     throw new Error('PayHere subscription does not match the order');
   }
@@ -80,7 +80,7 @@ async function reconcile(config: PayHereConfig, orderId: string, subscriptionId:
 export async function proCheckoutStatus(req: Request, res: Response) {
   const config = payHereConfig(process.env.PAYHERE_CHECKOUT_MODE);
   if (!config) return res.json({ available: false, amount: PRO_AMOUNT, currency: PRO_CURRENCY });
-  const user = await prisma.user.findUniqueOrThrow({ where: { id: req.userId }, select: { email: true, proUntil: true } });
+  const user = await prisma.user.findUniqueOrThrow({ where: { id: req.userId }, select: { email: true, proUntil: true, manualPlanUntil: true } });
   if (!canStart(config, user.email)) return res.json({ available: false, amount: PRO_AMOUNT, currency: PRO_CURRENCY });
   const order = await prisma.proCheckout.findFirst({
     where: { userId: req.userId, mode: config.mode }, orderBy: { createdAt: 'desc' },
@@ -91,6 +91,7 @@ export async function proCheckoutStatus(req: Request, res: Response) {
     pending: order?.status === 'PENDING' && order.createdAt > pendingSince(),
     covered: order?.status === 'STOPPED' && !!order.paidUntil && order.paidUntil.getTime() > Date.now(),
     paidUntil: user.proUntil,
+    complimentary: Boolean(user.manualPlanUntil && user.manualPlanUntil > new Date()),
   });
 }
 
@@ -103,14 +104,16 @@ export async function startProCheckout(req: Request, res: Response) {
   if (!canStart(config, user.email)) return res.status(503).json({ message: 'RiyaLog Home checkout is unavailable' });
   const order = await prisma.$transaction(async (db) => {
     await db.$queryRaw`SELECT id FROM "User" WHERE id = ${user.id} FOR UPDATE`;
+    const currentUser = await db.user.findUniqueOrThrow({ where: { id: user.id }, select: { manualPlanUntil: true, suspendedAt: true } });
+    if (currentUser.suspendedAt || (currentUser.manualPlanUntil && currentUser.manualPlanUntil > new Date())) return null;
     const existing = await db.proCheckout.findFirst({
-      where: { userId: user.id, mode: config.mode, OR: [{ status: 'ACTIVE' }, { status: 'PENDING', createdAt: { gt: pendingSince() } }, { paidUntil: { gt: new Date() } }] },
+      where: { userId: user.id, mode: { in: [config.mode, config.mode === 'live' ? 'dodo_live' : 'dodo_test'] }, OR: [{ status: 'ACTIVE' }, { status: 'PENDING', createdAt: { gt: pendingSince() } }, { paidUntil: { gt: new Date() } }] },
       select: { id: true },
     });
     if (existing) return null;
     return db.proCheckout.create({ data: { userId: user.id, mode: config.mode } });
   });
-  if (!order) return res.status(409).json({ message: 'An existing subscription or pending checkout already exists' });
+  if (!order) return res.status(409).json({ message: 'An existing subscription, complimentary plan or pending checkout already exists' });
   const b = parsed.data;
   res.set('Cache-Control', 'no-store').status(201).json({
     action: `${config.host}/pay/checkout`,
@@ -132,7 +135,7 @@ export async function payHereNotify(req: Request, res: Response) {
   const result = callback.safeParse(req.body);
   if (!config || !result.success) return res.sendStatus(400);
   const data = result.data;
-  if (data.merchant_id !== config.merchantId || data.payhere_amount !== PRO_AMOUNT ||
+  if (data.merchant_id !== config.merchantId || !isProAmount(Number(data.payhere_amount)) ||
       !validNotification(config, data.order_id, data.payhere_amount, data.payhere_currency, data.status_code, data.md5sig)) {
     return res.sendStatus(403);
   }
@@ -151,7 +154,7 @@ export async function payHereNotify(req: Request, res: Response) {
 
 export async function cancelProCheckout(req: Request, res: Response) {
   const order = await prisma.proCheckout.findFirst({
-    where: { userId: req.userId, status: 'ACTIVE', subscriptionId: { not: null } },
+    where: { userId: req.userId, mode: { in: ['live', 'sandbox'] }, status: 'ACTIVE', subscriptionId: { not: null } },
     orderBy: { createdAt: 'desc' },
   });
   if (!order?.subscriptionId) return res.sendStatus(404);

@@ -1,9 +1,10 @@
-import { fmt, type Dict, type Locale } from '@/i18n';
+import { PlanPrice } from '@/components/PlanPrice';
+import type { Dict, Locale } from '@/i18n';
 import { appLinks } from '@/lib/links';
 
-const priceFormat = new Intl.NumberFormat('en-LK');
-const annualBilledMonths = 10;
 const preview = process.env.NEXT_PUBLIC_PLANS_PREVIEW === '1';
+/** Set once checkout is live in the app; until then paid plans are shown as upcoming. */
+const onSale = process.env.NEXT_PUBLIC_CHECKOUT_ENABLED === '1';
 const enquiryEmail = process.env.RIYALOG_BUSINESS_EMAIL?.trim();
 const enquiryLink = enquiryEmail && /^[^\s@?&]+@[^\s@?&]+\.[^\s@?&]+$/.test(enquiryEmail)
   ? `mailto:${enquiryEmail}?subject=${encodeURIComponent('RiyaLog Business enquiry')}`
@@ -13,9 +14,9 @@ export function Pricing({ t, lang, standalone = false }: { t: Dict; lang: Locale
   const copy = t.pricing;
   const Heading = standalone ? 'h1' : 'h2';
   const plans = [
-    { name: copy.free, monthly: 0, summary: copy.freeSummary, features: copy.freeFeatures },
-    { name: 'RiyaLog Home', monthly: preview ? 390 : 990, summary: copy.proSummary, included: copy.includesFree, features: copy.proFeatures, featured: true },
-    { name: 'RiyaLog Home Plus', monthly: 990, summary: copy.homePlusSummary, included: copy.includesHome, features: [copy.homePlusLimit, ...copy.proFeatures.slice(1)] },
+    { id: 'free' as const, name: copy.free, summary: copy.freeSummary, features: copy.freeFeatures },
+    { id: 'home' as const, name: 'RiyaLog Home', summary: copy.proSummary, included: copy.includesFree, features: copy.proFeatures, featured: true },
+    { id: 'homePlus' as const, name: 'RiyaLog Home Plus', summary: copy.homePlusSummary, included: copy.includesHome, features: [copy.homePlusLimit, ...copy.proFeatures.slice(1)] },
   ].slice(0, preview ? 3 : 2);
 
   return (
@@ -31,18 +32,7 @@ export function Pricing({ t, lang, standalone = false }: { t: Dict; lang: Locale
               <h3>{plan.name}</h3>
               <p className="pricing-summary">{plan.summary}</p>
             </header>
-            <div className="pricing-cost">
-              <p className="pricing-amount">
-                <span>LKR <strong>{plan.monthly}</strong></span>
-                <small>{copy.monthly}</small>
-              </p>
-              {preview && plan.monthly > 0 && (
-                <p className="pricing-annual">
-                  <strong>LKR {priceFormat.format(plan.monthly * annualBilledMonths)}</strong> {copy.yearly}
-                  <span className="pricing-savings">{fmt(copy.savingsAmount, { amount: `LKR ${priceFormat.format(plan.monthly * (12 - annualBilledMonths))}` })}</span>
-                </p>
-              )}
-            </div>
+            <PlanPrice plan={plan.id} annual={preview} copy={{ monthly: copy.monthly, yearly: copy.yearly, savingsAmount: copy.savingsAmount }} />
             <ul className="pricing-features" role="list">
               {plan.included && (
                 <li>
@@ -58,13 +48,14 @@ export function Pricing({ t, lang, standalone = false }: { t: Dict; lang: Locale
               ))}
             </ul>
             <footer className="pricing-plan-footer">
-              {plan.monthly === 0 ? (
+              {plan.id === 'free' ? (
                 <>
                   <p className="pricing-free-email">{copy.proEmailNote}</p>
                   <a className="btn btn-solid" href={appLinks.signUp(lang)}>{copy.freeAction}</a>
                 </>
               ) : (
-                preview ? <p className="pricing-status">{copy.upcomingPricing}</p> : <a className="btn btn-light" href={appLinks.plan(lang)}>{t.nav.signIn}</a>
+                onSale ? <a className={plan.featured ? 'btn btn-light' : 'btn btn-solid'} href={appLinks.plan(lang)}>{copy.choosePlan}</a>
+                : preview ? <p className="pricing-status">{copy.upcomingPricing}</p> : <a className="btn btn-light" href={appLinks.plan(lang)}>{t.nav.signIn}</a>
               )}
             </footer>
           </article>
@@ -77,7 +68,7 @@ export function Pricing({ t, lang, standalone = false }: { t: Dict; lang: Locale
         </div>
         <div>
           <p className="pricing-quote">{copy.businessQuote}</p>
-          {enquiryLink && <a href={enquiryLink} className="btn btn-solid">{copy.requestQuote}</a>}
+          <a href={enquiryLink ?? `/${lang}/contact`} className="btn btn-solid">{copy.requestQuote}</a>
         </div>
       </article>}
     </section>

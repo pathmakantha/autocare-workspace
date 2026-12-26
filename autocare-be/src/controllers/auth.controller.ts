@@ -91,7 +91,7 @@ export async function login(req: Request, res: Response) {
     return res.status(401).json({ message: INVALID_CREDENTIALS });
   }
   const valid = await verifyPassword(password, user.password);
-  if (!valid) {
+  if (!valid || user.suspendedAt) {
     return res.status(401).json({ message: INVALID_CREDENTIALS });
   }
   const token = signToken({ userId: user.id, tokenVersion: user.tokenVersion });
@@ -141,6 +141,7 @@ export async function googleAuth(req: Request, res: Response) {
     }
   }
 
+  if (user.suspendedAt) return res.status(401).json({ message: INVALID_CREDENTIALS });
   const token = signToken({ userId: user.id, tokenVersion: user.tokenVersion });
   return res.json({ token, user: toUserDto(user) });
 }

@@ -1,0 +1,112 @@
+import { useState } from 'react';
+import { View } from 'react-native';
+import { AppText } from '@/components/ui/AppText';
+import { Badge } from '@/components/ui/Badge';
+import { Button } from '@/components/ui/Button';
+import { useConfirm } from '@/components/ui/ConfirmDialog';
+import { Sheet } from '@/components/ui/Sheet';
+import { TextField } from '@/components/ui/TextField';
+import { space } from '@/design/tokens';
+import type { DodoBilling, PaidPlan, PlanOffer } from '@/hooks/useDodoBilling';
+import { usePriceLabel } from '@/hooks/usePlanPrices';
+import { useUi } from '@/hooks/useUi';
+import { useBillingCopy } from '@/i18n/billing';
+import { useAppSelector } from '@/redux/hooks';
+import { clarityEvent } from '@/utils/clarity';
+import { formatDate } from '@/utils/format';
+import { validPhone } from '@/utils/phone';
+
+/** Payment messages that concern the whole screen rather than one plan. */
+export function DodoNotices({ billing }: { billing: DodoBilling }) {
+  const copy = useBillingCopy();
+  const message = billing.phase === 'confirming' ? copy.confirming
+    : billing.phase === 'unconfirmed' ? copy.notConfirmed
+    : billing.phase === 'cancelled' ? copy.cancelled : null;
+  if (!message && !billing.error) return null;
+  return (
+    <View style={{ gap: space[1] }}>
+      {message && <AppText accessibilityLiveRegion="polite">{message}</AppText>}
+      {billing.error ? <AppText color="dangerText" accessibilityRole="alert">{billing.error}</AppText> : null}
+    </View>
+  );
+}
+
+/** Asks for a phone number before the payment page. The email is the account's own. */
+function ContactStep({ offer, price, billing, onClose }: { offer: PlanOffer; price: string; billing: DodoBilling; onClose: () => void }) {
+  const copy = useBillingCopy();
+  const user = useAppSelector((s) => s.auth.user);
+  const [phone, setPhone] = useState(user?.phone ?? '');
+  const [invalid, setInvalid] = useState(false);
+  const next = () => {
+    if (validPhone(phone)) void billing.start(offer.plan, offer.period, phone);
+    else setInvalid(true);
+  };
+  return (
+    <Sheet visible onClose={onClose} title={copy.contactTitle} subtitle={`${offer.plan === 'homePlus' ? 'RiyaLog Home Plus' : 'RiyaLog Home'}, ${price}`}
+      footer={<Button label={copy.continue} loading={!!billing.busy} onPress={next} />}>
+      <TextField label={copy.email} value={user?.email ?? ''} editable={false} />
+      <TextField label={copy.phone} value={phone} onChangeText={(value) => { setPhone(value); setInvalid(false); }} onSubmitEditing={next}
+        error={invalid ? copy.phoneInvalid : null} hint={copy.phoneHint}
+        keyboardType="phone-pad" inputMode="tel" autoComplete="tel" placeholder="+94 77 123 4567" maxLength={20} />
+      {billing.error ? <AppText color="dangerText" accessibilityRole="alert">{billing.error}</AppText> : null}
+    </Sheet>
+  );
+}
+
+/** Subscribe, renewal and cancellation controls inside one plan card. */
+export function DodoCheckout({ plan, billing }: { plan: PaidPlan; billing: DodoBilling }) {
+  const copy = useBillingCopy();
+  const ui = useUi();
+  const confirm = useConfirm();
+  const label = usePriceLabel();
+  const { status, busy } = billing;
+  const [chosen, setChosen] = useState<PlanOffer | null>(null);
+  if (!status) return null;
+  const date = (iso: string | null | undefined) => formatDate(iso, ui, { year: true });
+  const { subscription } = status;
+
+  if (subscription?.plan === plan) {
+    const cancel = async () => {
+      const ending = subscription.paymentFailed || !subscription.paidUntil;
+      if (await confirm({
+        title: copy.cancel, confirmLabel: copy.cancel,
+        body: ending ? copy.cancelNow : copy.cancelBody.replace('{date}', date(subscription.paidUntil)),
+      })) await billing.cancel();
+    };
+    return (
+      <View style={{ gap: space[2] }}>
+        <AppText variant="label">{label(subscription.currency, subscription.amount, subscription.period)}</AppText>
+        {subscription.paymentFailed ? <AppText variant="small" color="dangerText">{copy.paymentFailed}</AppText>
+          : subscription.paidUntil && <AppText variant="small">
+            {(subscription.renews ? copy.renewsOn : copy.accessUntil).replace('{date}', date(subscription.paidUntil))}
+          </AppText>}
+        {status.test && <AppText variant="caption" color="textMuted">{copy.test}</AppText>}
+        {subscription.renews && <Button label={copy.cancel} variant="secondary" loading={busy === 'cancel'} disabled={!!busy} onPress={cancel} />}
+      </View>
+    );
+  }
+
+  const options = status.plans.filter((p) => p.plan === plan);
+  if (status.blocked) {
+    return (
+      <View style={{ gap: space[2] }}>
+        {options.map((o) => <AppText key={o.period} variant="label">{label(status.currency, o.amount, o.period)}</AppText>)}
+        {status.blocked === 'complimentary' ? <Badge label={copy.complimentary} tone="info" />
+          : !status.subscription?.renews && status.accessUntil && <AppText variant="small" color="textMuted">{copy.currentAccess.replace('{date}', date(status.accessUntil))}</AppText>}
+      </View>
+    );
+  }
+  return (
+    <View style={{ gap: space[2] }}>
+      {options.map((o, i) => (
+        <Button key={o.period} label={label(status.currency, o.amount, o.period)} variant={i ? 'secondary' : 'primary'}
+          disabled={!!busy || billing.phase === 'confirming'}
+          onPress={() => { billing.choose(o.plan, o.period); setChosen(o); }} />
+      ))}
+      <AppText variant="caption" color="textMuted">{copy.terms}</AppText>
+      {chosen && <ContactStep offer={chosen} price={label(status.currency, chosen.amount, chosen.period)} billing={billing}
+        onClose={() => { clarityEvent('checkout_closed'); setChosen(null); }} />}
+      {status.test && <AppText variant="caption" color="textMuted">{copy.test}</AppText>}
+    </View>
+  );
+}

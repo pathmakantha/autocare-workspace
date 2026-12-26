@@ -1,5 +1,4 @@
 import { UpgradeNotice } from '@/components/vehicle/UpgradeNotice';
-import { PLAN_LIMITS } from '@/redux/slices/settingsSlice';
 import { useVehicles } from '@/hooks/useVehicles';
 import React, { useMemo, useState } from 'react';
 import { View } from 'react-native';
@@ -346,13 +345,13 @@ export default function VehicleFormScreen() {
   const t = useUi();
   const editId = route.params?.vehicleId;
   const target = useAppSelector((s) => s.vehicles.vehicles.find((v) => v.id === editId));
+  const vehicleLimit = useAppSelector((s) => s.vehicles.vehicleLimit);
   const count = useAppSelector((s) => s.vehicles.vehicles.length);
   const isGuest = useAppSelector((s) => s.auth.isGuest);
   const plan = useAppSelector((s) => s.vehicles.accountPlan);
-  const plus = useAppSelector(s => s.vehicles.attachmentPolicy?.tier === 'homePlus') && plan === 'family';
   const loading = useAppSelector((s) => !s.auth.isGuest && !s.vehicles.loaded);
   if (target?.locked) return <UpgradeNotice locked />;
-  if (!editId && !isGuest && count >= (plus ? 10 : PLAN_LIMITS[plan])) return <UpgradeNotice atProLimit={plan !== 'free'} />;
+  if (!editId && !isGuest && count >= vehicleLimit) return <UpgradeNotice atProLimit={plan !== 'free'} />;
   if (loading && !target) {
     return (
       <Screen back title={t.editVehicle} narrow>

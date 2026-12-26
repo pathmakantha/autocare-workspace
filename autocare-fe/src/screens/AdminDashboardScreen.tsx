@@ -10,11 +10,15 @@ import { Card } from '@/components/ui/Card';
 import { AreaChart, BarChart } from '@/components/ui/Charts';
 import { ErrorState, ListSkeleton } from '@/components/ui/Feedback';
 import { ListGroup, ListRow } from '@/components/ui/ListRow';
+import { AdminUsers } from '@/components/admin/AdminUsers';
+import { AdminDropOffs } from '@/components/admin/AdminDropOffs';
+import { AdminPlans } from '@/components/admin/AdminPlans';
+import { SegmentedControl } from '@/components/ui/SegmentedControl';
 import { SectionHeader } from '@/components/ui/SectionHeader';
 
 /**
  * Owner-only dashboard. The API decides who may see it (ADMIN_EMAILS on the server);
- * the numbers are counts only, so nothing here identifies a user. Owner-facing, so
+ * overview numbers are counts only; user management is server-authorized separately. Owner-facing, so
  * the copy is English only rather than going through the translated UI strings.
  */
 interface AdminStats {
@@ -29,6 +33,7 @@ interface AdminStats {
     pendingCheckouts30d: number;
     price: { amount: number; currency: string; period: string };
     monthlyRevenue: number;
+    monthlyRevenueUsd?: number;
   };
   usage: { vehicles: number; services: number; expenses: number; fuelLogs: number; documents: number };
   traffic:
@@ -73,6 +78,8 @@ function Section({ title, children }: { title: string; children: React.ReactNode
 }
 
 export default function AdminDashboardScreen() {
+  const [tab, setTab] = useState<'overview' | 'users' | 'plans' | 'dropoffs'>('overview');
+  const [refreshKey, setRefreshKey] = useState(0);
   const [stats, setStats] = useState<AdminStats | null>(null);
   const [error, setError] = useState<{ unavailable: boolean } | null>(null);
   const [refreshing, setRefreshing] = useState(false);
@@ -97,10 +104,16 @@ export default function AdminDashboardScreen() {
   const updated = stats ? new Date(stats.generatedAt).toLocaleString() : undefined;
 
   return (
-    <Screen back title="Admin dashboard" subtitle={updated ? `Updated ${updated}` : 'RiyaLog'} crumbs={['Profile', 'Admin']} refreshing={refreshing} onRefresh={load}>
+    <Screen back title="Admin dashboard" subtitle={updated ? `Updated ${updated}` : 'RiyaLog'} crumbs={['Profile', 'Admin']} refreshing={refreshing} onRefresh={() => { if (tab === 'overview') void load(); else setRefreshKey((n) => n + 1); }}>
+      <View style={{ marginBottom: space[4] }}><SegmentedControl segments={[{ value: 'overview', label: 'Overview' }, { value: 'users', label: 'Users' }, { value: 'plans', label: 'Plans' }, { value: 'dropoffs', label: 'Checkout' }]} value={tab} onChange={setTab} /></View>
+      {tab === 'users' && <AdminUsers refreshKey={refreshKey} />}
+      {tab === 'plans' && <AdminPlans refreshKey={refreshKey} />}
+      {tab === 'dropoffs' && <AdminDropOffs refreshKey={refreshKey} />}
+      {tab === 'overview' && <>
       {!stats && !error && <ListSkeleton rows={4} />}
       {!stats && error && <ErrorState onRetry={error.unavailable ? undefined : load} unavailable={error.unavailable} />}
       {stats && <Dashboard stats={stats} />}
+      </>}
     </Screen>
   );
 }
@@ -140,7 +153,7 @@ function Dashboard({ stats }: { stats: AdminStats }) {
       <Section title="RiyaLog Home (Pro)">
         <StatRow>
           <Stat label="Active Pro" value={n(pro.active)} hint={`${n(pro.paying)} paying, ${n(pro.other)} other`} />
-          <Stat label="Monthly revenue" value={formatMoney(pro.monthlyRevenue, pro.price.currency)} hint={`${formatMoney(pro.price.amount, pro.price.currency)} / ${pro.price.period}`} />
+          <Stat label="Monthly revenue" value={[formatMoney(pro.monthlyRevenue, pro.price.currency), ...(pro.monthlyRevenueUsd ? [formatMoney(pro.monthlyRevenueUsd, 'USD', 2)] : [])].join(' + ')} hint={`${formatMoney(pro.price.amount, pro.price.currency)} / ${pro.price.period}`} />
           <Stat label="Expiring in 30 days" value={n(pro.expiringIn30d)} />
           <Stat label="Cancelled" value={n(pro.cancelled)} hint={`${n(pro.pendingCheckouts30d)} unfinished checkouts (30 days)`} />
         </StatRow>

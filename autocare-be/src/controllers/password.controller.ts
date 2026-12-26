@@ -45,39 +45,32 @@ export async function forgotPassword(req: Request, res: Response) {
   const user = await prisma.user.findUnique({ where: { email } });
   if (!user) return res.json(genericResponse);
 
-  const latest = await prisma.passwordResetCode.findFirst({
-    where: { userId: user.id },
-    orderBy: { createdAt: 'desc' },
-  });
-  // Throttle silently — telling the caller they're being rate limited would also
-  // confirm the address exists.
-  if (latest && Date.now() - latest.createdAt.getTime() < RESEND_COOLDOWN_SECONDS * 1000) {
-    return res.json(genericResponse);
-  }
-
-  // Issuing a new code voids every earlier one for this account.
-  await prisma.passwordResetCode.deleteMany({ where: { userId: user.id } });
-
-  const code = generateCode();
-  const codeHash = await hashPassword(code);
-  await prisma.passwordResetCode.create({
-    data: {
-      userId: user.id,
-      codeHash,
-      expiresAt: new Date(Date.now() + CODE_TTL_MINUTES * 60_000),
-    },
-  });
-
-  try {
-    const result = await sendMail({ to: user.email, ...buildResetCodeEmail(code, CODE_TTL_MINUTES) });
-    if (!result.delivered) {
-      console.warn('[password] a reset code was generated but not emailed (mailer off).');
-    }
-  } catch {
-    console.error('[password] Failed to send reset code email');
-  }
+  if (!user.suspendedAt) await issuePasswordResetCode(user.id, user.email).catch(() => {});
 
   return res.json(genericResponse);
+}
+
+/** Shared, throttled reset delivery. The code is never returned to the caller. */
+export async function issuePasswordResetCode(userId: string, email: string): Promise<'sent' | 'cooldown' | 'unavailable'> {
+  const code = generateCode();
+  const codeHash = await hashPassword(code);
+  const issued = await prisma.$transaction(async (db) => {
+    await db.$queryRaw`SELECT id FROM "User" WHERE id = ${userId} FOR UPDATE`;
+    const user = await db.user.findUnique({ where: { id: userId }, select: { suspendedAt: true } });
+    if (!user || user.suspendedAt) return false;
+    const latest = await db.passwordResetCode.findFirst({ where: { userId }, orderBy: { createdAt: 'desc' } });
+    if (latest && Date.now() - latest.createdAt.getTime() < RESEND_COOLDOWN_SECONDS * 1000) return false;
+    await db.passwordResetCode.deleteMany({ where: { userId } });
+    await db.passwordResetCode.create({ data: { userId, codeHash, expiresAt: new Date(Date.now() + CODE_TTL_MINUTES * 60_000) } });
+    return true;
+  });
+  if (!issued) return 'cooldown';
+  try {
+    const result = await sendMail({ to: email, ...buildResetCodeEmail(code, CODE_TTL_MINUTES) });
+    return result.delivered ? 'sent' : 'unavailable';
+  } catch {
+    return 'unavailable';
+  }
 }
 
 export async function verifyResetCode(req: Request, res: Response) {
@@ -92,7 +85,7 @@ export async function verifyResetCode(req: Request, res: Response) {
   const invalid = () => res.status(400).json({ message: 'That code is not valid or has expired.' });
 
   const user = await prisma.user.findUnique({ where: { email } });
-  if (!user) return invalid();
+  if (!user || user.suspendedAt) return invalid();
 
   const record = await prisma.passwordResetCode.findFirst({
     where: { userId: user.id, consumedAt: null },
@@ -149,7 +142,7 @@ export async function resetPassword(req: Request, res: Response) {
   }
 
   const owner = await prisma.user.findUnique({ where: { id: payload.userId } });
-  if (!owner) return expired();
+  if (!owner || owner.suspendedAt) return expired();
   if (isDerivedFromEmail(password, owner.email)) {
     return res.status(400).json({ message: 'Password must not be your email address' });
   }

@@ -15,7 +15,7 @@ import { useAppSelector } from '@/redux/hooks';
 import { usePlanCopy } from '@/hooks/usePlanCopy';
 import { useUi } from '@/hooks/useUi';
 
-type BillingStatus = { available: boolean; sandbox?: boolean; active?: boolean; pending?: boolean; covered?: boolean; paidUntil?: string | null };
+type BillingStatus = { available: boolean; complimentary?: boolean; sandbox?: boolean; active?: boolean; pending?: boolean; covered?: boolean; paidUntil?: string | null };
 const billingFields = ['firstName', 'lastName', 'phone', 'address', 'city'] as const;
 const initialBilling = { firstName: '', lastName: '', phone: '', address: '', city: '' };
 const gatewayActions = new Set(['https://sandbox.payhere.lk/pay/checkout', 'https://www.payhere.lk/pay/checkout']);
@@ -129,6 +129,7 @@ export function ProCheckout({ currentPlan = false }: { currentPlan?: boolean }) 
       {payment === 'cancelled' && <AppText variant="small">{copy.checkoutCancelled}</AppText>}
       {status?.available ? (
         renews ? <Button label={copy.cancelRenewal} variant="secondary" loading={loading} onPress={cancel} />
+          : status.complimentary ? <Badge label="Complimentary access" tone="info" />
           : status.covered ? <AppText variant="small">{copy.cancelRenewalBody}</AppText>
           : <Button label={status.pending ? copy.verifyingPayment : copy.payHere} loading={loading} disabled={status.pending} onPress={() => { setError(''); setOpen(true); }} />
       ) : !currentPlan && <Badge label={copy.homePlusStatus} />}

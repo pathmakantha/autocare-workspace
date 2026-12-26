@@ -34,6 +34,7 @@ const en: PrivacyText = {
       body: [
         [
           'Account: your name, email address, an optional phone number, and your password stored only as a one-way hash (we cannot read it).',
+          'Buying a plan: your phone number, which we ask for before payment, the plan you chose and how far you got. Notes about unfinished purchases are deleted after 180 days. Your card details go only to Dodo Payments.',
           'Google sign-in: if you use it, your Google account’s name, email and a sign-in ID from Google.',
           'Vehicles: the details you enter, such as make, model, year, registration number, mileage, renewal dates and an optional photo.',
           'Records: service history, reminders, expenses, fuel fills, the photos of documents you add (such as insurance cards or revenue licences) and your Fuel Pass QR if you import it.',
@@ -42,6 +43,7 @@ const en: PrivacyText = {
         ],
         'We do not use advertising tools and we do not collect your location.',
         'On the website and the web app, Google Analytics counts visits: which pages are opened, roughly where from (country or city), and the type of device and browser. It does not receive your records, your email or your account details, and we have turned off Google signals and ad personalisation. If your browser sends a Do Not Track or Global Privacy Control signal, analytics is not loaded. The phone apps do not use it.',
+        'On the website and the plan page of the web app we may also use Microsoft Clarity, which records clicks, scrolling and page layout so we can see where people get stuck. What you type is always hidden, it sets no cookies, and it does not run on pages with your vehicles, documents or records. The same browser signals turn it off.',
       ],
     },
     {
@@ -51,6 +53,7 @@ const en: PrivacyText = {
           'To keep your records and show them on every device you sign in on.',
           'To remind you about renewals and services you set up.',
           'To keep your account secure: signing in, password resets and blocking repeated failed attempts.',
+          'To sell and support paid plans, which includes contacting you by email or phone if you start buying a plan and do not finish.',
         ],
         'We do not sell your data, share it for advertising, or use it for anything else.',
       ],
@@ -64,6 +67,8 @@ const en: PrivacyText = {
           'Neon: hosts the database your account data is kept in.',
           'Google Firebase: only if you sign in with Google.',
           'Google Analytics: visit statistics for the website and web app, as described above.',
+          'Microsoft Clarity: recordings of the website and plan page, as described above.',
+          'Dodo Payments: takes payments for paid plans. We send your name, email and country, and it collects your card details itself.',
         ],
         'Fuel prices come from the Ceylon Petroleum Corporation. That request does not include any of your data.',
       ],
@@ -129,6 +134,7 @@ const si: PrivacyText = {
       body: [
         [
           'ගිණුම: ඔබගේ නම, ඊමේල් ලිපිනය, අමතර දුරකථන අංකයක්, සහ එක්-මාර්ග හෑෂ් එකක් ලෙස පමණක් ගබඩා කළ මුරපදය (අපට එය කියවිය නොහැක).',
+          'සැලැස්මක් මිලදී ගැනීම: ගෙවීමට පෙර අප ඉල්ලන ඔබගේ දුරකථන අංකය, ඔබ තෝරාගත් සැලැස්ම සහ ඔබ ගිය පියවර. සම්පූර්ණ නොකළ මිලදී ගැනීම් පිළිබඳ සටහන් දින 180කට පසු මකා දැමේ. ඔබගේ කාඩ්පත් විස්තර යන්නේ Dodo Payments වෙත පමණි.',
           'Google පිවිසුම: ඔබ එය භාවිත කරන්නේ නම්, ඔබගේ Google ගිණුමේ නම, ඊමේල් සහ Google වෙතින් ලැබෙන පිවිසුම් හැඳුනුම්පතක්.',
           'වාහන: නිෂ්පාදකයා, මාදිලිය, වර්ෂය, ලියාපදිංචි අංකය, ධාවන දුර, අලුත් කිරීමේ දින සහ අමතර ඡායාරූපයක් වැනි ඔබ ඇතුළත් කරන විස්තර.',
           'වාර්තා: සේවා ඉතිහාසය, සිහිකැඳවීම්, වියදම්, ඉන්ධන පිරවීම්, ඔබ එක් කරන ලේඛනවල ඡායාරූප (රක්ෂණ කාඩ්පත් හෝ ආදායම් බලපත්‍ර වැනි) සහ ඔබ ආනයනය කරන්නේ නම් ඔබගේ ඉන්ධන පාස් QR.',
@@ -137,6 +143,7 @@ const si: PrivacyText = {
         ],
         'අපි දැන්වීම් මෙවලම් භාවිත නොකරන අතර ඔබගේ ස්ථානය එකතු නොකරමු.',
         'වෙබ් අඩවියේ සහ වෙබ් යෙදුමේ, Google Analytics මඟින් පැමිණීම් ගණන් කරයි: විවෘත කරන පිටු, දළ වශයෙන් කොහි සිටද (රට හෝ නගරය), සහ උපාංගයේ හා බ්‍රවුසරයේ වර්ගය. එයට ඔබගේ වාර්තා, ඊමේල් හෝ ගිණුම් තොරතුරු ලැබෙන්නේ නැත, තවද අපි Google signals සහ දැන්වීම් පුද්ගලීකරණය අක්‍රිය කර ඇත. ඔබගේ බ්‍රවුසරය Do Not Track හෝ Global Privacy Control සංඥාවක් යවන්නේ නම්, විශ්ලේෂණ පූරණය නොවේ. දුරකථන යෙදුම් එය භාවිත නොකරයි.',
+        'වෙබ් අඩවියේ සහ වෙබ් යෙදුමේ සැලසුම් පිටුවේ අප Microsoft Clarity ද භාවිත කළ හැක. එය ක්ලික් කිරීම්, අනුචලනය සහ පිටු සැකැස්ම පටිගත කරන අතර, මිනිසුන්ට අපහසු වන්නේ කොතැනදැයි දැකීමට එය උපකාරී වේ. ඔබ ටයිප් කරන දේ සැමවිටම සඟවා ඇත, එය කුකීස් භාවිත නොකරයි, ඔබගේ වාහන, ලේඛන හෝ වාර්තා ඇති පිටුවල එය ක්‍රියා නොකරයි. ඉහත බ්‍රවුසර සංඥාම එය ද අක්‍රිය කරයි.',
       ],
     },
     {
@@ -146,6 +153,7 @@ const si: PrivacyText = {
           'ඔබගේ වාර්තා තබා ගැනීමට සහ ඔබ පිවිසෙන සෑම උපාංගයකම පෙන්වීමට.',
           'ඔබ සකසන අලුත් කිරීම් සහ සේවා පිළිබඳ ඔබට මතක් කිරීමට.',
           'ඔබගේ ගිණුම ආරක්ෂිතව තබා ගැනීමට: පිවිසීම, මුරපද යළි සැකසීම සහ නැවත නැවත අසාර්ථක උත්සාහයන් අවහිර කිරීම.',
+          'ගෙවන සැලසුම් විකිණීමට සහ ඒවාට සහාය දීමට. ඔබ සැලැස්මක් මිලදී ගැනීම ආරම්භ කර සම්පූර්ණ නොකළහොත් ඊමේල් හෝ දුරකථනයෙන් ඔබව සම්බන්ධ කර ගැනීම ද මෙයට ඇතුළත් වේ.',
         ],
         'අපි ඔබගේ දත්ත විකුණන්නේ නැත, දැන්වීම් සඳහා බෙදා ගන්නේ නැත, වෙනත් කිසිවකට භාවිත කරන්නේද නැත.',
       ],
@@ -159,6 +167,8 @@ const si: PrivacyText = {
           'Neon: ඔබගේ ගිණුම් දත්ත තබා ඇති දත්ත ගබඩාවේ සත්කාරකත්වය.',
           'Google Firebase: ඔබ Google සමඟ පිවිසෙන්නේ නම් පමණි.',
           'Google Analytics: ඉහත විස්තර කළ පරිදි වෙබ් අඩවියේ සහ වෙබ් යෙදුමේ පැමිණීම් සංඛ්‍යාලේඛන.',
+          'Microsoft Clarity: ඉහත විස්තර කළ පරිදි වෙබ් අඩවියේ සහ සැලසුම් පිටුවේ පටිගත කිරීම්.',
+          'Dodo Payments: ගෙවන සැලසුම් සඳහා ගෙවීම් ලබා ගනී. අප ඔබගේ නම, ඊමේල් සහ රට යවන අතර, කාඩ්පත් විස්තර ලබා ගන්නේ එම සමාගමයි.',
         ],
         'ඉන්ධන මිල ලංකා ඛනිජ තෙල් නීතිගත සංස්ථාවෙන් ලැබේ. එම ඉල්ලීමට ඔබගේ කිසිදු දත්තයක් ඇතුළත් නොවේ.',
       ],
@@ -224,6 +234,7 @@ const ta: PrivacyText = {
       body: [
         [
           'கணக்கு: உங்கள் பெயர், மின்னஞ்சல் முகவரி, விருப்பத் தொலைபேசி எண், மற்றும் ஒருவழி ஹாஷாக மட்டுமே சேமிக்கப்படும் கடவுச்சொல் (அதை எங்களால் படிக்க முடியாது).',
+          'திட்டம் வாங்குதல்: கட்டணத்திற்கு முன் நாங்கள் கேட்கும் உங்கள் தொலைபேசி எண், நீங்கள் தேர்ந்தெடுத்த திட்டம் மற்றும் நீங்கள் சென்ற படி. முடிக்கப்படாத கொள்முதல் பற்றிய குறிப்புகள் 180 நாட்களுக்குப் பிறகு நீக்கப்படும். உங்கள் அட்டை விவரங்கள் Dodo Payments-க்கு மட்டுமே செல்லும்.',
           'Google உள்நுழைவு: நீங்கள் அதைப் பயன்படுத்தினால், உங்கள் Google கணக்கின் பெயர், மின்னஞ்சல் மற்றும் Google வழங்கும் உள்நுழைவு அடையாளம்.',
           'வாகனங்கள்: தயாரிப்பு, மாடல், ஆண்டு, பதிவு எண், ஓடிய தூரம், புதுப்பிப்புத் தேதிகள் மற்றும் விருப்பப் புகைப்படம் போன்ற நீங்கள் உள்ளிடும் விவரங்கள்.',
           'பதிவுகள்: சேவை வரலாறு, நினைவூட்டல்கள், செலவுகள், எரிபொருள் நிரப்புதல்கள், நீங்கள் சேர்க்கும் ஆவணங்களின் புகைப்படங்கள் (காப்பீட்டு அட்டைகள் அல்லது வருமான உரிமங்கள் போன்றவை) மற்றும் நீங்கள் இறக்குமதி செய்தால் உங்கள் எரிபொருள் அனுமதி QR.',
@@ -232,6 +243,7 @@ const ta: PrivacyText = {
         ],
         'நாங்கள் விளம்பரக் கருவிகளைப் பயன்படுத்துவதில்லை, உங்கள் இருப்பிடத்தைச் சேகரிப்பதில்லை.',
         'இணையதளத்திலும் வலைச் செயலியிலும், Google Analytics வருகைகளைக் கணக்கிடுகிறது: திறக்கப்படும் பக்கங்கள், தோராயமாக எங்கிருந்து (நாடு அல்லது நகரம்), சாதனம் மற்றும் உலாவியின் வகை. உங்கள் பதிவுகள், மின்னஞ்சல் அல்லது கணக்கு விவரங்கள் அதற்குச் செல்வதில்லை, Google signals மற்றும் விளம்பரத் தனிப்பயனாக்கத்தை நாங்கள் முடக்கியுள்ளோம். உங்கள் உலாவி Do Not Track அல்லது Global Privacy Control சமிக்ஞையை அனுப்பினால், பகுப்பாய்வு ஏற்றப்படாது. தொலைபேசிச் செயலிகள் அதைப் பயன்படுத்துவதில்லை.',
+        'இணையதளத்திலும் வலைச் செயலியின் திட்டப் பக்கத்திலும் Microsoft Clarity-ஐயும் நாங்கள் பயன்படுத்தலாம். மக்கள் எங்கே சிரமப்படுகிறார்கள் என்பதை அறிய, அது கிளிக்குகள், உருட்டல் மற்றும் பக்க அமைப்பைப் பதிவு செய்கிறது. நீங்கள் தட்டச்சு செய்வது எப்போதும் மறைக்கப்படும், அது குக்கீகளைப் பயன்படுத்தாது, உங்கள் வாகனங்கள், ஆவணங்கள் அல்லது பதிவுகள் உள்ள பக்கங்களில் இயங்காது. மேலே உள்ள அதே உலாவி சமிக்ஞைகள் அதையும் முடக்கும்.',
       ],
     },
     {
@@ -241,6 +253,7 @@ const ta: PrivacyText = {
           'உங்கள் பதிவுகளை வைத்திருக்கவும், நீங்கள் உள்நுழையும் ஒவ்வொரு சாதனத்திலும் காட்டவும்.',
           'நீங்கள் அமைக்கும் புதுப்பிப்புகள் மற்றும் சேவைகள் பற்றி நினைவூட்ட.',
           'உங்கள் கணக்கைப் பாதுகாப்பாக வைக்க: உள்நுழைவு, கடவுச்சொல் மீட்டமைப்பு மற்றும் தொடர்ச்சியான தோல்வி முயற்சிகளைத் தடுத்தல்.',
+          'கட்டணத் திட்டங்களை விற்கவும் ஆதரவளிக்கவும். நீங்கள் ஒரு திட்டத்தை வாங்கத் தொடங்கி முடிக்காவிட்டால் மின்னஞ்சல் அல்லது தொலைபேசி மூலம் உங்களைத் தொடர்புகொள்வதும் இதில் அடங்கும்.',
         ],
         'நாங்கள் உங்கள் தரவை விற்பதில்லை, விளம்பரத்திற்காகப் பகிர்வதில்லை, வேறு எதற்கும் பயன்படுத்துவதில்லை.',
       ],
@@ -254,6 +267,8 @@ const ta: PrivacyText = {
           'Neon: உங்கள் கணக்குத் தரவு வைக்கப்படும் தரவுத்தளத்தை வழங்குகிறது.',
           'Google Firebase: நீங்கள் Google மூலம் உள்நுழைந்தால் மட்டும்.',
           'Google Analytics: மேலே விவரிக்கப்பட்டபடி இணையதளம் மற்றும் வலைச் செயலிக்கான வருகைப் புள்ளிவிவரங்கள்.',
+          'Microsoft Clarity: மேலே விவரிக்கப்பட்டபடி இணையதளம் மற்றும் திட்டப் பக்கத்தின் பதிவுகள்.',
+          'Dodo Payments: கட்டணத் திட்டங்களுக்கான கட்டணங்களைப் பெறுகிறது. உங்கள் பெயர், மின்னஞ்சல் மற்றும் நாட்டை நாங்கள் அனுப்புகிறோம், அட்டை விவரங்களை அதுவே பெறுகிறது.',
         ],
         'எரிபொருள் விலைகள் இலங்கை பெற்றோலியக் கூட்டுத்தாபனத்திடமிருந்து வருகின்றன. அந்தக் கோரிக்கையில் உங்கள் தரவு எதுவும் இல்லை.',
       ],

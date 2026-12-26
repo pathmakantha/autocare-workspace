@@ -32,6 +32,10 @@ jobs:
       - run: yarn --cwd autocare-fe typecheck
       - run: yarn --cwd autocare-be install --frozen-lockfile
       - run: yarn --cwd autocare-be typecheck
+      - run: yarn --cwd autocare-be test:invitations
+      - run: yarn --cwd autocare-be test:billing
+        env:
+          BILLING_TEST_DATABASE_URL: postgresql://postgres:disposable@127.0.0.1:${{ job.services.postgres.ports[5432] }}/postgres
 
       - run: npm ci --prefix qa
       - run: npm test --prefix qa

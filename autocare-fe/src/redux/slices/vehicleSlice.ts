@@ -8,6 +8,10 @@ import { Vehicle, VehiclePayload } from '@/types/vehicle';
 interface VehicleState {
   vehicles: Vehicle[];
   accountPlan: 'free' | 'family';
+  planTier: 'free' | 'home' | 'homePlus';
+  vehicleLimit: number;
+  planLimits: { free: number; home: number; homePlus: number };
+  homePlusUntil: string | null;
   proUntil: string | null;
   attachmentPolicy: AttachmentPolicy | null;
   status: 'idle' | 'loading' | 'failed';
@@ -20,6 +24,10 @@ interface VehicleState {
 const initialState: VehicleState = {
   vehicles: [],
   accountPlan: 'free',
+  planTier: 'free',
+  vehicleLimit: 1,
+  planLimits: { free: 1, home: 3, homePlus: 10 },
+  homePlusUntil: null,
   proUntil: null,
   attachmentPolicy: null,
   status: 'idle',
@@ -39,8 +47,8 @@ function normalize(raw: any): Vehicle {
 }
 
 export const fetchVehicles = createAsyncThunk('vehicles/fetch', async () => {
-  const { data } = await apiClient.get<{ vehicles: Vehicle[]; plan?: 'family' | 'free'; proUntil?: string | null; attachmentPolicy?: AttachmentPolicy }>('/vehicles');
-  return { vehicles: data.vehicles.map(normalize), plan: data.plan ?? 'free', proUntil: data.proUntil ?? null, attachmentPolicy: data.attachmentPolicy ?? null };
+  const { data } = await apiClient.get<{ vehicles: Vehicle[]; plan?: 'family' | 'free'; planTier?: VehicleState['planTier']; vehicleLimit?: number; planLimits?: VehicleState['planLimits']; homePlusUntil?: string | null; proUntil?: string | null; attachmentPolicy?: AttachmentPolicy }>('/vehicles');
+  return { vehicles: data.vehicles.map(normalize), plan: data.plan ?? 'free', planTier: data.planTier ?? (data.plan === 'family' ? 'home' : 'free'), vehicleLimit: data.vehicleLimit ?? (data.plan === 'family' ? 3 : 1), planLimits: data.planLimits ?? initialState.planLimits, homePlusUntil: data.homePlusUntil ?? null, proUntil: data.proUntil ?? null, attachmentPolicy: data.attachmentPolicy ?? null };
 });
 
 export const createVehicle = createAsyncThunk<Vehicle, VehiclePayload, { rejectValue: { code: 'VEHICLE_LIMIT' } }>(
@@ -113,6 +121,10 @@ const vehicleSlice = createSlice({
       state.ownedSharedVehicleIds = [];
       state.vehicles = [];
       state.accountPlan = 'free';
+      state.planTier = 'free';
+      state.vehicleLimit = 1;
+      state.planLimits = initialState.planLimits;
+      state.homePlusUntil = null;
       state.proUntil = null;
       state.attachmentPolicy = null;
       state.status = 'idle';
@@ -138,6 +150,10 @@ const vehicleSlice = createSlice({
         state.loaded = true;
         state.vehicles = action.payload.vehicles;
         state.accountPlan = action.payload.plan;
+        state.planTier = action.payload.planTier;
+        state.vehicleLimit = action.payload.vehicleLimit;
+        state.planLimits = action.payload.planLimits;
+        state.homePlusUntil = action.payload.homePlusUntil;
         state.proUntil = action.payload.proUntil;
         state.attachmentPolicy = action.payload.attachmentPolicy;
       })
