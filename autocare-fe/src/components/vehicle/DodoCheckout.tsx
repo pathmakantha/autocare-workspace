@@ -14,6 +14,7 @@ import { useBillingCopy } from '@/i18n/billing';
 import { useAppSelector } from '@/redux/hooks';
 import { clarityEvent } from '@/utils/clarity';
 import { formatDate } from '@/utils/format';
+import { validPhone } from '@/utils/phone';
 
 /** Payment messages that concern the whole screen rather than one plan. */
 export function DodoNotices({ billing }: { billing: DodoBilling }) {
@@ -29,8 +30,6 @@ export function DodoNotices({ billing }: { billing: DodoBilling }) {
     </View>
   );
 }
-
-const validPhone = (value: string) => /^\+?[\d\s()-]+$/.test(value.trim()) && /^\d{9,15}$/.test(value.replace(/\D/g, ''));
 
 /** Asks for a phone number before the payment page. The email is the account's own. */
 function ContactStep({ offer, price, billing, onClose }: { offer: PlanOffer; price: string; billing: DodoBilling; onClose: () => void }) {

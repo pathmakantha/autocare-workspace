@@ -68,7 +68,7 @@ export function Pricing({ t, lang, standalone = false }: { t: Dict; lang: Locale
         </div>
         <div>
           <p className="pricing-quote">{copy.businessQuote}</p>
-          {enquiryLink && <a href={enquiryLink} className="btn btn-solid">{copy.requestQuote}</a>}
+          <a href={enquiryLink ?? `/${lang}/contact`} className="btn btn-solid">{copy.requestQuote}</a>
         </div>
       </article>}
     </section>

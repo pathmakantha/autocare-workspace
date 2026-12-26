@@ -4,6 +4,7 @@ import { useRefreshAccount } from '@/data/AccountDataContext';
 import { CarFront, Check, Layers3, Users } from 'lucide-react-native';
 import type { LucideIcon } from 'lucide-react-native';
 import { View } from 'react-native';
+import { BusinessRequest } from '@/components/vehicle/BusinessRequest';
 import { DodoCheckout, DodoNotices } from '@/components/vehicle/DodoCheckout';
 import { ProCheckout } from '@/components/vehicle/ProCheckout';
 import type { RootStackParamList } from '@/navigation/types';
@@ -111,8 +112,11 @@ export default function SubscriptionScreen() {
         </View>
 
         {showPlanPreview && <Card flat style={{ padding: space[4], flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: space[2] }}>
-          <AppText variant="title">RiyaLog Business</AppText>
-          <AppText variant="small" color="textMuted">{copy.businessQuote}</AppText>
+          <View style={{ gap: space[1] }}>
+            <AppText variant="title">RiyaLog Business</AppText>
+            <AppText variant="small" color="textMuted">{copy.businessQuote}</AppText>
+          </View>
+          <BusinessRequest />
         </Card>}
       </View>
     </Screen>

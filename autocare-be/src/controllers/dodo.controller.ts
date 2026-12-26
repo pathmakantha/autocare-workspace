@@ -13,6 +13,7 @@ import {
 } from '../billing/plans';
 import { alreadyHandled, beginEvent, failEvent, finishEvent, type BillingEventRef, type SyncOutcome } from '../billing/events';
 import { recordDodoPayments } from '../billing/ledger';
+import { phoneSchema } from '../utils/phone';
 import { webOrigin } from '../utils/webOrigin';
 
 /** The app's URL scheme (autocare-fe/app.json). */
@@ -248,7 +249,7 @@ export async function syncDodo(req: Request, res: Response) {
 const choiceSchema = z.object({ plan: z.enum(['home', 'homePlus']), period: z.enum(['month', 'year']) }).strict();
 const checkoutSchema = choiceSchema.extend({
   platform: z.enum(['web', 'native']),
-  phone: z.string().trim().max(32).regex(/^\+?[\d\s()-]+$/).refine((value) => /^\d{9,15}$/.test(value.replace(/\D/g, ''))),
+  phone: phoneSchema,
 }).strict();
 
 /** POST /api/billing/dodo/interest — a price was tapped and the contact step opened. */

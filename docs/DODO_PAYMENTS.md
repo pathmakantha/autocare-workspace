@@ -149,6 +149,13 @@ turn recordings off, set the GitHub environment variable `CLARITY_PROJECT_ID=off
   from the website into the app.
 - Browsers that send Global Privacy Control or Do Not Track are skipped.
 
+## Business price requests
+
+The Business row has a **Request a price** button. It asks for a phone number and the number of vehicles
+and emails the request to `support@riyalog.com`, with the customer's address as the reply address. It uses
+the API's existing email settings (`RESEND_API_KEY` or SMTP, and `MAIL_FROM`). On the website the button
+opens the contact page.
+
 ## Tests
 
 ```sh

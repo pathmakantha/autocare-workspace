@@ -18,6 +18,8 @@ Object.assign(process.env, {
   JWT_SECRET: randomBytes(48).toString('hex'),
   DATABASE_URL: databaseUrl ?? 'postgresql://unused:unused@127.0.0.1:1/unused',
   DATABASE_URL_UNPOOLED: databaseUrl ?? 'postgresql://unused:unused@127.0.0.1:1/unused',
+  RESEND_API_KEY: 'mail-key',
+  MAIL_FROM: 'noreply@example.test',
   RIYALOG_WEB_ORIGIN: 'https://stag.riyalog.com',
   DODO_PAYMENTS_ENVIRONMENT: 'live_mode',
   DODO_PAYMENTS_API_KEY: 'key',
@@ -88,7 +90,7 @@ test('only Dodo pages are accepted as checkout', () => {
 const DAY = 86_400_000;
 const run = randomBytes(4).toString('hex'); // Keeps IDs unique when the database is reused.
 process.env.ADMIN_EMAILS = `admin-${run}@example.test`;
-const fake = { products: {}, sessions: new Map(), subscriptions: new Map(), payments: new Map(), customers: 0, down: false, calls: [] };
+const fake = { products: {}, sessions: new Map(), subscriptions: new Map(), payments: new Map(), customers: 0, down: false, calls: [], mails: [] };
 const product = (usd, lkr, interval, price = {}, rest = {}) => ({
   pricing_mode: 'by_country', localized: [{ amount: lkr, currency: 'LKR', country_code: 'LK' }], ...rest,
   price: { type: 'recurring_price', currency: 'USD', price: usd, payment_frequency_count: 1, payment_frequency_interval: interval, trial_period_days: 0, discount: 0, ...price },
@@ -134,6 +136,10 @@ function dodoApi(method, url, body) {
 const realFetch = globalThis.fetch;
 globalThis.fetch = async (input, init = {}) => {
   const url = new URL(input);
+  if (url.hostname === 'api.resend.com') {
+    fake.mails.push(JSON.parse(init.body));
+    return new Response('{}', { status: fake.down ? 500 : 200 });
+  }
   if (!url.hostname.endsWith('dodopayments.com')) return realFetch(input, init);
   assert.equal(url.hostname, 'live.dodopayments.com');
   assert.equal(init.headers.Authorization, 'Bearer key');
@@ -522,6 +528,23 @@ test('subscriptions end to end', { skip: databaseUrl ? false : 'BILLING_TEST_DAT
     assert.equal(seen[bought.id], undefined);
     assert.equal(seen[busy.id], undefined, 'someone still paying is not listed');
     assert.ok(data.paid >= 1 && data.reachedPayment >= 3 && data.started >= 5);
+  });
+
+  await t.test('a Business price request is emailed to support', async () => {
+    const user = await newUser();
+    const send = (body, from = user) => api(from, 'POST', '/business-request', body);
+    const body = { phone: '+94 77 123 4567', vehicles: 25, message: 'Delivery vans' };
+    assert.equal((await send(body, null)).status, 401);
+    assert.equal((await send({ ...body, phone: '12' })).data.message, 'Enter a valid phone number');
+    assert.equal((await send({ ...body, vehicles: 0 })).data.message, 'Enter the number of vehicles');
+    assert.equal(fake.mails.length, 0);
+    assert.equal((await send(body)).status, 204);
+    const [mail] = fake.mails;
+    assert.deepEqual([mail.to, mail.reply_to], [['support@riyalog.com'], user.email]);
+    assert.match(mail.text, /Phone: \+94 77 123 4567\nVehicles: 25\n\nDelivery vans/);
+    fake.down = true;
+    assert.equal((await send(body)).status, 503, 'a failed email is never reported as sent');
+    fake.down = false;
   });
 
   await t.test('PayHere checkout refuses someone who has a Dodo subscription', async () => {
