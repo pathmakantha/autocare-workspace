@@ -286,6 +286,15 @@ model ProCheckout {
   checkoutSessionId String?
   /// Last subscription status reported by Dodo Payments (active, on_hold, ...).
   providerStatus    String?
+  /// A requested Dodo plan change, never an entitlement by itself.
+  changeProductId   String?
+  changePlan        String?
+  changePeriod      String?
+  changePaymentId   String?
+  changeEffectiveAt DateTime?
+  changeExpiresAt   DateTime?
+  upgradePaymentId  String?
+  upgradeBaseUntil  DateTime?
   createdAt       DateTime  @default(now())
   user            User      @relation(fields: [userId], references: [id], onDelete: Cascade)
 

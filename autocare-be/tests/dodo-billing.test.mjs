@@ -140,6 +140,23 @@ function dodoApi(method, url, body) {
   if (resource === 'subscriptions') {
     const subscription = fake.subscriptions.get(id);
     if (!subscription) return [404, {}];
+    if (action === 'change-plan' && method === 'DELETE') {
+      delete subscription.pendingProduct;
+      return [200, {}];
+    }
+    if (action === 'change-plan' && method === 'POST') {
+      assert.equal(body.on_payment_failure, 'prevent_change');
+      if (body.effective_at === 'immediately') {
+        assert.equal(body.proration_billing_mode, 'prorated_immediately_keep_cycle');
+        assert.equal(body.collect_via_payment_link, true);
+        const payment_id = `pay_change_${run}_${++fake.customers}`;
+        subscription.pendingProduct = body.product_id;
+        return [200, { payment_id, payment_link: 'https://checkout.dodopayments.com/session/change', expires_on: new Date(Date.now() + 1800000).toISOString() }];
+      }
+      assert.equal(body.effective_at, 'next_billing_date');
+      subscription.pendingProduct = body.product_id;
+      return [200, {}];
+    }
     if (method === 'PATCH') Object.assign(subscription, body);
     return [200, subscription];
   }
@@ -364,6 +381,63 @@ test('subscriptions end to end', { skip: databaseUrl ? false : 'BILLING_TEST_DAT
     const { user, payment } = await subscriber('homePlus', 'year');
     const until = new Date(ends(payment));
     assert.deepEqual(await access(user), { proUntil: until, homePlusUntil: until });
+  });
+
+  await t.test('upgrade requires the matching successful change payment and keeps the billing date', async () => {
+    const { user, subscription, payment } = await subscriber();
+    const result = await api(user, 'POST', '/dodo/change-plan', { plan: 'homePlus', platform: 'web' });
+    assert.equal(result.status, 200);
+    assert.match(result.data.checkoutUrl, /checkout\.dodopayments\.com/);
+    const order = await prisma.proCheckout.findFirstOrThrow({ where: { userId: user.id } });
+    assert.equal((await access(user)).homePlusUntil, null);
+    // A provider product change without the matching successful payment grants nothing.
+    subscription.product_id = 'pdt_plus_m';
+    const change = pay(subscription, start, 30, { payment_id: order.changePaymentId, status: 'failed' });
+    await deliver('payment.failed', change);
+    assert.equal((await access(user)).homePlusUntil, null);
+    change.status = 'succeeded';
+    await deliver('payment.succeeded', change);
+    assert.deepEqual((await access(user)).homePlusUntil, new Date(ends(payment)));
+    assert.equal((await api(user, 'GET', '/dodo')).data.subscription.plan, 'homePlus');
+    await deliver('subscription.plan_changed', subscription);
+    assert.equal((await api(user, 'GET', '/dodo')).data.subscription.plan, 'homePlus');
+  });
+
+  await t.test('a refunded upgrade stops Plus renewal and restores the paid Home period', async () => {
+    const { user, subscription, payment } = await subscriber();
+    await api(user, 'POST', '/dodo/change-plan', { plan: 'homePlus', platform: 'web' });
+    const order = await prisma.proCheckout.findFirstOrThrow({ where: { userId: user.id } });
+    subscription.product_id = 'pdt_plus_m';
+    const change = pay(subscription, start, 30, { payment_id: order.changePaymentId });
+    await deliver('payment.succeeded', change);
+    change.refund_status = 'full';
+    await deliver('refund.succeeded', change);
+    assert.equal(subscription.cancel_at_next_billing_date, true);
+    assert.deepEqual(await access(user), { proUntil: new Date(ends(payment)), homePlusUntil: null });
+    await deliver('subscription.updated', subscription);
+    assert.equal((await access(user)).homePlusUntil, null);
+  });
+
+  await t.test('downgrade waits for the next paid period', async () => {
+    const { user, subscription, payment } = await subscriber('homePlus');
+    assert.equal((await api(user, 'POST', '/dodo/change-plan', { plan: 'home', platform: 'web' })).status, 200);
+    assert.deepEqual((await access(user)).homePlusUntil, new Date(ends(payment)));
+    subscription.product_id = 'pdt_home_m';
+    await deliver('subscription.plan_changed', subscription);
+    assert.equal((await api(user, 'GET', '/dodo')).data.subscription.plan, 'homePlus');
+    const renewal = pay(subscription, start + 30 * DAY, 30);
+    await deliver('payment.succeeded', renewal);
+    assert.equal((await api(user, 'GET', '/dodo')).data.subscription.plan, 'home');
+    assert.deepEqual((await access(user)).homePlusUntil, new Date(ends(payment)));
+  });
+
+  await t.test('a cancelled renewal must be explicitly resumed before a plan change', async () => {
+    const { user, subscription } = await subscriber();
+    await api(user, 'DELETE', '/dodo');
+    assert.equal((await api(user, 'POST', '/dodo/change-plan', { plan: 'homePlus', platform: 'web' })).status, 409);
+    assert.equal((await api(user, 'POST', '/dodo/resume')).status, 200);
+    assert.equal(subscription.cancel_at_next_billing_date, false);
+    assert.equal((await api(user, 'POST', '/dodo/change-plan', { plan: 'homePlus', platform: 'web' })).status, 200);
   });
 
   await t.test('unsigned, altered and stale webhooks are rejected', async () => {

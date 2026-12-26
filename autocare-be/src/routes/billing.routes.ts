@@ -3,7 +3,7 @@ import { asyncHandler } from '../middleware/asyncHandler';
 import { requireAuth } from '../middleware/auth.middleware';
 import { billingLimiter, contactLimiter } from '../middleware/rateLimit.middleware';
 import { requestBusinessPrice } from '../controllers/businessRequest.controller';
-import { cancelDodoSubscription, choosePlan, dodoStatus, dodoWebhook, planPrices, startDodoCheckout, syncDodo } from '../controllers/dodo.controller';
+import { resumeDodoSubscription, changeDodoPlan, cancelDodoSubscription, choosePlan, dodoStatus, dodoWebhook, planPrices, startDodoCheckout, syncDodo } from '../controllers/dodo.controller';
 import { cancelProCheckout, payHereNotify, proCheckoutStatus, startProCheckout } from '../controllers/proCheckout.controller';
 
 import { prepaidNotify, prepaidStatus, simulatePrepaid, startPrepaid } from '../controllers/prepaid.controller';
@@ -23,6 +23,8 @@ router.post('/business-request', contactLimiter, requireAuth, asyncHandler(reque
 router.get('/dodo', requireAuth, asyncHandler(dodoStatus));
 router.post('/dodo/interest', billingLimiter, requireAuth, asyncHandler(choosePlan));
 router.post('/dodo/checkout', billingLimiter, requireAuth, asyncHandler(startDodoCheckout));
+router.post('/dodo/resume', billingLimiter, requireAuth, asyncHandler(resumeDodoSubscription));
+router.post('/dodo/change-plan', billingLimiter, requireAuth, asyncHandler(changeDodoPlan));
 router.post('/dodo/sync', billingLimiter, requireAuth, asyncHandler(syncDodo));
 router.delete('/dodo', billingLimiter, requireAuth, asyncHandler(cancelDodoSubscription));
 router.post('/dodo/webhook', raw({ type: () => true, limit: '512kb' }), asyncHandler(dodoWebhook));

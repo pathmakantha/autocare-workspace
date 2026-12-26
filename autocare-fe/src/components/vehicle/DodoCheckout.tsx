@@ -53,24 +53,28 @@ function ContactStep({ offer, price, billing, onClose }: { offer: PlanOffer; pri
   );
 }
 
-/** A paid period is never shortened or charged twice when switching plans. */
+/** Confirm provider plan changes before opening checkout or scheduling a downgrade. */
 export function DodoSwitch({ target, billing }: { target: PaidPlan | 'free'; billing: DodoBilling }) {
   const copy = useBillingCopy();
-  const ui = useUi();
   const confirm = useConfirm();
+  const ui = useUi();
   const subscription = billing.status?.subscription;
   if (!subscription || subscription.plan === target || !subscription.paidUntil || subscription.paymentFailed) return null;
-  if (!subscription.renews) return <AppText variant="small" color="textMuted">{copy.switchStopped}</AppText>;
-  const label = target === 'free' ? copy.switchFree : target === 'homePlus' ? copy.switchUpgrade : copy.switchDowngrade;
-  const change = async () => {
-    if (await confirm({
-      title: label,
-      confirmLabel: copy.switchConfirm,
-      body: (target === 'free' ? copy.switchFreeBody : copy.switchBody)
-        .replace('{date}', formatDate(subscription.paidUntil, ui, { year: true })),
-    })) await billing.cancel();
-  };
-  return <Button label={label} variant="secondary" loading={billing.busy === 'cancel'} disabled={!!billing.busy} onPress={change} />;
+  if (subscription.change) return null;
+  if (target === 'free') {
+    if (!subscription.renews) return null;
+    return <Button label={copy.switchFree} variant="secondary" disabled={!!billing.busy} onPress={async () => {
+      if (await confirm({ title: copy.switchFree, confirmLabel: copy.switchConfirm, body: copy.switchFreeBody
+        .replace('{date}', formatDate(subscription.paidUntil, ui, { year: true })) })) await billing.cancel();
+    }} />;
+  }
+  if (!subscription.renews) return null;
+  const upgrade = target === 'homePlus';
+  const label = upgrade ? copy.upgradePay : copy.switchDowngrade;
+  return <Button label={label} variant="secondary" loading={billing.busy === 'change'} disabled={!!billing.busy} onPress={async () => {
+    if (await confirm({ title: label, confirmLabel: upgrade ? copy.continue : copy.downgradeConfirm,
+      body: upgrade ? copy.upgradeBody : copy.downgradeBody })) await billing.change(target);
+  }} />;
 }
 
 /** Subscribe, renewal and cancellation controls inside one plan card. */
@@ -101,6 +105,10 @@ export function DodoCheckout({ plan, billing }: { plan: PaidPlan; billing: DodoB
             {(subscription.renews ? copy.renewsOn : copy.accessUntil).replace('{date}', date(subscription.paidUntil))}
           </AppText>}
         {status.test && <AppText variant="caption" color="textMuted">{copy.test}</AppText>}
+        {subscription.change?.plan === 'home' && subscription.change.effectiveAt &&
+          <AppText variant="small">{copy.scheduled.replace('{date}', date(subscription.change.effectiveAt))}</AppText>}
+        {!subscription.renews && subscription.paidUntil && <Button label={copy.resume} variant="secondary" disabled={!!busy}
+          onPress={async () => { if (await confirm({ title: copy.resume, confirmLabel: copy.resume, body: copy.resumeBody })) await billing.resume(); }} />}
         {subscription.renews && <Button label={copy.cancel} variant="secondary" loading={busy === 'cancel'} disabled={!!busy} onPress={cancel} />}
       </View>
     );

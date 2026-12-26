@@ -4,9 +4,9 @@ import { z } from 'zod';
 import prisma from '../prisma';
 import { recordFailedPayment, recordIntent, untracked } from '../billing/checkoutIntents';
 import {
-  CHECKOUT_ID_KEY, createCheckoutSession, createCustomer, dodoConfig, DodoError, dodoProductId, expireCheckoutSession,
-  getCheckoutSession, getPayment, getSubscription, listPayments, paidCurrency, paidUntil, PENDING_WINDOW_MS, productMatches,
-  stopRenewal, validWebhook, type DodoConfig,
+  CHECKOUT_ID_KEY, changeSubscriptionPlan, createCheckoutSession, createCustomer, dodoConfig, DodoError, dodoProductId, expireCheckoutSession,
+  getCheckoutSession, getPayment, getSubscription, isDodoCheckoutUrl, listPayments, paidCurrency, paidUntil, PENDING_WINDOW_MS, productMatches,
+  stopRenewal, resumeRenewal, cancelScheduledPlan, validWebhook, type DodoConfig,
 } from '../billing/dodo';
 import {
   BILLING_PERIODS, buyerCountry, currencyFor, PAID_PLANS, PLAN_PRICES, planPrice, type BillingPeriod, type PaidPlan, type PlanCurrency,
@@ -86,9 +86,17 @@ async function syncSubscription(config: DodoConfig, subscriptionId: string, hint
     ]);
     if (hinted && !payments.some((p) => p.payment_id === hinted.payment_id)) payments.push(hinted);
 
+    // A changed product is accepted only for a change requested by this account,
+    // and only after the provider proves payment for the change.
+    const changeMatches = !!order.changeProductId && subscription.product_id === order.changeProductId;
+    const changePaid = changeMatches && (order.changePlan === 'homePlus'
+      ? payments.some(p => p.payment_id === order.changePaymentId && p.subscription_id === subscriptionId &&
+          p.customer.customer_id === order.customerId && p.status === 'succeeded' && p.total_amount > 0 && p.refund_status !== 'full')
+      : !!order.changeEffectiveAt && !!paidUntil(payments, subscriptionId, order.customerId ?? '') &&
+          paidUntil(payments, subscriptionId, order.customerId ?? '')! > order.changeEffectiveAt);
     const namedCheckout = subscription.metadata?.[CHECKOUT_ID_KEY];
     if (subscription.subscription_id !== subscriptionId || !order.customerId || subscription.customer.customer_id !== order.customerId ||
-        subscription.product_id !== order.productId || subscription.quantity !== 1 ||
+        (subscription.product_id !== order.productId && !changePaid) || subscription.quantity !== 1 ||
         (namedCheckout !== undefined && namedCheckout !== order.id)) {
       report('Subscription does not match its checkout; no access granted', order.id);
       return null;
@@ -131,18 +139,36 @@ async function syncSubscription(config: DodoConfig, subscriptionId: string, hint
     const other = renews && await db.proCheckout.findFirst({
       where: { userId: order.userId, mode: config.mode, status: 'ACTIVE', id: { not: order.id } }, select: { id: true },
     });
+    const refundedUpgrade = !!order.upgradePaymentId && payments.some(p =>
+      p.payment_id === order.upgradePaymentId && p.customer.customer_id === order.customerId &&
+      p.subscription_id === subscriptionId && p.refund_status === 'full');
+    if (refundedUpgrade && renewing && !subscription.cancel_at_next_billing_date) {
+      await stopRenewal(config, subscriptionId, subscription.status);
+    }
+    const otherPaid = refundedUpgrade ? paidUntil(payments.filter(p => p.payment_id !== order.upgradePaymentId), subscriptionId, order.customerId) : null;
+    const keepPlus = !!otherPaid && !!order.upgradeBaseUntil && otherPaid > order.upgradeBaseUntil;
+    const appliedChange = changePaid && (order.changePlan === 'home' || order.changePlan === 'homePlus') &&
+      (order.changePeriod === 'month' || order.changePeriod === 'year');
     await db.proCheckout.update({ where: { id: order.id }, data: {
+      ...(appliedChange ? {
+        plan: order.changePlan!, period: order.changePeriod!, productId: order.changeProductId,
+        ...(order.changePlan === 'homePlus' ? { upgradePaymentId: order.changePaymentId, upgradeBaseUntil: order.paidUntil }
+          : { upgradePaymentId: null, upgradeBaseUntil: null }),
+        changeProductId: null, changePlan: null, changePeriod: null, changePaymentId: null, changeEffectiveAt: null, changeExpiresAt: null,
+      } : {}),
       subscriptionId,
       providerStatus: subscription.status,
       // The subscription may retain the USD base price for an LKR payment.
       ...(currency ? { currency } : {}),
-      status: renews && !other ? 'ACTIVE' : subscription.status === 'pending' ? order.status : 'STOPPED',
+      ...(refundedUpgrade && !keepPlus ? { plan: 'home' } : {}),
+      status: renews && !other && !refundedUpgrade ? 'ACTIVE' : subscription.status === 'pending' ? order.status : 'STOPPED',
       // Without a refund, a shorter list only means that Dodo has not listed a payment yet.
-      paidUntil: refunded ? paid : later(order.paidUntil, paid),
+      paidUntil: refundedUpgrade ? otherPaid : refunded ? paid : later(order.paidUntil, paid),
     } });
     const after = await coverage(db, order.userId, config.mode);
     const proUntil = nextAccess(user.proUntil, before.any, after.any);
-    const homePlusUntil = nextAccess(user.homePlusUntil, before.plus, after.plus);
+    const homePlusUntil = later(nextAccess(user.homePlusUntil, before.plus, after.plus),
+      appliedChange && order.changePlan === 'home' ? order.changeEffectiveAt : null);
     if (proUntil?.getTime() !== user.proUntil?.getTime() || homePlusUntil?.getTime() !== user.homePlusUntil?.getTime()) {
       await db.user.update({ where: { id: order.userId }, data: { proUntil, homePlusUntil } });
     }
@@ -241,6 +267,7 @@ async function sendStatus(req: Request, res: Response) {
       plan: current.plan, period: current.period, currency: current.currency,
       amount: planPrice(current.currency as PlanCurrency, current.plan as PaidPlan, current.period as BillingPeriod),
       renews: current.status === 'ACTIVE', paidUntil: current.paidUntil,
+      change: current.changePlan === 'home' ? { plan: current.changePlan, effectiveAt: current.changeEffectiveAt } : null,
       paymentFailed: current.status === 'ACTIVE' && ['past_due', 'on_hold'].includes(current.providerStatus ?? ''),
     } : null,
     pending: orders.some((o) => o.status === 'PENDING'),
@@ -353,6 +380,82 @@ export async function startDodoCheckout(req: Request, res: Response) {
   }
 }
 
+/** Change only a renewing Dodo subscription, using the same billing interval. */
+export async function changeDodoPlan(req: Request, res: Response) {
+  const parsed = z.object({ plan: z.enum(['home', 'homePlus']), platform: z.enum(['web', 'native']) }).strict().safeParse(req.body);
+  if (!parsed.success) return res.status(400).json({ message: 'Choose a valid plan' });
+  const config = dodoConfig();
+  if (!config) return res.status(503).json(unavailable);
+  const { plan, platform } = parsed.data;
+  const order = await prisma.proCheckout.findFirst({
+    where: { userId: req.userId, mode: config.mode, status: 'ACTIVE', subscriptionId: { not: null } },
+    orderBy: { createdAt: 'desc' },
+  });
+  if (!order?.subscriptionId || !order.customerId || !order.paidUntil || order.paidUntil <= new Date() || order.plan === plan)
+    return res.status(409).json({ message: 'No eligible renewing subscription was found' });
+  if (order.period !== 'month' && order.period !== 'year') return res.status(409).json(unavailable);
+  const productId = dodoProductId(plan, order.period);
+  if (!productId) return res.status(503).json(unavailable);
+  const upgrade = plan === 'homePlus';
+  try {
+    const sub = await getSubscription(config, order.subscriptionId);
+    if (sub.customer.customer_id !== order.customerId || sub.product_id !== order.productId ||
+        sub.status !== 'active' || sub.cancel_at_next_billing_date)
+      return res.status(409).json({ message: 'This subscription is not renewing. Resume it before changing plans.' });
+    if (!await productMatches(config, productId, plan, order.period)) return res.status(503).json(unavailable);
+    // Serialize requests and record the target before calling the provider. A retry
+    // replaces an unpaid link at Dodo; an in-progress or paid link is rejected there.
+    const claim = await prisma.proCheckout.updateMany({
+      where: { id: order.id, status: 'ACTIVE', productId: order.productId,
+        OR: [{ changeProductId: null }, ...(upgrade ? [{ changeProductId: productId,
+          OR: [{ changeExpiresAt: { not: null } }, { changeEffectiveAt: { lt: new Date(Date.now() - 60_000) } }] }] : [])] },
+      data: { changeProductId: productId, changePlan: plan, changePeriod: order.period,
+        changeExpiresAt: null, changeEffectiveAt: upgrade ? new Date() : order.paidUntil },
+    });
+    if (!claim.count) return res.status(409).json({ message: 'Another plan change is pending' });
+    const url = platform === 'native' ? NATIVE_PLAN_URL : new URL('/profile/plan', webOrigin()).href;
+    const result = await changeSubscriptionPlan(config, order.subscriptionId, productId, upgrade, `${url}?payment=upgrade`);
+    if (upgrade) {
+      if (!result.payment_id || !result.payment_link || !isDodoCheckoutUrl(result.payment_link))
+        throw new Error('Dodo did not return a valid payment link');
+      await prisma.proCheckout.update({ where: { id: order.id }, data: { changePaymentId: result.payment_id, changeExpiresAt: result.expires_on ? new Date(result.expires_on) : null } });
+      return res.set('Cache-Control', 'no-store').json({ checkoutUrl: result.payment_link });
+    }
+    return sendStatus(req, res);
+  } catch (error) {
+    console.error('[dodo] Plan change failed:', (error as Error).message.slice(0, 200));
+    return res.status(503).json({ message: 'Plan change could not be confirmed. Please try again.' });
+  }
+}
+
+/** Explicitly resume a scheduled cancellation before changing its plan. */
+export async function resumeDodoSubscription(req: Request, res: Response) {
+  const config = dodoConfig();
+  if (!config) return res.status(503).json(unavailable);
+  const order = await prisma.proCheckout.findFirst({
+    where: { userId: req.userId, mode: config.mode, status: 'STOPPED',
+      paidUntil: { gt: new Date() }, subscriptionId: { not: null } },
+    orderBy: { createdAt: 'desc' },
+  });
+  if (!order?.subscriptionId || !order.customerId ||
+      !PAID_PLANS.includes(order.plan as PaidPlan) || !BILLING_PERIODS.includes(order.period as BillingPeriod) ||
+      dodoProductId(order.plan as PaidPlan, order.period as BillingPeriod) !== order.productId)
+    return res.status(409).json({ message: 'This subscription cannot be resumed' });
+  try {
+    if (order.upgradePaymentId && (await getPayment(config, order.upgradePaymentId)).refund_status === 'full')
+      return res.status(409).json({ message: 'This subscription cannot be resumed' });
+    const sub = await getSubscription(config, order.subscriptionId);
+    if (sub.customer.customer_id !== order.customerId || sub.product_id !== order.productId ||
+        sub.status !== 'active' || !sub.cancel_at_next_billing_date)
+      return res.status(409).json({ message: 'This subscription cannot be resumed' });
+    await resumeRenewal(config, order.subscriptionId);
+    await syncSubscription(config, order.subscriptionId);
+    return sendStatus(req, res);
+  } catch {
+    return res.status(503).json({ message: 'Resume could not be confirmed. Please try again.' });
+  }
+}
+
 /** DELETE /api/billing/dodo — stops renewal; paid access stays until its end date. */
 export async function cancelDodoSubscription(req: Request, res: Response) {
   const config = dodoConfig();
@@ -361,7 +464,16 @@ export async function cancelDodoSubscription(req: Request, res: Response) {
     where: { userId: req.userId, mode: config.mode, status: 'ACTIVE', subscriptionId: { not: null } }, orderBy: { createdAt: 'desc' },
   });
   if (!order?.subscriptionId) return res.status(404).json({ message: 'No renewing subscription was found' });
+  if (order.changePlan === 'homePlus' && (!order.changeExpiresAt || order.changeExpiresAt > new Date())) {
+    return res.status(409).json({ message: 'Finish or retry the pending upgrade before cancelling. Its payment link must expire first.' });
+  }
   try {
+    if (order.changePlan === 'home') {
+      await cancelScheduledPlan(config, order.subscriptionId);
+      await prisma.proCheckout.update({ where: { id: order.id }, data: {
+        changeProductId: null, changePlan: null, changePeriod: null, changeEffectiveAt: null, changePaymentId: null,
+      } });
+    }
     const subscription = await getSubscription(config, order.subscriptionId);
     if (RENEWING.includes(subscription.status) && !subscription.cancel_at_next_billing_date) {
       await stopRenewal(config, order.subscriptionId, subscription.status);
