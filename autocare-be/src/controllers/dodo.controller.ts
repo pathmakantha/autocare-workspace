@@ -5,7 +5,7 @@ import prisma from '../prisma';
 import { recordFailedPayment, recordIntent, untracked } from '../billing/checkoutIntents';
 import {
   CHECKOUT_ID_KEY, createCheckoutSession, createCustomer, dodoConfig, DodoError, dodoProductId, expireCheckoutSession,
-  getCheckoutSession, getPayment, getSubscription, listPayments, paidUntil, PENDING_WINDOW_MS, productMatches,
+  getCheckoutSession, getPayment, getSubscription, listPayments, paidCurrency, paidUntil, PENDING_WINDOW_MS, productMatches,
   stopRenewal, validWebhook, type DodoConfig,
 } from '../billing/dodo';
 import {
@@ -113,6 +113,7 @@ async function syncSubscription(config: DodoConfig, subscriptionId: string, hint
     }
 
     const paid = paidUntil(payments, subscriptionId, order.customerId);
+    const currency = paidCurrency(payments, subscriptionId, order.customerId);
     const renewing = RENEWING.includes(subscription.status);
     const rebinding = order.subscriptionId !== subscriptionId;
     // A declined first attempt leaves a dead subscription behind. Leave the checkout open for the next attempt.
@@ -133,8 +134,8 @@ async function syncSubscription(config: DodoConfig, subscriptionId: string, hint
     await db.proCheckout.update({ where: { id: order.id }, data: {
       subscriptionId,
       providerStatus: subscription.status,
-      // A buyer of unknown country picks it on Dodo's page, which can change the currency.
-      ...(subscription.currency in PLAN_PRICES ? { currency: subscription.currency } : {}),
+      // The subscription may retain the USD base price for an LKR payment.
+      ...(currency ? { currency } : {}),
       status: renews && !other ? 'ACTIVE' : subscription.status === 'pending' ? order.status : 'STOPPED',
       // Without a refund, a shorter list only means that Dodo has not listed a payment yet.
       paidUntil: refunded ? paid : later(order.paidUntil, paid),
