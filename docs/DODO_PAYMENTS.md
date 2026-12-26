@@ -82,7 +82,7 @@ Developer > Webhooks > Add endpoint:
 - Test mode: `https://riyalog-staging-api.vercel.app/api/billing/dodo/webhook`
 - Live mode: `https://autocare-be.vercel.app/api/billing/dodo/webhook`
 
-Select all `payment.*` and `subscription.*` events and `refund.succeeded`. Other events are accepted
+Select all `payment.*`, `subscription.*` and `dispute.*` events and `refund.succeeded`. Other events are accepted
 and ignored.
 
 ## 4. Website and app flags
@@ -101,8 +101,8 @@ cancel their plan in the native app.
 ## 5. Release order
 
 1. Back up the database and run `npx prisma migrate deploy` in `autocare-be` against **staging**.
-   Migration `20261226100000_dodo_subscriptions` only adds columns with defaults and one table, so the
-   version already running keeps working.
+   Migrations `20261226100000_dodo_subscriptions` and `20261226110000_checkout_intents` only add columns
+   with defaults and tables, so the version already running keeps working.
 2. Set the test-mode variables on the staging API, deploy it, and add the test webhook.
 3. On `stag.riyalog.com`, buy each plan with a Dodo test card, from Sri Lanka and
    through a VPN in another country, then check: the price and currency are right, the plan and vehicle limit
@@ -129,6 +129,25 @@ Nothing in the repository deploys the API or runs migrations automatically.
   complimentary access, or a payment in progress. If two payment pages are both paid anyway, the
   second subscription is set not to renew and the log asks for a refund review.
 - Moving between Home and Home Plus means cancelling and subscribing again when the period ends.
+
+## Drop-offs
+
+Tapping a price opens a step that shows the account email and asks for a phone number, which is
+required and saved to the profile. The API records each attempt in `CheckoutIntent`. The admin
+dashboard's **Checkout** tab lists people who chose a plan and did not pay, with their email, phone and
+where they stopped: contact details, payment page or a failed payment. People are listed after 30
+minutes without progress, and records older than 180 days are deleted. Visitors who are not signed in
+are not listed, because there is no account to name.
+
+**Microsoft Clarity** shows recordings of how people use the website and the plan page. The project ID
+(public) is in `autocare-fe/scripts/deploy-web-cloudflare.sh` and is used for production builds only. To
+turn recordings off, set the GitHub environment variable `CLARITY_PROJECT_ID=off` on `prod` and release.
+
+- In the web app it runs on the Subscription screen only, with everything outside the plan cards masked.
+  The native apps do not include it.
+- It is told not to use cookies, so each page counts as a separate visit: a recording does not continue
+  from the website into the app.
+- Browsers that send Global Privacy Control or Do Not Track are skipped.
 
 ## Tests
 

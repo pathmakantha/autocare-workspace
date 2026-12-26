@@ -193,7 +193,8 @@ export async function listAdminPlans(req: Request, res: Response) {
     billing: id === 'home' || id === 'homePlus'
       ? (Object.keys(PLAN_PRICES) as PlanCurrency[]).map((currency) => {
         const { month, year } = PLAN_PRICES[currency][id];
-        return `${currency} ${month.toLocaleString('en')}/month or ${year.toLocaleString('en')}/year`;
+        const text = (price: number) => price.toLocaleString('en', { minimumFractionDigits: Number.isInteger(price) ? 0 : 2 });
+        return `${currency} ${text(month)}/month or ${text(year)}/year`;
       }).join(' · ') : 'Free',
   })), canManage: isSuperAdminEmail(actor?.email) });
 }

@@ -7,7 +7,16 @@
 const RAW_ID = process.env.EXPO_PUBLIC_GA_MEASUREMENT_ID;
 const ID = (RAW_ID ?? '').trim();
 
+/** Dodo Payments adds the buyer's email and payment IDs to the return address. No analytics tool may see them. */
+function dropPaymentDetails() {
+  const url = new URL(window.location.href);
+  if (url.pathname !== '/profile/plan') return;
+  for (const name of ['email', 'payment_id', 'subscription_id', 'status', 'license_key']) url.searchParams.delete(name);
+  if (url.href !== window.location.href) window.history.replaceState(window.history.state, '', url.href);
+}
+
 export function startAnalytics(): void {
+  if (typeof window !== 'undefined') dropPaymentDetails();
   // Local development (expo start) never reports.
   if (process.env.NODE_ENV !== 'production' || !/^G-[A-Z0-9]+$/.test(ID) || typeof window === 'undefined') return;
   const w = window as Window & { dataLayer?: unknown[]; gtag?: (...args: unknown[]) => void };

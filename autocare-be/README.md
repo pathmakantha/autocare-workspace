@@ -61,7 +61,8 @@ Set `API_URL` to the public backend URL for unsubscribe links. Vercel deployment
 
 ### Admin users and plan settings
 
-The existing Admin dashboard has Users and Plans tabs; every endpoint is protected by
+The Admin dashboard also covers subscriptions, payments and billing health; setup and rules are in
+[docs/ADMIN_PANEL.md](../docs/ADMIN_PANEL.md). Every endpoint is protected by
 `ADMIN_EMAILS`. Optionally define `SUPER_ADMIN_EMAILS` as a subset for mutations;
 if absent, existing allowlisted owners retain write access. Set it to an empty string
 to disable mutations. Apply the Prisma migration before deploying the API.

@@ -7,11 +7,13 @@ import { listAdminUsers, getAdminUser, changeAdminUserPlan, changeAdminUserStatu
 import {
   billingHealth, billingSummary, getPayouts, listAudit, listEvents, listPayments, listSubscriptions, retryEvent, reviewEvent, syncCheckout,
 } from '../controllers/adminBilling.controller';
+import { listDropOffs } from '../controllers/adminDropOffs.controller';
 import { billingLimiter, forgotPasswordLimiter } from '../middleware/rateLimit.middleware';
 
 const router = Router();
 router.use(requireAuth, requireAdmin, (_req, res, next) => { res.set('Cache-Control', 'no-store'); next(); });
 router.get('/stats', asyncHandler(adminStats));
+router.get('/drop-offs', asyncHandler(listDropOffs));
 router.get('/users', asyncHandler(listAdminUsers));
 router.get('/users/:id', asyncHandler(getAdminUser));
 router.patch('/users/:id/plan', requireSuperAdmin, asyncHandler(changeAdminUserPlan));

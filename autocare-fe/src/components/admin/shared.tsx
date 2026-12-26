@@ -98,7 +98,7 @@ export function Stat({ label, value, hint, danger }: { label: string; value: str
   return (
     <Card style={{ flexBasis: isMobile ? '46%' : '22%', flexGrow: 1 }} padding={space[4]}>
       <AppText variant="small" color="textMuted">{label}</AppText>
-      <AppText variant={value.length > 12 ? 'h2' : 'metric'} color={danger ? 'dangerText' : 'text'} style={{ marginTop: space[1] }}>{value}</AppText>
+      <AppText variant={!/\d/.test(value) ? 'title' : value.length > 12 ? 'h2' : 'metric'} color={danger ? 'dangerText' : 'text'} style={{ marginTop: space[1] }}>{value}</AppText>
       {!!hint && <AppText variant="caption" color="textMuted" style={{ marginTop: space[1] }}>{hint}</AppText>}
     </Card>
   );
@@ -115,7 +115,7 @@ export function LoadError({ error, onRetry }: { error: unknown; onRetry: () => v
 
 export function Filter<T extends string>({ label, options, value, onChange }: { label: string; options: { value: T; label: string }[]; value: T; onChange: (value: T) => void }) {
   return (
-    <View style={{ gap: space[2] }}>
+    <View style={{ gap: space[2], maxWidth: '100%' }}>
       <AppText variant="label">{label}</AppText>
       <ChipGroup options={options} selected={[value]} onChange={([next]) => onChange(next)} accessibilityLabel={label} />
     </View>
@@ -125,11 +125,12 @@ export function Filter<T extends string>({ label, options, value, onChange }: { 
 export function SearchBox({ label, hint, onSearch }: { label: string; hint: string; onSearch: (value: string) => void }) {
   const t = useAdminCopy();
   const [input, setInput] = useState('');
+  const { isMobile } = useBreakpoint();
   const submit = () => onSearch(input.trim());
   return (
     <View>
       <TextField label={label} placeholder={hint} value={input} onChangeText={setInput} onSubmitEditing={submit} autoCapitalize="none" autoCorrect={false} returnKeyType="search" maxLength={100} />
-      <Button label={t.search} icon={Search} size="md" onPress={submit} />
+      <Button label={t.search} icon={Search} size="md" fullWidth={isMobile} onPress={submit} />
     </View>
   );
 }

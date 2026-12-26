@@ -3,10 +3,10 @@ import { useAppSelector } from '@/redux/hooks';
 /** Copy for the owner's admin panel. Provider IDs, codes and error text from the server stay as they are. */
 const en = {
   title: 'Admin dashboard', entrySub: 'Users, billing, plans and costs', updated: 'Updated {time}', profile: 'Profile', admin: 'Admin',
-  tabs: { overview: 'Overview', users: 'Users', subscriptions: 'Subscriptions', payments: 'Payments', health: 'Billing health', plans: 'Plans', audit: 'Audit log' },
+  tabs: { overview: 'Overview', users: 'Users', subscriptions: 'Subscriptions', payments: 'Payments', dropoffs: 'Checkout', health: 'Billing health', plans: 'Plans', audit: 'Audit log' },
   live: 'Live', test: 'Test', environment: 'Records', testNotice: 'Test records. No real money is involved.',
   all: 'All', allPlans: 'All plans', search: 'Search', previous: 'Previous', next: 'Next', page: 'Page {page} of {pages}',
-  results: '{n} results', readOnly: 'Read only', loadFailed: 'Could not load this', actionFailed: 'Could not complete this action', back: 'Back',
+  results: 'Results: {n}', readOnly: 'Read only', notAdmin: 'This page is only for RiyaLog admins', notAdminHint: 'Sign in with an admin account to open it.', loadFailed: 'Could not load this', actionFailed: 'Could not complete this action', back: 'Back',
   plans: { free: 'Free', home: 'Home', homePlus: 'Home Plus' }, planName: { free: 'Free', home: 'RiyaLog Home', homePlus: 'RiyaLog Home Plus' },
   periods: { month: 'Monthly', year: 'Yearly' }, perMonth: 'per month',
   providers: { dodo: 'Dodo Payments', payhere: 'PayHere' }, unknown: 'Not available', deletedUser: 'Deleted account',
@@ -32,13 +32,13 @@ const en = {
   // Users
   activeAccounts: 'Active accounts', suspended: 'Suspended', active: 'Active', paidTier: 'On a paid plan', searchUsers: 'Search users', searchUsersHint: 'Name, email or phone',
   accountStatus: 'Account status', plan: 'Plan', subscription: 'Subscription', registered: 'Registered', anyTime: 'Any time', days: '{n} days', noUsers: 'No users match these filters.',
-  user: 'User', status: 'Status', manage: 'Manage {name}', vehicleCount: '{n} of {limit} vehicles', limitExceeded: 'Over the limit', userDetails: 'User details', complimentary: 'Complimentary',
+  user: 'User', status: 'Status', manage: 'Manage {name}', vehicleCount: '{n} of {limit}', limitExceeded: 'Over the limit', userDetails: 'User details', complimentary: 'Complimentary',
   subFilter: { all: 'All', active: 'Renewing', past_due: 'Payment failed', cancelling: 'Cancelled, still paid', complimentary: 'Complimentary', none: 'No subscription' },
   account: 'Account', phone: 'Phone', accessUntil: 'Access until', noExpiry: 'No expiry',
   billingLocked: 'This account has a subscription, an unfinished payment or paid time left, so its plan cannot be changed by hand.',
   changePlan: 'Change plan', revoke: 'Remove complimentary plan', suspend: 'Suspend account', reactivate: 'Reactivate account', sendReset: 'Send password reset email',
   noVehicles: 'No vehicles registered.', noSubscriptions: 'No subscriptions.', noPayments: 'No payments.', noAudit: 'No admin actions recorded.', auditSection: 'Admin actions',
-  current: 'Now: {plan}, {n} vehicles', noCharge: 'Complimentary access. The user is not charged.', terms: { monthly: 'Monthly', yearly: 'Yearly', custom: 'Custom' },
+  current: 'Now: {plan}. Vehicles: {n}', noCharge: 'Complimentary access. The user is not charged.', terms: { monthly: 'Monthly', yearly: 'Yearly', custom: 'Custom' },
   expires: 'Access until (Sri Lanka date)', expiresError: 'Choose a future date', customLimit: 'Custom vehicle limit', planDefault: 'Use the plan limit', limitError: 'Enter a whole number from 1 to 100',
   dataKept: 'Vehicles and records are never deleted. On Free, vehicles over the limit are locked until the user upgrades.', notify: 'Tell the user by email',
   review: 'Review change', confirmPlan: 'Confirm this change', confirmPlanBody: '{name} moves from {from} to {to}.', confirmUntil: 'Access ends on {date}.', confirmEmail: 'An email will be sent to {email}.', confirmNoEmail: 'No email will be sent.', savePlan: 'Confirm and save',
@@ -58,6 +58,10 @@ const en = {
   payStates: { all: 'All', succeeded: 'Paid', failed: 'Failed', cancelled: 'Cancelled', pending: 'Pending', processing: 'Processing', requires_action: 'Waiting for customer', refunded: 'Refunded', disputed: 'Disputed' } as Record<string, string>,
   payment: 'Payment', paidOn: 'Date', paymentId: 'Payment ID', tax: 'Tax included', refund: { none: 'No refund', partial: 'Partly refunded', full: 'Refunded', unknown: 'Refunded, amount not reported' } as Record<string, string>,
   dispute: 'Dispute', failure: 'Failure code', settled: 'Settled amount', fee: 'Provider fee', net: 'Net after fee', notReported: 'Not reported yet', netMissing: 'Dodo reports net money as payouts, not per payment.',
+
+  // Checkout drop-offs
+  dropOffs: { title: 'Checkout drop-offs', testOnly: 'Test checkouts only.', started: 'Chose a plan', reached: 'Reached payment page', paid: 'Paid', none: 'Nobody left checkout in this period.', noPhone: 'No phone number', latest: 'Showing the latest {n} of {total}.',
+    stops: { contact: 'Left at contact details', payment: 'Left at payment page', failed: 'Payment failed' } },
 
   // Health
   connections: 'Connections', connected: 'Connected', notConnected: 'Not connected', products: '{n} of {total} plan products set', lastEvent: 'Last webhook', never: 'None received',
@@ -85,7 +89,7 @@ const en = {
   } as Record<string, string>, providerError: 'The provider answered with an error ({code}).',
 
   // Plans and audit
-  plansTitle: 'Plan settings', plansSub: 'Default vehicle limits and complimentary access. Prices are set in the code and in Dodo.', grantsOn: 'Complimentary access allowed', grantsOff: 'Complimentary access off', vehiclesN: '{n} vehicles',
+  plansTitle: 'Plan settings', plansSub: 'Default vehicle limits and complimentary access. Prices are set in the code and in Dodo.', grantsOn: 'Complimentary access allowed', grantsOff: 'Complimentary access off', vehiclesN: 'Vehicles: {n}',
   editPlan: 'Edit settings', defaultLimit: 'Vehicle limit', allowGrants: 'Allow complimentary access', saveSettings: 'Save settings', planSettingsSaved: 'Plan settings updated.',
   limitWarning: 'This applies to every account on the plan without its own limit. No vehicles are deleted and billing does not change.',
   noAuditYet: 'No admin actions yet.', by: 'By {email}', actions: {
@@ -97,10 +101,10 @@ export type AdminCopy = typeof en;
 
 const si: AdminCopy = {
   title: 'පරිපාලක පුවරුව', entrySub: 'පරිශීලකයන්, ගෙවීම්, සැලසුම් සහ වියදම්', updated: 'යාවත්කාලීන කළේ {time}', profile: 'පැතිකඩ', admin: 'පරිපාලක',
-  tabs: { overview: 'සාරාංශය', users: 'පරිශීලකයන්', subscriptions: 'දායකත්ව', payments: 'ගෙවීම්', health: 'ගෙවීම් තත්ත්වය', plans: 'සැලසුම්', audit: 'ක්‍රියා සටහන්' },
+  tabs: { overview: 'සාරාංශය', users: 'පරිශීලකයන්', subscriptions: 'දායකත්ව', payments: 'ගෙවීම්', dropoffs: 'ගෙවීමට පෙර', health: 'ගෙවීම් තත්ත්වය', plans: 'සැලසුම්', audit: 'ක්‍රියා සටහන්' },
   live: 'සැබෑ', test: 'පරීක්ෂණ', environment: 'වාර්තා', testNotice: 'පරීක්ෂණ වාර්තා. සැබෑ මුදල් සම්බන්ධ නැත.',
   all: 'සියල්ල', allPlans: 'සියලු සැලසුම්', search: 'සොයන්න', previous: 'පෙර', next: 'ඊළඟ', page: 'පිටුව {page} / {pages}',
-  results: 'ප්‍රතිඵල {n}', readOnly: 'බැලීමට පමණයි', loadFailed: 'පූරණය කළ නොහැකි විය', actionFailed: 'මෙය සිදු කළ නොහැකි විය', back: 'ආපසු',
+  results: 'ප්‍රතිඵල {n}', readOnly: 'බැලීමට පමණයි', notAdmin: 'මෙම පිටුව RiyaLog පරිපාලකයින්ට පමණයි', notAdminHint: 'විවෘත කිරීමට පරිපාලක ගිණුමකින් පිවිසෙන්න.', loadFailed: 'පූරණය කළ නොහැකි විය', actionFailed: 'මෙය සිදු කළ නොහැකි විය', back: 'ආපසු',
   plans: { free: 'Free', home: 'Home', homePlus: 'Home Plus' }, planName: { free: 'Free', home: 'RiyaLog Home', homePlus: 'RiyaLog Home Plus' },
   periods: { month: 'මාසික', year: 'වාර්ෂික' }, perMonth: 'මසකට',
   providers: { dodo: 'Dodo Payments', payhere: 'PayHere' }, unknown: 'ලබා ගත නොහැක', deletedUser: 'මකා දැමූ ගිණුම',
@@ -149,6 +153,9 @@ const si: AdminCopy = {
   payment: 'ගෙවීම', paidOn: 'දිනය', paymentId: 'ගෙවීම් ID', tax: 'ඇතුළත් බදු', refund: { none: 'ආපසු ගෙවීමක් නැත', partial: 'කොටසක් ආපසු ගෙවා ඇත', full: 'ආපසු ගෙවා ඇත', unknown: 'ආපසු ගෙවා ඇත, මුදල වාර්තා කර නැත' },
   dispute: 'ආරවුල', failure: 'අසාර්ථක වීමේ කේතය', settled: 'පියවූ මුදල', fee: 'සැපයුම්කරු ගාස්තුව', net: 'ගාස්තුවට පසු ශුද්ධ මුදල', notReported: 'තවම වාර්තා කර නැත', netMissing: 'Dodo ශුද්ධ මුදල පෙන්වන්නේ බැංකු ගෙවීම් ලෙසයි, එක් එක් ගෙවීමට නොවේ.',
 
+  dropOffs: { title: 'ගෙවීම සම්පූර්ණ නොකළ අය', testOnly: 'පරීක්ෂණ ගෙවීම් පමණයි.', started: 'සැලසුමක් තේරූ අය', reached: 'ගෙවීම් පිටුවට ගිය අය', paid: 'ගෙවූ අය', none: 'මෙම කාලය තුළ ගෙවීම අතහැර ගිය කිසිවෙකු නැත.', noPhone: 'දුරකථන අංකයක් නැත', latest: '{total} න් නවතම {n} පෙන්වයි.',
+    stops: { contact: 'සම්බන්ධතා තොරතුරු ළඟදී නතර විය', payment: 'ගෙවීම් පිටුවේදී නතර විය', failed: 'ගෙවීම අසාර්ථකයි' } },
+
   connections: 'සම්බන්ධතා', connected: 'සම්බන්ධයි', notConnected: 'සම්බන්ධ නැත', products: 'සැලසුම් නිෂ්පාදන {total}න් {n} සකසා ඇත', lastEvent: 'අවසන් webhook', never: 'කිසිවක් ලැබී නැත',
   issues: 'පරීක්ෂා කළ යුතු දේ', noIssues: 'ගෙවීම් සහ ප්‍රවේශය අතර ගැටුම් නැත.', eventsSection: 'Webhook සිදුවීම්', noEvents: 'මෙහි සිදුවීම් නැත.', searchEvents: 'සිදුවීම් සොයන්න', searchEventsHint: 'සම්පූර්ණ සිදුවීම්, ගෙවීම් හෝ දායකත්ව ID',
   eventFilter: { attention: 'අවධානය අවශ්‍ය', failed: 'අසාර්ථක', processed: 'සැකසූ', ignored: 'නොසලකා හළ', all: 'සියල්ල' },
@@ -184,10 +191,10 @@ const si: AdminCopy = {
 
 const ta: AdminCopy = {
   title: 'நிர்வாகப் பலகை', entrySub: 'பயனர்கள், கட்டணங்கள், திட்டங்கள், செலவுகள்', updated: 'புதுப்பித்தது {time}', profile: 'சுயவிவரம்', admin: 'நிர்வாகம்',
-  tabs: { overview: 'சுருக்கம்', users: 'பயனர்கள்', subscriptions: 'சந்தாக்கள்', payments: 'கட்டணங்கள்', health: 'கட்டண நிலை', plans: 'திட்டங்கள்', audit: 'செயல் பதிவு' },
+  tabs: { overview: 'சுருக்கம்', users: 'பயனர்கள்', subscriptions: 'சந்தாக்கள்', payments: 'கட்டணங்கள்', dropoffs: 'கட்டணத்திற்கு முன்', health: 'கட்டண நிலை', plans: 'திட்டங்கள்', audit: 'செயல் பதிவு' },
   live: 'நேரடி', test: 'சோதனை', environment: 'பதிவுகள்', testNotice: 'சோதனைப் பதிவுகள். உண்மையான பணம் இல்லை.',
   all: 'அனைத்தும்', allPlans: 'அனைத்துத் திட்டங்கள்', search: 'தேடு', previous: 'முந்தைய', next: 'அடுத்த', page: 'பக்கம் {page} / {pages}',
-  results: '{n} முடிவுகள்', readOnly: 'பார்க்க மட்டும்', loadFailed: 'ஏற்ற முடியவில்லை', actionFailed: 'இதைச் செய்ய முடியவில்லை', back: 'பின்செல்',
+  results: '{n} முடிவுகள்', readOnly: 'பார்க்க மட்டும்', notAdmin: 'இந்தப் பக்கம் RiyaLog நிர்வாகிகளுக்கு மட்டும்', notAdminHint: 'திறக்க நிர்வாகிக் கணக்கில் உள்நுழையவும்.', loadFailed: 'ஏற்ற முடியவில்லை', actionFailed: 'இதைச் செய்ய முடியவில்லை', back: 'பின்செல்',
   plans: { free: 'Free', home: 'Home', homePlus: 'Home Plus' }, planName: { free: 'Free', home: 'RiyaLog Home', homePlus: 'RiyaLog Home Plus' },
   periods: { month: 'மாதாந்திர', year: 'வருடாந்திர' }, perMonth: 'மாதத்திற்கு',
   providers: { dodo: 'Dodo Payments', payhere: 'PayHere' }, unknown: 'கிடைக்கவில்லை', deletedUser: 'நீக்கப்பட்ட கணக்கு',
@@ -235,6 +242,9 @@ const ta: AdminCopy = {
   payStates: { all: 'அனைத்தும்', succeeded: 'செலுத்தப்பட்டது', failed: 'தோல்வி', cancelled: 'ரத்து', pending: 'நிலுவை', processing: 'செயலாக்கத்தில்', requires_action: 'வாடிக்கையாளருக்காகக் காத்திருக்கிறது', refunded: 'திருப்பியது', disputed: 'தகராறு' },
   payment: 'கட்டணம்', paidOn: 'தேதி', paymentId: 'கட்டண ID', tax: 'உட்பட்ட வரி', refund: { none: 'திருப்பம் இல்லை', partial: 'ஒரு பகுதி திருப்பப்பட்டது', full: 'திருப்பப்பட்டது', unknown: 'திருப்பப்பட்டது, தொகை தெரிவிக்கப்படவில்லை' },
   dispute: 'தகராறு', failure: 'தோல்விக் குறியீடு', settled: 'தீர்வுத் தொகை', fee: 'வழங்குநர் கழிவு', net: 'கழிவுக்குப் பின் நிகரம்', notReported: 'இன்னும் தெரிவிக்கப்படவில்லை', netMissing: 'Dodo நிகரப் பணத்தை வங்கிப் பரிமாற்றமாகவே காட்டுகிறது, ஒவ்வொரு கட்டணத்திற்கும் அல்ல.',
+
+  dropOffs: { title: 'கட்டணத்தை முடிக்காதவர்கள்', testOnly: 'சோதனைக் கட்டணங்கள் மட்டும்.', started: 'திட்டத்தைத் தேர்ந்தெடுத்தவர்கள்', reached: 'கட்டணப் பக்கத்தை அடைந்தவர்கள்', paid: 'கட்டணம் செலுத்தியவர்கள்', none: 'இந்தக் காலத்தில் யாரும் பாதியில் விலகவில்லை.', noPhone: 'தொலைபேசி எண் இல்லை', latest: '{total} இல் சமீபத்திய {n} காட்டப்படுகிறது.',
+    stops: { contact: 'தொடர்பு விவரங்களில் நிறுத்தினார்', payment: 'கட்டணப் பக்கத்தில் நிறுத்தினார்', failed: 'கட்டணம் தோல்வியடைந்தது' } },
 
   connections: 'இணைப்புகள்', connected: 'இணைக்கப்பட்டது', notConnected: 'இணைக்கப்படவில்லை', products: '{total} திட்டப் பொருட்களில் {n} அமைக்கப்பட்டுள்ளன', lastEvent: 'கடைசி webhook', never: 'எதுவும் வரவில்லை',
   issues: 'சரிபார்க்க வேண்டியவை', noIssues: 'கட்டணங்களுக்கும் அணுகலுக்கும் இடையே முரண்பாடு இல்லை.', eventsSection: 'Webhook நிகழ்வுகள்', noEvents: 'இங்கே நிகழ்வுகள் இல்லை.', searchEvents: 'நிகழ்வுகளைத் தேடு', searchEventsHint: 'முழு நிகழ்வு, கட்டண அல்லது சந்தா ID',

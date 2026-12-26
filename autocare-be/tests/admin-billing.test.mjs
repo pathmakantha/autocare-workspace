@@ -303,7 +303,7 @@ test('admin billing', { skip: databaseUrl ? false : 'BILLING_TEST_DATABASE_URL i
   await t.test('PayHere renewals at the former price reach the ledger with stated fee and net', async () => {
     const user = await newUser();
     const order = await prisma.proCheckout.create({ data: { userId: user.id, mode: 'live' } });
-    const subscriptionId = String(4200000 + count);
+    const subscriptionId = `42${Date.now()}`;
     const paidAt = new Date(Date.now() - DAY + 330 * 60_000).toISOString().slice(0, 19).replace('T', ' ');
     const paymentId = `${Date.now()}`;
     fake.payHere.set(subscriptionId, {

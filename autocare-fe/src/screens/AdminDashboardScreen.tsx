@@ -1,14 +1,17 @@
 import React, { useState } from 'react';
 import { ScrollView, View } from 'react-native';
+import { Lock } from 'lucide-react-native';
 import { space } from '@/design/tokens';
 import { useBreakpoint } from '@/hooks/useBreakpoint';
 import { useUi } from '@/hooks/useUi';
 import { useAdminCopy } from '@/i18n/admin';
 import { fmt } from '@/i18n/ui';
 import { Screen } from '@/components/shell/Screen';
+import { EmptyState } from '@/components/ui/Feedback';
 import { ChipGroup } from '@/components/ui/ChipGroup';
 import { SegmentedControl } from '@/components/ui/SegmentedControl';
 import { AdminAudit } from '@/components/admin/AdminAudit';
+import { AdminDropOffs } from '@/components/admin/AdminDropOffs';
 import { AdminHealth } from '@/components/admin/AdminHealth';
 import { AdminOverview, type AdminStats } from '@/components/admin/AdminOverview';
 import { AdminPayments } from '@/components/admin/AdminPayments';
@@ -17,7 +20,7 @@ import { AdminSubscriptions } from '@/components/admin/AdminSubscriptions';
 import { AdminUsers, AdminUserSheet } from '@/components/admin/AdminUsers';
 import { dayTime, useAdminData, type Environment } from '@/components/admin/shared';
 
-const TABS = ['overview', 'users', 'subscriptions', 'payments', 'health', 'plans', 'audit'] as const;
+const TABS = ['overview', 'users', 'subscriptions', 'payments', 'dropoffs', 'health', 'plans', 'audit'] as const;
 type Tab = (typeof TABS)[number];
 
 /**
@@ -37,6 +40,11 @@ export default function AdminDashboardScreen() {
   const tabs = TABS.map((value) => ({ value, label: t.tabs[value] }));
   const billing = { refreshKey, environment, onEnvironment: setEnvironment };
 
+  // The API answers 404 to anyone who is not an admin, so it never confirms that the panel exists.
+  if ((stats.error as { response?: { status?: number } } | null)?.response?.status === 404) {
+    return <Screen back title={t.title} crumbs={[t.profile, t.admin]}><EmptyState icon={Lock} title={t.notAdmin} body={t.notAdminHint} /></Screen>;
+  }
+
   return (
     <Screen back title={t.title} subtitle={stats.data ? fmt(t.updated, { time: dayTime(stats.data.generatedAt, ui) }) : 'RiyaLog'} crumbs={[t.profile, t.admin]}
       refreshing={tab === 'overview' && refreshKey > 0 && !stats.data && !stats.error} onRefresh={refresh}>
@@ -48,6 +56,7 @@ export default function AdminDashboardScreen() {
       {tab === 'users' && <AdminUsers refreshKey={refreshKey} onOpenUser={setUserId} />}
       {tab === 'subscriptions' && <AdminSubscriptions {...billing} onOpenUser={setUserId} />}
       {tab === 'payments' && <AdminPayments {...billing} onOpenUser={setUserId} />}
+      {tab === 'dropoffs' && <AdminDropOffs refreshKey={refreshKey} />}
       {tab === 'health' && <AdminHealth {...billing} onOpenUser={setUserId} />}
       {tab === 'plans' && <AdminPlans refreshKey={refreshKey} />}
       {tab === 'audit' && <AdminAudit refreshKey={refreshKey} onOpenUser={setUserId} />}

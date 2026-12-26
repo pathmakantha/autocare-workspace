@@ -87,6 +87,7 @@ test('only Dodo pages are accepted as checkout', () => {
 
 const DAY = 86_400_000;
 const run = randomBytes(4).toString('hex'); // Keeps IDs unique when the database is reused.
+process.env.ADMIN_EMAILS = `admin-${run}@example.test`;
 const fake = { products: {}, sessions: new Map(), subscriptions: new Map(), payments: new Map(), customers: 0, down: false, calls: [] };
 const product = (usd, lkr, interval, price = {}, rest = {}) => ({
   pricing_mode: 'by_country', localized: [{ amount: lkr, currency: 'LKR', country_code: 'LK' }], ...rest,
@@ -162,7 +163,7 @@ test('subscriptions end to end', { skip: databaseUrl ? false : 'BILLING_TEST_DAT
     });
     return { status: response.status, data: await response.json().catch(() => null) };
   };
-  const checkout = (user, plan = 'home', period = 'month', platform = 'web') => api(user, 'POST', '/dodo/checkout', { plan, period, platform });
+  const checkout = (user, plan = 'home', period = 'month', platform = 'web') => api(user, 'POST', '/dodo/checkout', { plan, period, platform, phone: '077 123 4567' });
   const deliver = async (type, data, options) => {
     const body = JSON.stringify({ type, timestamp: new Date().toISOString(), business_id: 'b', data });
     const s = signed(body, options);
@@ -237,13 +238,13 @@ test('subscriptions end to end', { skip: databaseUrl ? false : 'BILLING_TEST_DAT
     delete process.env.VERCEL;
 
     const user = await newUser();
-    await api(user, 'POST', '/dodo/checkout', { plan: 'home', period: 'month', platform: 'web' }, 'LK');
+    await api(user, 'POST', '/dodo/checkout', { plan: 'home', period: 'month', platform: 'web', phone: '0771234567' }, 'LK');
     assert.equal(latestSession().body.billing_currency, 'LKR');
     assert.deepEqual(latestSession().body.billing_address, { country: 'LK' });
     assert.equal(latestSession().body.feature_flags.allow_customer_editing_country, false);
 
     const abroad = await newUser();
-    await api(abroad, 'POST', '/dodo/checkout', { plan: 'homePlus', period: 'month', platform: 'web' }, 'GB');
+    await api(abroad, 'POST', '/dodo/checkout', { plan: 'homePlus', period: 'month', platform: 'web', phone: '+44 20 7946 0000' }, 'GB');
     const session = latestSession();
     assert.equal(session.body.billing_currency, 'USD');
     assert.deepEqual(session.body.billing_address, { country: 'GB' });
@@ -486,6 +487,41 @@ test('subscriptions end to end', { skip: databaseUrl ? false : 'BILLING_TEST_DAT
     const payment = pay(subscribe(session), start, 30, { checkout_session_id: session.id });
     await deliver('payment.succeeded', payment);
     assert.deepEqual((await access(user)).proUntil, new Date(ends(payment)));
+  });
+
+  await t.test('admins see who left checkout, and where', async () => {
+    const admin = await newUser({ email: process.env.ADMIN_EMAILS });
+    const dropOffs = async (user = admin) => (await realFetch(`${base}/../admin/drop-offs`, { headers: { Authorization: `Bearer ${signToken({ userId: user.id, tokenVersion: 0 })}` } }));
+    const choose = (user, body = { plan: 'home', period: 'year' }) => api(user, 'POST', '/dodo/interest', body);
+    const [looked, left, declined, bought, busy] = await Promise.all([1, 2, 3, 4, 5].map(() => newUser()));
+
+    assert.equal((await choose(null)).status, 401);
+    assert.equal((await choose(looked, { plan: 'business', period: 'year' })).status, 400);
+    for (const user of [looked, left, declined, bought, busy]) assert.equal((await choose(user)).status, 204);
+    assert.equal((await api(looked, 'POST', '/dodo/checkout', { plan: 'home', period: 'year', platform: 'web' })).data.message, 'Enter a valid phone number');
+    assert.equal((await api(looked, 'POST', '/dodo/checkout', { plan: 'home', period: 'year', platform: 'web', phone: '+123' })).status, 400);
+
+    await checkout(left, 'homePlus');
+    await choose(left);
+    await checkout(declined);
+    let session = latestSession();
+    await deliver('payment.failed', pay(subscribe(session, { status: 'failed' }), start, 30, { status: 'failed' }));
+    await checkout(bought);
+    session = latestSession();
+    await deliver('payment.succeeded', pay(subscribe(session), start, 30));
+
+    const ids = [looked, left, declined, bought].map((u) => u.id);
+    assert.equal(await prisma.checkoutIntent.count({ where: { userId: { in: ids } } }), 4, 'one attempt per person');
+    await prisma.$executeRaw`UPDATE "CheckoutIntent" SET "updatedAt" = now() AT TIME ZONE 'UTC' - interval '1 hour' WHERE "userId" = ANY(${ids})`;
+    assert.equal((await dropOffs(looked)).status, 404);
+    const data = await (await dropOffs()).json();
+    const seen = Object.fromEntries(data.people.map((p) => [p.userId, p]));
+    assert.equal(seen[looked.id].stoppedAt, 'contact');
+    assert.deepEqual([seen[left.id].stoppedAt, seen[left.id].phone, seen[left.id].email], ['payment', '077 123 4567', left.email]);
+    assert.equal(seen[declined.id].stoppedAt, 'failed');
+    assert.equal(seen[bought.id], undefined);
+    assert.equal(seen[busy.id], undefined, 'someone still paying is not listed');
+    assert.ok(data.paid >= 1 && data.reachedPayment >= 3 && data.started >= 5);
   });
 
   await t.test('PayHere checkout refuses someone who has a Dodo subscription', async () => {

@@ -1,13 +1,18 @@
+import { useState } from 'react';
 import { View } from 'react-native';
 import { AppText } from '@/components/ui/AppText';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { useConfirm } from '@/components/ui/ConfirmDialog';
+import { Sheet } from '@/components/ui/Sheet';
+import { TextField } from '@/components/ui/TextField';
 import { space } from '@/design/tokens';
-import type { DodoBilling, PaidPlan } from '@/hooks/useDodoBilling';
+import type { DodoBilling, PaidPlan, PlanOffer } from '@/hooks/useDodoBilling';
 import { usePriceLabel } from '@/hooks/usePlanPrices';
 import { useUi } from '@/hooks/useUi';
 import { useBillingCopy } from '@/i18n/billing';
+import { useAppSelector } from '@/redux/hooks';
+import { clarityEvent } from '@/utils/clarity';
 import { formatDate } from '@/utils/format';
 
 /** Payment messages that concern the whole screen rather than one plan. */
@@ -25,6 +30,30 @@ export function DodoNotices({ billing }: { billing: DodoBilling }) {
   );
 }
 
+const validPhone = (value: string) => /^\+?[\d\s()-]+$/.test(value.trim()) && /^\d{9,15}$/.test(value.replace(/\D/g, ''));
+
+/** Asks for a phone number before the payment page. The email is the account's own. */
+function ContactStep({ offer, price, billing, onClose }: { offer: PlanOffer; price: string; billing: DodoBilling; onClose: () => void }) {
+  const copy = useBillingCopy();
+  const user = useAppSelector((s) => s.auth.user);
+  const [phone, setPhone] = useState(user?.phone ?? '');
+  const [invalid, setInvalid] = useState(false);
+  const next = () => {
+    if (validPhone(phone)) void billing.start(offer.plan, offer.period, phone);
+    else setInvalid(true);
+  };
+  return (
+    <Sheet visible onClose={onClose} title={copy.contactTitle} subtitle={`${offer.plan === 'homePlus' ? 'RiyaLog Home Plus' : 'RiyaLog Home'}, ${price}`}
+      footer={<Button label={copy.continue} loading={!!billing.busy} onPress={next} />}>
+      <TextField label={copy.email} value={user?.email ?? ''} editable={false} />
+      <TextField label={copy.phone} value={phone} onChangeText={(value) => { setPhone(value); setInvalid(false); }} onSubmitEditing={next}
+        error={invalid ? copy.phoneInvalid : null} hint={copy.phoneHint}
+        keyboardType="phone-pad" inputMode="tel" autoComplete="tel" placeholder="+94 77 123 4567" maxLength={20} />
+      {billing.error ? <AppText color="dangerText" accessibilityRole="alert">{billing.error}</AppText> : null}
+    </Sheet>
+  );
+}
+
 /** Subscribe, renewal and cancellation controls inside one plan card. */
 export function DodoCheckout({ plan, billing }: { plan: PaidPlan; billing: DodoBilling }) {
   const copy = useBillingCopy();
@@ -32,6 +61,7 @@ export function DodoCheckout({ plan, billing }: { plan: PaidPlan; billing: DodoB
   const confirm = useConfirm();
   const label = usePriceLabel();
   const { status, busy } = billing;
+  const [chosen, setChosen] = useState<PlanOffer | null>(null);
   if (!status) return null;
   const date = (iso: string | null | undefined) => formatDate(iso, ui, { year: true });
   const { subscription } = status;
@@ -71,10 +101,12 @@ export function DodoCheckout({ plan, billing }: { plan: PaidPlan; billing: DodoB
     <View style={{ gap: space[2] }}>
       {options.map((o, i) => (
         <Button key={o.period} label={label(status.currency, o.amount, o.period)} variant={i ? 'secondary' : 'primary'}
-          loading={busy === `${o.plan}/${o.period}`} disabled={!!busy || billing.phase === 'confirming'}
-          onPress={() => billing.start(o.plan, o.period)} />
+          disabled={!!busy || billing.phase === 'confirming'}
+          onPress={() => { billing.choose(o.plan, o.period); setChosen(o); }} />
       ))}
       <AppText variant="caption" color="textMuted">{copy.terms}</AppText>
+      {chosen && <ContactStep offer={chosen} price={label(status.currency, chosen.amount, chosen.period)} billing={billing}
+        onClose={() => { clarityEvent('checkout_closed'); setChosen(null); }} />}
       {status.test && <AppText variant="caption" color="textMuted">{copy.test}</AppText>}
     </View>
   );
