@@ -33,10 +33,15 @@ export async function beginEvent(event: BillingEventRef) {
   await prisma.billingEvent.upsert({
     where: where(event),
     create: {
-      mode: event.mode, id: event.id, type: event.type, status: 'RECEIVED', processedAt: null,
+      mode: event.mode, id: event.id, type: event.type, status: 'RECEIVED', processedAt: null, attempts: 0,
       checkoutId: short(event.checkoutId), subscriptionId: short(event.subscriptionId), paymentId: short(event.paymentId),
     },
-    update: { status: 'RECEIVED', attempts: { increment: 1 }, lastAttemptAt: new Date() },
+    update: {},
+  });
+  // A concurrent delivery may already have finished after the caller checked.
+  await prisma.billingEvent.updateMany({
+    where: { mode: event.mode, id: event.id, status: { notIn: ['PROCESSED', 'IGNORED'] } },
+    data: { status: 'RECEIVED', attempts: { increment: 1 }, lastAttemptAt: new Date() },
   });
 }
 

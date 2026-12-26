@@ -374,6 +374,18 @@ test('admin billing', { skip: databaseUrl ? false : 'BILLING_TEST_DATABASE_URL i
     assert.doesNotMatch(health.text + payouts.text, /secret|whsec_|biz_private/);
   });
 
+  await t.test('a late concurrent delivery cannot reopen a completed event', async () => {
+    const { beginEvent, finishEvent, failEvent } = require('../dist/billing/events.js');
+    const event = { mode: 'dodo_live', id: randomUUID(), type: 'payment.succeeded' };
+    await beginEvent(event);
+    await finishEvent(event, 'synced');
+    await beginEvent(event);
+    await failEvent(event, new Error('late failure'));
+    const stored = await prisma.billingEvent.findUnique({ where: { mode_id: { mode: event.mode, id: event.id } } });
+    assert.equal(stored.status, 'PROCESSED');
+    assert.equal(stored.attempts, 1);
+  });
+
   await t.test('the ledger survives account deletion without personal data', async () => {
     const { user, payment } = await purchase();
     await deliver('payment.succeeded', payment);

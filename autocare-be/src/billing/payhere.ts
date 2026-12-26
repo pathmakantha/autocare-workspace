@@ -1,6 +1,7 @@
 import { createHash, timingSafeEqual } from 'node:crypto';
 import { z } from 'zod';
 import { planPrice } from './plans';
+import { isStagingDeployment } from '../utils/webOrigin';
 
 export const PRO_AMOUNT = planPrice('LKR', 'home', 'month').toFixed(2);
 export const PRO_CURRENCY = 'LKR';
@@ -12,6 +13,9 @@ export type PayHereMode = 'sandbox' | 'live';
 
 export function payHereConfig(mode: string | undefined) {
   if (mode !== 'sandbox' && mode !== 'live') return null;
+  // Sandbox payments must never grant access on a production deployment.
+  if (mode === 'sandbox' && !isStagingDeployment() &&
+      (process.env.VERCEL || process.env.VERCEL_ENV || process.env.NODE_ENV === 'production')) return null;
   const prefix = `PAYHERE_${mode.toUpperCase()}`;
   const merchantId = process.env[`${prefix}_MERCHANT_ID`];
   const secret = process.env[`${prefix}_MERCHANT_SECRET`];

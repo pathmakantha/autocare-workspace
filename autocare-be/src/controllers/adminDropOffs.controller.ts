@@ -20,7 +20,7 @@ export async function listDropOffs(req: Request, res: Response) {
     include: { user: { select: { id: true, name: true, email: true, phone: true, proUntil: true } } },
   });
   const checkouts = await prisma.proCheckout.findMany({
-    where: { id: { in: intents.flatMap((i) => i.checkoutId ?? []) }, OR: [{ subscriptionId: { not: null } }, { paidUntil: { not: null } }] },
+    where: { id: { in: intents.flatMap((i) => i.checkoutId ?? []) }, paidUntil: { not: null } },
     select: { id: true },
   });
   const paidCheckouts = new Set(checkouts.map((c) => c.id));

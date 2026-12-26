@@ -88,6 +88,17 @@ export async function syncSubscription(config: DodoConfig, subscriptionId: strin
       return { outcome: 'subscription_mismatch' };
     }
 
+    // An event's checkout hint alone cannot bind an unrelated subscription.
+    // Verify the link against data read directly from Dodo before the first binding.
+    const checkoutMatches = namedCheckout === order.id || payments.some((p) =>
+      p.subscription_id === subscriptionId && p.customer.customer_id === order.customerId &&
+      ((!!order.checkoutSessionId && p.checkout_session_id === order.checkoutSessionId) ||
+       p.metadata?.[CHECKOUT_ID_KEY] === order.id));
+    if (order.subscriptionId !== subscriptionId && !checkoutMatches) {
+      report('Subscription is not linked to the checkout; no access granted', order.id);
+      return { outcome: 'subscription_mismatch' };
+    }
+
     await recordDodoPayments(db, config, order, payments.filter((p) => p.customer.customer_id === order.customerId), hinted?.payment_id);
 
     const paid = paidUntil(payments, subscriptionId, order.customerId);
