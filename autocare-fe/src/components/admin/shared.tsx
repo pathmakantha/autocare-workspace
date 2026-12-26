@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { Linking, View } from 'react-native';
+import { Linking, Pressable, View } from 'react-native';
 import { ExternalLink, Search } from 'lucide-react-native';
 import { apiClient } from '@/api/client';
 import { AppText } from '@/components/ui/AppText';
@@ -12,6 +12,7 @@ import { Sheet } from '@/components/ui/Sheet';
 import { TextField } from '@/components/ui/TextField';
 import { space } from '@/design/tokens';
 import { useBreakpoint } from '@/hooks/useBreakpoint';
+import { useTheme } from '@/hooks/useTheme';
 import { useUi } from '@/hooks/useUi';
 import { useAdminCopy, type AdminCopy } from '@/i18n/admin';
 import { fmt, type UiStrings } from '@/i18n/ui';
@@ -146,17 +147,62 @@ export function EnvironmentFilter({ value, onChange }: { value: Environment | un
   );
 }
 
+/** Page numbers to offer: the first, the last and those around the current one. 0 stands for a gap. */
+function pageNumbers(page: number, pages: number) {
+  const shown = Array.from({ length: pages }, (_, i) => i + 1).filter((n) => n === 1 || n === pages || Math.abs(n - page) <= 1);
+  return shown.flatMap((n, i) => (i && n - shown[i - 1] > 1 ? [0, n] : [n]));
+}
+
 export function Pager({ page, pageSize, total, onChange }: { page: number; pageSize: number; total: number; onChange: (page: number) => void }) {
   const t = useAdminCopy();
+  const { isMobile } = useBreakpoint();
   const pages = Math.max(1, Math.ceil(total / pageSize));
   if (pages === 1 && page === 1) return null;
   return (
-    <View style={[row, { justifyContent: 'space-between' }]}>
+    <View style={[row, { gap: space[2], justifyContent: isMobile ? 'space-between' : 'flex-end' }]}>
       <Button label={t.previous} variant="secondary" size="md" fullWidth={false} disabled={page <= 1} onPress={() => onChange(page - 1)} />
-      <AppText variant="small">{fmt(t.page, { page, pages })}</AppText>
+      {isMobile ? <AppText variant="small">{fmt(t.page, { page, pages })}</AppText> : pageNumbers(page, pages).map((n, i) => (n === 0
+        ? <AppText key={`gap${i}`} color="textMuted">…</AppText>
+        : <Button key={n} label={String(n)} variant={n === page ? 'primary' : 'secondary'} size="md" fullWidth={false}
+          accessibilityLabel={fmt(t.page, { page: n, pages })} onPress={() => { if (n !== page) onChange(n); }} />))}
       <Button label={t.next} variant="secondary" size="md" fullWidth={false} disabled={page >= pages} onPress={() => onChange(page + 1)} />
     </View>
   );
+}
+
+export type Column<T> = { label: string; flex: number; right?: boolean; render: (item: T) => React.ReactNode };
+
+/** Records as table rows, for wide screens. Phones show the same records as `Entry` cards. */
+export function Table<T extends { id: string }>({ columns, items, onOpen, rowLabel }: {
+  columns: Column<T>[]; items: T[]; onOpen: (item: T) => void; rowLabel: (item: T) => string;
+}) {
+  const { c } = useTheme();
+  const line = { flexDirection: 'row' as const, alignItems: 'center' as const, gap: space[3], paddingHorizontal: space[4] };
+  const cell = (column: Column<T>) => ({ flex: column.flex, minWidth: 0, alignItems: column.right ? 'flex-end' as const : 'flex-start' as const });
+  return (
+    <Card flat padding={0} style={{ overflow: 'hidden' }}>
+      <View style={[line, { paddingVertical: space[3], backgroundColor: c.surfaceAlt }]}>
+        {columns.map((column) => <View key={column.label} style={cell(column)}><AppText variant="caption" color="textMuted" weight="semibold">{column.label}</AppText></View>)}
+      </View>
+      {items.map((item) => (
+        <Pressable key={item.id} accessibilityRole="button" accessibilityLabel={rowLabel(item)} onPress={() => onOpen(item)}
+          style={(state) => [line, { paddingVertical: space[3], borderTopWidth: 1, borderTopColor: c.border },
+            (state.pressed || (state as { hovered?: boolean }).hovered) && { backgroundColor: c.accentSoft }]}>
+          {columns.map((column) => <View key={column.label} style={cell(column)}>{column.render(item)}</View>)}
+        </Pressable>
+      ))}
+    </Card>
+  );
+}
+export function UserCell({ user }: { user: Person | null }) {
+  const t = useAdminCopy();
+  return <>
+    <AppText variant="bodyStrong" numberOfLines={1}>{user?.name ?? t.deletedUser}</AppText>
+    {!!user && <AppText variant="caption" color="textMuted" numberOfLines={1}>{user.email}</AppText>}
+  </>;
+}
+export function Badges({ items }: { items: { label: string; tone?: Tone }[] }) {
+  return <View style={[row, { gap: space[1] }]}>{items.map((badge) => <Badge key={badge.label} {...badge} />)}</View>;
 }
 
 /** One list entry: a main line, a second line, and badges with an amount on the right. */

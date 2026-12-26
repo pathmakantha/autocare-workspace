@@ -9,11 +9,12 @@ import { ListSkeleton } from '@/components/ui/Feedback';
 import { Sheet } from '@/components/ui/Sheet';
 import { useToast } from '@/components/ui/Toast';
 import { space } from '@/design/tokens';
+import { useBreakpoint } from '@/hooks/useBreakpoint';
 import { useUi } from '@/hooks/useUi';
 import { useAdminCopy, type AdminCopy } from '@/i18n/admin';
 import { fmt } from '@/i18n/ui';
 import {
-  day, dayTime, DodoLink, Entry, EnvironmentFilter, Fact, Filter, LoadError, money, Notice, Pager, ReasonSheet, row, SearchBox, STATE_TONES, useAdminData,
+  Badges, day, dayTime, DodoLink, Entry, EnvironmentFilter, Fact, Filter, LoadError, money, Notice, Pager, ReasonSheet, row, SearchBox, STATE_TONES, Table, useAdminData, UserCell,
   type Environment, type Page, type SubscriptionRecord,
 } from './shared';
 
@@ -45,6 +46,8 @@ export function AdminSubscriptions({ refreshKey, environment, onEnvironment, onO
   refreshKey: number; environment?: Environment; onEnvironment: (value: Environment) => void; onOpenUser: (id: string) => void;
 }) {
   const t = useAdminCopy();
+  const ui = useUi();
+  const { isDesktop } = useBreakpoint();
   const [search, setSearch] = useState('');
   const [state, setState] = useState('all');
   const [plan, setPlan] = useState('all');
@@ -66,8 +69,20 @@ export function AdminSubscriptions({ refreshKey, environment, onEnvironment, onO
       </Card>
       {error ? <LoadError error={error} onRetry={reload} /> : !data ? <ListSkeleton rows={5} /> : <>
         <AppText variant="label">{fmt(t.results, { n: data.total })}</AppText>
+        <Pager page={page} pageSize={data.pageSize} total={data.total} onChange={setPage} />
         {data.items.length === 0 && <Card><Notice message={t.noSubs} /></Card>}
-        <View style={{ gap: space[2] }}>{data.items.map((item) => <SubscriptionEntry key={item.id} item={item} onPress={() => setSelected(item)} />)}</View>
+        {isDesktop && data.items.length > 0 ? <Table items={data.items} onOpen={setSelected}
+          rowLabel={(s) => [s.user.name, planLabel(s.plan, t), t.states[s.state] ?? s.state].join(', ')}
+          columns={[
+            { label: t.user, flex: 2.7, render: (s) => <UserCell user={s.user} /> },
+            { label: t.plan, flex: 2, render: (s) => <AppText variant="small">{planLabel(s.plan, t)}, {t.periods[s.period]}</AppText> },
+            { label: t.provider, flex: 1.9, render: (s) => <AppText variant="small">{t.providers[s.provider]}</AppText> },
+            { label: t.status, flex: 2.8, render: (s) => <Badges items={[...(s.test ? [{ label: t.test, tone: 'warning' as const }] : []), { label: t.states[s.state] ?? s.state, tone: STATE_TONES[s.state] }]} /> },
+            { label: t.paidUntil, flex: 1.5, render: (s) => <AppText variant="small">{day(s.paidUntil, ui)}</AppText> },
+            { label: t.nextBilling, flex: 1.5, render: (s) => <AppText variant="small">{day(s.nextBillingAt, ui)}</AppText> },
+            { label: t.amount, flex: 1.5, right: true, render: (s) => <AppText variant="bodyStrong" tabular>{s.recurringAmount === null ? '—' : money(s.recurringAmount, s.currency)}</AppText> },
+          ]} />
+          : <View style={{ gap: space[2] }}>{data.items.map((item) => <SubscriptionEntry key={item.id} item={item} onPress={() => setSelected(item)} />)}</View>}
         <Pager page={page} pageSize={data.pageSize} total={data.total} onChange={setPage} />
       </>}
       {selected && <SubscriptionSheet item={selected} canManage={!!data?.canManage} onClose={() => setSelected(null)} onChanged={reload}
