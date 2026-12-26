@@ -19,7 +19,7 @@ type Status = {
   test?: boolean;
   currency: string;
   plans: PlanOffer[];
-  subscription: PlanOffer & { currency: string; renews: boolean; paidUntil: string | null; paymentFailed: boolean } | null;
+  subscription: PlanOffer & { currency: string; renews: boolean; paidUntil: string | null; paymentFailed: boolean; change?: { plan: PaidPlan; effectiveAt: string | null } | null } | null;
   pending?: boolean;
   blocked: 'subscribed' | 'payhere' | 'complimentary' | 'covered' | null;
   accessUntil?: string | null;
@@ -70,11 +70,11 @@ export function useDodoBilling(payment: string | undefined) {
 
   // The return address only says that checkout closed. The plan changes when the API,
   // which asks Dodo Payments directly, reports a paid subscription.
-  const confirmPayment = useCallback(async () => {
+  const confirmPayment = useCallback(async (upgrade = false) => {
     setPhase('confirming');
     for (let i = 0; i < POLLS && mounted.current; i++) {
       const result = await sync().catch(() => null);
-      if (result?.subscription?.paidUntil) {
+      if (result?.subscription?.paidUntil && (!upgrade || result.subscription.plan === 'homePlus')) {
         await refresh();
         if (mounted.current) setPhase(null);
         return;
@@ -88,7 +88,7 @@ export function useDodoBilling(payment: string | undefined) {
     if (!payment || isGuest) return;
     // Also drops the payment details that Dodo Payments appends, for the native return link.
     navigation.setParams({ payment: undefined, subscription_id: undefined, payment_id: undefined, status: undefined, email: undefined } as never);
-    if (payment === 'returned') void confirmPayment();
+    if (payment === 'returned' || payment === 'upgrade') void confirmPayment(payment === 'upgrade');
     else if (payment === 'cancelled') setPhase('cancelled');
   }, [confirmPayment, isGuest, navigation, payment]);
 
@@ -124,6 +124,36 @@ export function useDodoBilling(payment: string | undefined) {
     }
   };
 
+  const change = async (plan: PaidPlan) => {
+    setBusy('change');
+    setError('');
+    try {
+      const { data } = await apiClient.post<{ checkoutUrl?: string } & Partial<Status>>('/billing/dodo/change-plan',
+        { plan, platform: Platform.OS === 'web' ? 'web' : 'native' }, slow);
+      if (data.checkoutUrl) {
+        if (!isCheckoutUrl(data.checkoutUrl)) throw new Error('Unexpected checkout destination');
+        if (Platform.OS === 'web') { window.location.assign(data.checkoutUrl); return; }
+        const result = await WebBrowser.openAuthSessionAsync(data.checkoutUrl, RETURN_URL);
+        if (result.type === 'success' && result.url.includes('payment=upgrade')) void confirmPayment(true);
+        else { await sync(); await refresh(); }
+      } else { await sync(); await refresh(); }
+    } catch (e) {
+      if (mounted.current) setError(errorMessage(e, ui.errorBody));
+    } finally { if (mounted.current) setBusy(null); }
+  };
+
+  const resume = async () => {
+    setBusy('resume');
+    setError('');
+    try {
+      const { data } = await apiClient.post<Status>('/billing/dodo/resume', undefined, slow);
+      if (mounted.current) setStatus(data);
+      await refresh();
+    } catch (e) {
+      if (mounted.current) setError(errorMessage(e, ui.errorBody));
+    } finally { if (mounted.current) setBusy(null); }
+  };
+
   const cancel = async () => {
     setBusy('cancel');
     setError('');
@@ -140,7 +170,7 @@ export function useDodoBilling(payment: string | undefined) {
 
   const sells = (plan: PaidPlan) => canBuyHere && !!status?.available && status.blocked !== 'payhere' && status.plans.some((p) => p.plan === plan);
   return {
-    status, busy, error, phase, choose, start, cancel, sells,
+    status, busy, error, phase, choose, start, cancel, change, resume, sells,
     /** False leaves the card to the existing PayHere or "Coming soon" controls. */
     handles: (plan: PaidPlan) => status?.subscription?.plan === plan || sells(plan),
   };

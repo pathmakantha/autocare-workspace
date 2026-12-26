@@ -53,7 +53,7 @@ export class DodoError extends Error {
   }
 }
 
-async function request(config: DodoConfig, method: 'GET' | 'POST' | 'PATCH', path: string, body?: object): Promise<unknown> {
+async function request(config: DodoConfig, method: 'GET' | 'POST' | 'PATCH' | 'DELETE', path: string, body?: object): Promise<unknown> {
   const response = await fetch(config.host + path, {
     method,
     headers: { Authorization: `Bearer ${config.apiKey}`, ...(body ? { 'Content-Type': 'application/json' } : {}) },
@@ -150,6 +150,18 @@ export async function createCheckoutSession(config: DodoConfig, input: {
   return { sessionId: session.session_id, url: session.checkout_url };
 }
 
+/** Dodo keeps the billing date for an upgrade and collects the prorated difference. */
+export async function changeSubscriptionPlan(config: DodoConfig, id: string, productId: string, upgrade: boolean, returnUrl: string) {
+  return z.object({ payment_id: z.string().nullish(), payment_link: z.string().nullish(), expires_on: z.string().datetime({ offset: true }).nullish() })
+    .parse(await request(config, 'POST', `/subscriptions/${segment(id)}/change-plan`, {
+      product_id: productId, quantity: 1,
+      proration_billing_mode: upgrade ? 'prorated_immediately_keep_cycle' : 'full_immediately',
+      effective_at: upgrade ? 'immediately' : 'next_billing_date',
+      on_payment_failure: 'prevent_change',
+      ...(upgrade ? { collect_via_payment_link: true, cancel_older_payment_link: true, return_url: returnUrl } : {}),
+    }));
+}
+
 export async function getCheckoutSession(config: DodoConfig, id: string) {
   return z.object({ payment_id: z.string().nullish(), payment_status: z.string().nullish() })
     .parse(await request(config, 'GET', `/checkouts/${segment(id)}`));
@@ -158,6 +170,14 @@ export async function getCheckoutSession(config: DodoConfig, id: string) {
 /** Rejected by Dodo (409) once the customer has started paying. */
 export async function expireCheckoutSession(config: DodoConfig, id: string) {
   await request(config, 'POST', `/checkouts/${segment(id)}/expire`);
+}
+
+export async function cancelScheduledPlan(config: DodoConfig, id: string) {
+  await request(config, 'DELETE', `/subscriptions/${segment(id)}/change-plan/scheduled`);
+}
+
+export async function resumeRenewal(config: DodoConfig, id: string) {
+  await request(config, 'PATCH', `/subscriptions/${segment(id)}`, { cancel_at_next_billing_date: false });
 }
 
 /**

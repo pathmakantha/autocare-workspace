@@ -170,3 +170,21 @@ References: [localized pricing](https://docs.dodopayments.com/features/localized
 [checkout sessions](https://docs.dodopayments.com/developer-resources/checkout-session),
 [subscriptions](https://docs.dodopayments.com/developer-resources/subscription-integration-guide),
 [webhooks](https://docs.dodopayments.com/developer-resources/webhooks).
+
+
+## Dodo plan changes
+
+For an active renewing Dodo subscription, Home to Home Plus uses a hosted
+payment link for the prorated difference, keeping the renewal date. Access
+changes only after the matching payment and subscription are verified.
+Home Plus to Home is scheduled for the next billing date. Free uses cancellation
+at period end. A cancelled but still paid subscription must explicitly resume
+renewal before a plan change. PayHere and manual grants retain their existing
+behavior.
+
+In the Dodo test dashboard, enable **Settings → Subscriptions → Collect Plan
+Change Payments by Payment Link** before testing upgrades. Verify the setting
+and the test-mode payment link with a test card. The database migration
+20261227100000_dodo_plan_changes adds nullable columns to ProCheckout. Back up
+the staging database and apply the migration before deploying the new API.
+Obtain approval for each staging action under RELEASE_WORKFLOW.md.
