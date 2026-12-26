@@ -82,6 +82,16 @@ async function syncSubscription(config: DodoConfig, subscriptionId: string, hint
       return null;
     }
 
+    // An event's checkout hint alone cannot bind an unrelated subscription.
+    const checkoutMatches = namedCheckout === order.id || payments.some((p) =>
+      p.subscription_id === subscriptionId && p.customer.customer_id === order.customerId &&
+      ((!!order.checkoutSessionId && p.checkout_session_id === order.checkoutSessionId) ||
+       p.metadata?.[CHECKOUT_ID_KEY] === order.id));
+    if (order.subscriptionId !== subscriptionId && !checkoutMatches) {
+      report('Subscription is not linked to the checkout; no access granted', order.id);
+      return null;
+    }
+
     const paid = paidUntil(payments, subscriptionId, order.customerId);
     const renewing = RENEWING.includes(subscription.status);
     const rebinding = order.subscriptionId !== subscriptionId;
