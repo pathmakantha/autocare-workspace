@@ -53,6 +53,26 @@ function ContactStep({ offer, price, billing, onClose }: { offer: PlanOffer; pri
   );
 }
 
+/** A paid period is never shortened or charged twice when switching plans. */
+export function DodoSwitch({ target, billing }: { target: PaidPlan | 'free'; billing: DodoBilling }) {
+  const copy = useBillingCopy();
+  const ui = useUi();
+  const confirm = useConfirm();
+  const subscription = billing.status?.subscription;
+  if (!subscription || subscription.plan === target || !subscription.paidUntil || subscription.paymentFailed) return null;
+  if (!subscription.renews) return <AppText variant="small" color="textMuted">{copy.switchStopped}</AppText>;
+  const label = target === 'free' ? copy.switchFree : target === 'homePlus' ? copy.switchUpgrade : copy.switchDowngrade;
+  const change = async () => {
+    if (await confirm({
+      title: label,
+      confirmLabel: copy.switchConfirm,
+      body: (target === 'free' ? copy.switchFreeBody : copy.switchBody)
+        .replace('{date}', formatDate(subscription.paidUntil, ui, { year: true })),
+    })) await billing.cancel();
+  };
+  return <Button label={label} variant="secondary" loading={billing.busy === 'cancel'} disabled={!!billing.busy} onPress={change} />;
+}
+
 /** Subscribe, renewal and cancellation controls inside one plan card. */
 export function DodoCheckout({ plan, billing }: { plan: PaidPlan; billing: DodoBilling }) {
   const copy = useBillingCopy();
@@ -87,6 +107,14 @@ export function DodoCheckout({ plan, billing }: { plan: PaidPlan; billing: DodoB
   }
 
   const options = status.plans.filter((p) => p.plan === plan);
+  if (subscription && options.length && billing.sells(plan)) {
+    return (
+      <View style={{ gap: space[2] }}>
+        {options.map((o) => <AppText key={o.period} variant="label">{label(status.currency, o.amount, o.period)}</AppText>)}
+        <DodoSwitch target={plan} billing={billing} />
+      </View>
+    );
+  }
   if (status.blocked) {
     return (
       <View style={{ gap: space[2] }}>
