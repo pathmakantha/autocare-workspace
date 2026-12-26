@@ -1262,14 +1262,14 @@ html[lang='ta'] .chapter-title {
 .footer-social a {
   display: inline-flex;
   align-items: center;
-  min-height: 44px;
-  padding: 4px 12px;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
   border: 1px solid #667f9a;
-  border-radius: 999px;
-  font-size: 0.78rem;
-  text-decoration: none;
+  border-radius: 50%;
 }
-.footer-social a:hover {
+.footer-social a:hover,
+.footer-social a:focus-visible {
   background: #254563;
 }
 .footer-row {
@@ -1720,4 +1720,28 @@ html[lang='ta'] .chapter-title {
 
 @media (min-width: 901px) {
   .pricing-grid-current { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+.install-guide {
+  width: min(calc(100% - 2 * var(--pad)), var(--max));
+  margin: clamp(56px, 9vw, 120px) auto;
+  scroll-margin-top: calc(var(--header-h) + 20px);
+  display: grid;
+  grid-template-columns: 1.1fr 1fr;
+  align-items: center;
+  gap: clamp(28px, 6vw, 88px);
+}
+.install-intro img { border-radius: 16px; }
+.install-intro h2 { margin-block: 18px 12px; }
+.install-intro .lead { margin-bottom: 22px; }
+.install-devices details { border-block-end: 1px solid var(--line); }
+.install-devices details:first-child { border-block-start: 1px solid var(--line); }
+.install-devices summary { cursor: pointer; padding: 20px 4px; color: var(--navy); }
+.install-devices summary strong { margin-inline: 8px; font-size: 1.25rem; }
+.install-devices summary span { color: var(--muted); }
+.install-devices ol { padding-inline-start: 2.2rem; margin: 0 0 24px; }
+.install-devices li { padding-inline-start: 4px; line-height: 1.6; margin-block: 8px; }
+.install-devices li::marker { color: var(--accent-strong); font-weight: 700; }
+@media (max-width: 760px) {
+  .install-guide { grid-template-columns: 1fr; }
 }

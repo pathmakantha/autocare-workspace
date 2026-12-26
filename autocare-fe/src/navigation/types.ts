@@ -21,6 +21,7 @@ export type RootStackParamList = {
   VehicleDetail: { vehicleId: string };
   /** type/brand/model/mileage prefill a new vehicle, e.g. from the marketing site's demo. */
   VehicleForm: { vehicleId?: string; sharedVehicle?: Vehicle; type?: string; brand?: string; model?: string; mileage?: string } | undefined;
+  Scan: { vehicleId?: string } | undefined;
   ServiceForm: { vehicleId?: string; recordId?: string } | undefined;
   ReminderForm: { vehicleId?: string } | undefined;
   ExpenseForm: { vehicleId?: string } | undefined;
@@ -51,6 +52,7 @@ export const TAB_FOR_ROUTE: Partial<Record<keyof RootStackParamList, TabRoute>> 
   Vehicles: 'Vehicles',
   VehicleDetail: 'Vehicles',
   VehicleForm: 'Vehicles',
+  Scan: 'Vehicles',
   ServiceForm: 'Vehicles',
   Reminders: 'Reminders',
   ReminderForm: 'Reminders',
@@ -73,6 +75,7 @@ export const TAB_FOR_ROUTE: Partial<Record<keyof RootStackParamList, TabRoute>> 
 /** Forms open without the floating action button. */
 export const FORM_ROUTES: (keyof RootStackParamList)[] = [
   'VehicleForm',
+  'Scan',
   'ServiceForm',
   'ReminderForm',
   'ExpenseForm',

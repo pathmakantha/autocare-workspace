@@ -3,7 +3,7 @@ import { createHash, randomBytes } from 'node:crypto';
 import type { Request, Response } from 'express';
 import { z } from 'zod';
 import prisma from '../prisma';
-import { vehiclePlan } from '../utils/vehiclePlan';
+import { hasPro, vehiclePlan } from '../utils/vehiclePlan';
 import { isMailConfigured, sendMail } from '../utils/mailer';
 import { serialize } from './vehicle.controller';
 
@@ -90,11 +90,18 @@ export async function acceptVehicleShare(req: Request, res: Response) {
 export async function listSharedVehicles(req: Request, res: Response) {
   const entries = await prisma.vehicleShare.findMany({
     where: { recipientId: req.userId, vehicle: { user: { proUntil: { gt: new Date() } } } },
-    select: { canEdit: true, vehicle: true },
+    orderBy: [{ vehicle: { name: 'asc' } }, { vehicleId: 'asc' }],
+    select: {
+      canEdit: true,
+      recipient: { select: { proUntil: true } },
+      vehicle: { include: { user: { select: { name: true } } } },
+    },
   });
   res.json({
-    vehicles: entries.map(({ vehicle: { userId, ...vehicle }, canEdit }) => ({
-      ...serialize(vehicle), canEdit,
+    vehicles: entries.map(({ vehicle: { userId, user, ...vehicle }, recipient, canEdit }) => ({
+      ...serialize(vehicle),
+      ownerName: user.name,
+      canEdit: canEdit && hasPro(recipient?.proUntil),
     })),
   });
 }

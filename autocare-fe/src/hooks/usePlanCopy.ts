@@ -12,7 +12,10 @@ const en = {
   planInAppReminders: 'Track renewals and view reminders in the app',
   planEmailProOnly: 'Email reminders are included with RiyaLog Home.',
   planEmailReminders: 'Email reminders for all your vehicles',
-  planSharing: 'Share a vehicle with view or edit access',
+  sharedFree: 'View shared vehicles without using your vehicle allowance',
+  owner: 'Owner',
+  editRule: 'Free recipients can view. Editing requires RiyaLog Home and your permission.',
+  planSharing: 'Share vehicles with anyone. Editors need RiyaLog Home.',
   upcomingPro: 'Upcoming RiyaLog Home pricing',
   homePlusStatus: 'Coming soon',
   includesFree: 'Everything in Free',
@@ -36,7 +39,7 @@ const en = {
   billingAddress: 'Billing address',
   billingCity: 'Billing city',
   coming: 'RiyaLog Home checkout is not available yet.', share: 'Share vehicle',
-  shared: 'Shared with you',
+  shared: 'Shared with me',
   sharedBadge: 'Shared', accepted: 'Accepted', revokeWarning: 'This person will no longer be able to open this vehicle.', invite: 'Invite', accept: 'Accept invitation', code: 'Invitation code',
   email: 'Recipient email', edit: 'Can edit', view: 'View only', revoke: 'Revoke access',
   copyInvite: 'Copy invitation', copied: 'Invitation copied.',
@@ -57,7 +60,10 @@ const si: typeof en = {
   planInAppReminders: 'අලුත් කිරීම් සහ මතක් කිරීම් යෙදුම තුළ බලන්න',
   planEmailProOnly: 'ඊමේල් මතක් කිරීම් RiyaLog Home සැලසුමට ඇතුළත් වේ.',
   planEmailReminders: 'ඔබේ සියලුම වාහන සඳහා ඊමේල් මතක් කිරීම්',
-  planSharing: 'බැලීමට හෝ සංස්කරණයට වාහන ප්‍රවේශය බෙදා දෙන්න',
+  sharedFree: 'ඔබ සමඟ බෙදාගත් වාහන ඔබේ සීමාවට ගණන් නොගනී. ඒවා බැලිය හැකියි.',
+  owner: 'හිමිකරු',
+  editRule: 'Free ගිණුම්වලට බැලීමට පමණයි. සංස්කරණයට RiyaLog Home සහ ඔබේ අවසරය අවශ්‍යයි.',
+  planSharing: 'වාහන බෙදාගන්න. සංස්කරණය කිරීමට ලබන්නාටත් RiyaLog Home අවශ්‍යයි.',
   upcomingPro: 'ඉදිරියේදී අදාළ වන RiyaLog Home මිල',
   homePlusStatus: 'ළඟදීම',
   includesFree: 'Free සැලසුමේ සියලුම විශේෂාංග',
@@ -102,7 +108,10 @@ const ta: typeof en = {
   planInAppReminders: 'புதுப்பித்தல்களையும் நினைவூட்டல்களையும் செயலியில் காணலாம்',
   planEmailProOnly: 'மின்னஞ்சல் நினைவூட்டல்கள் RiyaLog Home திட்டத்தில் கிடைக்கும்.',
   planEmailReminders: 'அனைத்து வாகனங்களுக்கும் மின்னஞ்சல் நினைவூட்டல்கள்',
-  planSharing: 'பார்க்க அல்லது திருத்த வாகன அணுகலைப் பகிரலாம்',
+  sharedFree: 'பகிரப்பட்ட வாகனங்களைப் பார்க்கலாம். அவை உங்கள் வாகன வரம்பில் சேராது.',
+  owner: 'உரிமையாளர்',
+  editRule: 'இலவசப் பயனர்கள் பார்க்கலாம். திருத்த RiyaLog Home மற்றும் உங்கள் அனுமதி தேவை.',
+  planSharing: 'வாகனங்களைப் பகிருங்கள். திருத்துவதற்குப் பெறுநருக்கும் RiyaLog Home தேவை.',
   upcomingPro: 'வரவிருக்கும் RiyaLog Home விலை',
   homePlusStatus: 'விரைவில்',
   includesFree: 'இலவசத் திட்டத்தின் அனைத்து அம்சங்களும்',
@@ -138,5 +147,7 @@ const ta: typeof en = {
 
 export function usePlanCopy() {
   const language = useAppSelector((state) => state.settings.language);
-  return language === 'si' ? si : language === 'ta' ? ta : en;
+  const plus = useAppSelector(state => state.vehicles.attachmentPolicy?.tier === 'homePlus');
+  const copy = language === 'si' ? si : language === 'ta' ? ta : en;
+  return plus ? { ...copy, proLimit: 'RiyaLog Home Plus · ' + copy.plusVehicles } : copy;
 }

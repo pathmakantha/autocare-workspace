@@ -1,3 +1,4 @@
+import { scanSaved } from '../scanSaved';
 import { isAxiosError } from 'axios';
 import { createAsyncThunk, createSlice, PayloadAction } from '@reduxjs/toolkit';
 import apiClient from '@/api/client';
@@ -132,6 +133,13 @@ const vehicleSlice = createSlice({
     },
   },
   extraReducers: (builder) => {
+    builder.addCase(scanSaved, (state, { payload }) => {
+      const item = payload.vehicle;
+      if (!item) return;
+      const i = state.vehicles.findIndex(row => row.id === item.id);
+      if (i === -1) state.vehicles.unshift(item);
+      else state.vehicles[i] = item;
+    });
     builder
       .addCase(fetchVehicles.pending, (state) => {
         state.status = 'loading';

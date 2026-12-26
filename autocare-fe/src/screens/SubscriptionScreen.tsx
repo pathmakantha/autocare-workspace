@@ -3,7 +3,8 @@ import { RouteProp, useFocusEffect, useRoute } from '@react-navigation/native';
 import { useRefreshAccount } from '@/data/AccountDataContext';
 import { CarFront, Check, Layers3, Users } from 'lucide-react-native';
 import type { LucideIcon } from 'lucide-react-native';
-import { View } from 'react-native';
+import { Platform, View } from 'react-native';
+import { PrepaidCheckout } from '@/components/vehicle/PrepaidCheckout';
 import { BusinessRequest } from '@/components/vehicle/BusinessRequest';
 import { DodoCheckout, DodoNotices } from '@/components/vehicle/DodoCheckout';
 import { ProCheckout } from '@/components/vehicle/ProCheckout';
@@ -74,6 +75,7 @@ export default function SubscriptionScreen() {
   const prices = usePlanPrices(showPlanPreview);
   const homeOnSale = billing.sells('home');
   const plusOnSale = billing.sells('homePlus');
+  const lite = !isGuest && Platform.OS === 'web' && process.env.EXPO_PUBLIC_LITE_SANDBOX === '1';
   const isHome = plan === 'home';
   const isPlus = plan === 'homePlus';
   const over = vehicleCount > limit;
@@ -111,6 +113,7 @@ export default function SubscriptionScreen() {
             action={billing.handles('homePlus') && <DodoCheckout plan="homePlus" billing={billing} />} />
         </View>
 
+        {lite && <PrepaidCheckout active={isHome || isPlus} />}
         {showPlanPreview && <Card flat style={{ padding: space[4], flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: space[2] }}>
           <View style={{ gap: space[1] }}>
             <AppText variant="title">RiyaLog Business</AppText>

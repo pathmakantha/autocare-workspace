@@ -1,3 +1,4 @@
+import { scanEn, scanSi, scanTa } from './scan';
 /**
  * Strings for the redesigned screens (English, Sinhala, Tamil).
  *
@@ -10,6 +11,7 @@
  */
 
 const en = {
+  scan: scanEn,
   appName: 'RiyaLog',
   // Greeting & shell
   goodMorning: 'Good morning',
@@ -36,6 +38,7 @@ const en = {
   skipToContent: 'Skip to content',
   close: 'Close',
   retry: 'Try again',
+  guestSaveError: 'Your latest changes could not be saved on this device.',
   loading: 'Loading…',
   viewAll: 'View all',
   viewReport: 'View report',
@@ -200,6 +203,9 @@ const en = {
   receiptSelectionLimit: 'Select no more than {count} photo(s).',
   receiptSomeFailed: 'Service saved. Some photos could not be uploaded. Press Save to retry the remaining photos.',
   receiptFormats: 'JPG, PNG, WEBP, HEIC or HEIF · up to 8 MB',
+  documentFormats: 'PDF, JPG, PNG, WEBP, HEIC or HEIF · up to 8 MB',
+  openFile: 'Open file',
+  pdfFile: 'PDF document',
   noteFormatting: 'Note formatting',
   noteBold: 'Bold',
   noteItalic: 'Italic',
@@ -540,6 +546,7 @@ const en = {
 export type UiStrings = typeof en;
 
 const si: UiStrings = {
+  scan: scanSi,
   appName: 'RiyaLog',
   goodMorning: 'සුබ උදෑසනක්',
   goodAfternoon: 'සුබ දහවලක්',
@@ -565,6 +572,7 @@ const si: UiStrings = {
   skipToContent: 'අන්තර්ගතයට යන්න',
   close: 'වසන්න',
   retry: 'නැවත උත්සාහ කරන්න',
+  guestSaveError: 'නවතම වෙනස්කම් මෙම උපාංගයේ සුරැකීමට නොහැකි විය.',
   loading: 'පූරණය වෙමින්…',
   viewAll: 'සියල්ල බලන්න',
   viewReport: 'වාර්තාව බලන්න',
@@ -725,6 +733,9 @@ const si: UiStrings = {
   receiptSelectionLimit: 'ඡායාරූප {count}කට වඩා තෝරන්න එපා.',
   receiptSomeFailed: 'සේවා වාර්තාව සුරැකුණා. සමහර ඡායාරූප එක් කළ නොහැකි වුණා. ඉතිරි ඒවා නැවත යැවීමට Save ඔබන්න.',
   receiptFormats: 'JPG, PNG, WEBP, HEIC හෝ HEIF · 8 MB දක්වා',
+  documentFormats: 'PDF, JPG, PNG, WEBP, HEIC හෝ HEIF · 8 MB දක්වා',
+  openFile: 'ගොනුව විවෘත කරන්න',
+  pdfFile: 'PDF ලේඛනය',
   noteFormatting: 'සටහන් හැඩතල',
   noteBold: 'තද අකුරු',
   noteItalic: 'ඇල අකුරු',
@@ -1058,6 +1069,7 @@ const si: UiStrings = {
 };
 
 const ta: UiStrings = {
+  scan: scanTa,
   appName: 'RiyaLog',
   goodMorning: 'காலை வணக்கம்',
   goodAfternoon: 'மதிய வணக்கம்',
@@ -1083,6 +1095,7 @@ const ta: UiStrings = {
   skipToContent: 'உள்ளடக்கத்திற்குச் செல்',
   close: 'மூடு',
   retry: 'மீண்டும் முயற்சி செய்',
+  guestSaveError: 'சமீபத்திய மாற்றங்களை இந்தச் சாதனத்தில் சேமிக்க முடியவில்லை.',
   loading: 'ஏற்றுகிறது…',
   viewAll: 'அனைத்தையும் காண்க',
   viewReport: 'அறிக்கையைக் காண்க',
@@ -1243,6 +1256,9 @@ const ta: UiStrings = {
   receiptSelectionLimit: '{count} புகைப்படங்களுக்கு மேல் தேர்வு செய்ய வேண்டாம்.',
   receiptSomeFailed: 'சேவைப் பதிவு சேமிக்கப்பட்டது. சில புகைப்படங்களைப் பதிவேற்ற முடியவில்லை. மீதமுள்ளவற்றை மீண்டும் பதிவேற்ற சேமி என்பதை அழுத்தவும்.',
   receiptFormats: 'JPG, PNG, WEBP, HEIC அல்லது HEIF · 8 MB வரை',
+  documentFormats: 'PDF, JPG, PNG, WEBP, HEIC அல்லது HEIF · 8 MB வரை',
+  openFile: 'கோப்பைத் திற',
+  pdfFile: 'PDF ஆவணம்',
   noteFormatting: 'குறிப்பு வடிவமைப்பு',
   noteBold: 'தடித்த எழுத்து',
   noteItalic: 'சாய்வெழுத்து',

@@ -3,12 +3,14 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Image, View } from 'react-native';
 import { useNavigation, useRoute, RouteProp } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { FileText, IdCard, Plus, Trash2, ChevronRight } from 'lucide-react-native';
+import { ExternalLink, FileText, IdCard, Plus, Trash2, ChevronRight } from 'lucide-react-native';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import { fetchDocumentFile } from '@/redux/slices/documentsSlice';
 import apiClient from '@/api/client';
 import { fmt } from '@/i18n/ui';
 import { prepareReceiptPreview } from '@/components/ui/receiptPreview';
+import { isPdfSelection } from '@/components/ui/pickImage.types';
+import { canOpenDocumentFile, openDocumentFile } from '@/utils/openDocumentFile';
 import { useUi } from '@/hooks/useUi';
 import { useTheme } from '@/hooks/useTheme';
 import { useBreakpoint } from '@/hooks/useBreakpoint';
@@ -226,6 +228,7 @@ export default function DocumentsScreen() {
     );
 
   const openStatus = open ? documentStatus(open, t) : null;
+  const openIsPdf = !!open && isPdfSelection(open.mimeType);
   return (
     <Screen
       back
@@ -269,6 +272,17 @@ export default function DocumentsScreen() {
                 fullWidth
               />
             )}
+            {openIsPdf && canOpenDocumentFile && (
+              <Button
+                label={t.openFile}
+                icon={ExternalLink}
+                variant="secondary"
+                loading={!open?.fileData && !previewFailed}
+                disabled={!open?.fileData}
+                onPress={() => { if (open?.fileData && !openDocumentFile(open.fileData)) toast(t.previewUnavailable, 'error'); }}
+                fullWidth
+              />
+            )}
             <Button label={t.delete} icon={Trash2} variant="dangerGhost" onPress={remove} fullWidth />
           </View>
         }
@@ -279,7 +293,12 @@ export default function DocumentsScreen() {
               style={{ height: 280, borderRadius: radius.card, backgroundColor: c.surfaceAlt, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}
               accessibilityLabel={t.documentPreview}
             >
-              {detailImage ? (
+              {openIsPdf ? (
+                <View style={{ alignItems: 'center', gap: space[2] }}>
+                  <FileText size={40} color={c.accent} />
+                  <AppText variant="bodyStrong">{t.pdfFile}</AppText>
+                </View>
+              ) : detailImage ? (
                 <Image source={{ uri: detailImage }} onError={() => { setDetailImage(null); setPreviewFailed(true); }} style={{ width: '100%', height: '100%' }} resizeMode="contain" accessibilityIgnoresInvertColors />
               ) : previewFailed ? (
                 <AppText variant="small" color="textMuted">

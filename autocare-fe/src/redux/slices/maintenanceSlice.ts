@@ -1,3 +1,4 @@
+import { scanSaved } from '../scanSaved';
 import { createAsyncThunk, createSlice, PayloadAction } from '@reduxjs/toolkit';
 import apiClient from '@/api/client';
 import { MaintenanceRecord, MaintenanceRecordPayload } from '@/types/maintenanceRecord';
@@ -92,6 +93,13 @@ const maintenanceSlice = createSlice({
     },
   },
   extraReducers: (builder) => {
+    builder.addCase(scanSaved, (state, { payload }) => {
+      const item = payload.record;
+      if (!item) return;
+      const i = state.records.findIndex(row => row.id === item.id);
+      if (i === -1) state.records.unshift(item);
+      else state.records[i] = item;
+    });
     builder
       .addCase(fetchAllRecords.pending, (state) => {
         state.allStatus = 'loading';

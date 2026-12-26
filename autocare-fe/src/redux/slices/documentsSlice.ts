@@ -1,3 +1,4 @@
+import { scanSaved } from '../scanSaved';
 import { createAsyncThunk, createSlice, PayloadAction } from '@reduxjs/toolkit';
 import apiClient from '@/api/client';
 import { CreateDocumentPayload, UpdateDocumentPayload, VehicleDocument } from '@/types/document';
@@ -93,6 +94,13 @@ const documentsSlice = createSlice({
     },
   },
   extraReducers: (builder) => {
+    builder.addCase(scanSaved, (state, { payload }) => {
+      const item = payload.document;
+      if (!item) return;
+      const i = state.documents.findIndex(row => row.id === item.id);
+      if (i === -1) state.documents.unshift(item);
+      else state.documents[i] = item;
+    });
     builder
       .addCase(fetchAllDocuments.pending, (state) => {
         state.status = 'loading';

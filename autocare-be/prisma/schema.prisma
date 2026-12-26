@@ -78,6 +78,7 @@ model Vehicle {
   userId String
   user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
 
+  scanConfirmations  ScanConfirmation[]
   maintenanceRecords MaintenanceRecord[]
   documents          Document[]
   reminders          Reminder[]
@@ -344,4 +345,20 @@ model AdminAuditLog {
   createdAt DateTime @default(now())
 
   @@index([targetId, createdAt])
+}
+
+// Only result IDs and a request fingerprint survive a scan. No raw OCR or extra image.
+model ScanConfirmation {
+  userId     String
+  requestId  String
+  vehicleId  String
+  vehicle    Vehicle  @relation(fields: [vehicleId], references: [id], onDelete: Cascade)
+  digest     String
+  recordId   String?
+  documentId String?
+  reminderId String?
+  createdAt  DateTime @default(now())
+
+  @@id([userId, requestId])
+  @@index([vehicleId])
 }

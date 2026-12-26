@@ -20,7 +20,7 @@ const billingFields = ['firstName', 'lastName', 'phone', 'address', 'city'] as c
 const initialBilling = { firstName: '', lastName: '', phone: '', address: '', city: '' };
 const gatewayActions = new Set(['https://sandbox.payhere.lk/pay/checkout', 'https://www.payhere.lk/pay/checkout']);
 
-function openPayHere(action: string, fields: Record<string, string>) {
+export function openPayHere(action: string, fields: Record<string, string>) {
   if (!gatewayActions.has(action)) throw new Error('Unexpected checkout destination');
   const form = document.createElement('form');
   form.method = 'POST';

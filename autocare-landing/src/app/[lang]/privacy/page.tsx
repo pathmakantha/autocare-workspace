@@ -1,3 +1,4 @@
+import { prepaid } from '@/i18n/prepaid';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { hasLocale, fmt } from '@/i18n';
@@ -30,6 +31,9 @@ export default async function PrivacyPage({ params }: { params: Promise<{ lang: 
     <PublicInfoPage lang={lang} localePath={privacyPath} title={p.title}>
       <p className="legal-date">{fmt(p.updated, { date })}</p>
       <p>{fill(p.intro)}</p>
+      {"1" === process.env.NEXT_PUBLIC_TERMS_PREVIEW && (
+        <section><h2>PayHere Sandbox</h2><p>{prepaid[lang].privacy}</p></section>
+      )}
       {p.sections.map((s) => (
         <section key={s.h}>
           <h2>{s.h}</h2>

@@ -1,6 +1,6 @@
 import React from 'react';
 import { Image, Pressable, View, ViewStyle } from 'react-native';
-import { Camera, X } from 'lucide-react-native';
+import { Camera, FileText, X } from 'lucide-react-native';
 import { useTheme } from '@/hooks/useTheme';
 import { useUi } from '@/hooks/useUi';
 import { radius, space } from '@/design/tokens';
@@ -9,7 +9,7 @@ import { IconButton } from './Button';
 import { ProgressBar } from './ProgressBar';
 import { focusRing, InteractionState, webCursor } from './interaction';
 
-import type { PickedFile } from './pickImage.types';
+import { isPdfSelection, type PickedFile } from './pickImage.types';
 export type { PickedFile, PickError } from './pickImage.types';
 export { ALLOWED_IMAGE_TYPES, MAX_UPLOAD_BYTES } from './pickImage.types';
 export { pickImage, pickImages } from './pickImage';
@@ -51,11 +51,19 @@ export function UploadField({
             gap: space[3],
           }}
         >
-          <Image
-            source={{ uri: file.uri }}
-            accessibilityIgnoresInvertColors
-            style={{ width: 64, height: 64, borderRadius: radius.sm, backgroundColor: c.surfaceAlt }}
-          />
+          {isPdfSelection(file.mimeType) ? (
+            <View accessibilityLabel={t.pdfFile}
+              style={{ width: 64, height: 64, borderRadius: radius.sm, backgroundColor: c.surfaceAlt, alignItems: 'center', justifyContent: 'center', gap: 2 }}>
+              <FileText size={24} color={c.accent} />
+              <AppText variant="caption" color="textMuted">PDF</AppText>
+            </View>
+          ) : (
+            <Image
+              source={{ uri: file.uri }}
+              accessibilityIgnoresInvertColors
+              style={{ width: 64, height: 64, borderRadius: radius.sm, backgroundColor: c.surfaceAlt }}
+            />
+          )}
           <View style={{ flex: 1, gap: space[2] }}>
             <AppText variant="label" numberOfLines={1}>
               {label}

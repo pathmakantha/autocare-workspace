@@ -1,3 +1,4 @@
+import { confirmScan } from '../controllers/scan.controller';
 import { Router, json } from 'express';
 import { uploadLimiter, vehicleInviteLimiter } from '../middleware/rateLimit.middleware';
 import { vehiclePlan } from '../utils/vehiclePlan';
@@ -38,6 +39,7 @@ router.use('/:id', asyncHandler(async (req, res, next) => {
   }
   next();
 }));
+router.post('/:id/scan-confirmations', uploadLimiter, json({ limit: '4mb' }), asyncHandler(confirmScan));
 router.get('/:id', asyncHandler(getVehicle));
 router.patch('/:id', asyncHandler(updateVehicle));
 router.delete('/:id', asyncHandler(deleteVehicle));

@@ -38,8 +38,8 @@ function corsOptions(): CorsOptions {
   };
 }
 
-/** POST /api/vehicles/:vehicleId/documents — the one endpoint allowed a large body. */
-const DOCUMENT_UPLOAD_PATH = /^\/api\/vehicles\/[^/]+\/documents\/?$/;
+/** Photo attachments use authenticated route-specific body parsers. */
+const DOCUMENT_UPLOAD_PATH = /^\/api\/vehicles\/[^/]+\/(?:documents|scan-confirmations)\/?$/;
 /** POST /api/vehicles/:id/photo — applies its own small limit in vehicle.routes.ts. */
 const VEHICLE_PHOTO_PATH = /^\/api\/vehicles\/[^/]+\/photo\/?$/;
 /** Signature checks need the exact bytes sent, so billing.routes.ts reads this body itself. */
