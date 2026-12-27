@@ -211,6 +211,48 @@ test('signed-in wallet loads a private file on demand and opens the saved bytes'
     } finally { release(); }
     await expect(text(page, 'PDF document')).toBeVisible();
     await openFile(page, 'Open file', pdf.buffer);
+
+    if (!staging) {
+      if (limit === 5) {
+        const renewal = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString();
+        const plans = [
+          { plan: 'home', period: 'month', amount: 590 },
+          { plan: 'homePlus', period: 'month', amount: 1290 },
+        ];
+        const status = { available: true, test: true, currency: 'LKR', plans,
+          subscription: { ...plans[1], currency: 'LKR', renews: true, paidUntil: renewal, paymentFailed: false, change: null },
+          blocked: 'subscribed', accessUntil: renewal };
+        const cors = { 'access-control-allow-origin': 'http://localhost:19645',
+          'access-control-allow-headers': 'authorization, content-type',
+          'access-control-allow-methods': 'GET, POST, OPTIONS' };
+        await page.route('**/api/billing/dodo**', route => route.fulfill(route.request().method() === 'OPTIONS'
+          ? { status: 204, headers: cors }
+          : { status: 200, headers: { ...cors, 'content-type': 'application/json' }, body: JSON.stringify(status) }));
+      }
+      await page.goto('/profile/plan');
+      const cards = page.getByTestId('subscription-plan-card');
+      await expect(cards).toHaveCount(limit === 5 ? 1 : 2);
+      await expect(cards.last()).toContainText('RiyaLog Home Plus');
+      if (limit === 5) {
+        await page.getByRole('button', { name: 'Cancel subscription' }).click();
+        const offer = page.getByRole('dialog', { name: 'Would Home work better for you?' });
+        await expect(offer).toContainText('LKR 590 per month');
+        await expect(offer).toContainText('3 vehicles');
+        await offer.getByRole('button', { name: 'Keep Home Plus' }).click();
+        await expect(offer).not.toBeVisible();
+
+        await page.getByRole('button', { name: 'Cancel subscription' }).click();
+        await offer.getByRole('button', { name: 'Continue to cancellation' }).click();
+        const finalConfirmation = page.getByRole('dialog', { name: 'Cancel subscription' });
+        await expect(finalConfirmation).toContainText('returns to Free');
+        await finalConfirmation.getByRole('button', { name: 'Cancel', exact: true }).click();
+
+        await page.getByRole('button', { name: 'Cancel subscription' }).click();
+        const changeRequest = page.waitForRequest(request => request.url().endsWith('/billing/dodo/change-plan'));
+        await offer.getByRole('button', { name: 'Switch to Home at renewal' }).click();
+        expect((await changeRequest).postDataJSON()).toEqual({ plan: 'home', platform: 'web' });
+      }
+    }
   });
 });
 
