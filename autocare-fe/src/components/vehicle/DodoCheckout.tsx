@@ -53,27 +53,17 @@ function ContactStep({ offer, price, billing, onClose }: { offer: PlanOffer; pri
   );
 }
 
-/** Confirm provider plan changes before opening checkout or scheduling a downgrade. */
-export function DodoSwitch({ target, billing }: { target: PaidPlan | 'free'; billing: DodoBilling }) {
+/** Confirm a paid upgrade before opening the provider payment link. */
+export function DodoSwitch({ target, billing }: { target: PaidPlan; billing: DodoBilling }) {
   const copy = useBillingCopy();
   const confirm = useConfirm();
-  const ui = useUi();
   const subscription = billing.status?.subscription;
-  if (!subscription || subscription.plan === target || !subscription.paidUntil || subscription.paymentFailed) return null;
+  if (target !== 'homePlus' || !subscription || subscription.plan === target || !subscription.paidUntil || subscription.paymentFailed) return null;
   if (subscription.change) return null;
-  if (target === 'free') {
-    if (!subscription.renews) return null;
-    return <Button label={copy.switchFree} variant="secondary" disabled={!!billing.busy} onPress={async () => {
-      if (await confirm({ title: copy.switchFree, confirmLabel: copy.switchConfirm, body: copy.switchFreeBody
-        .replace('{date}', formatDate(subscription.paidUntil, ui, { year: true })) })) await billing.cancel();
-    }} />;
-  }
   if (!subscription.renews) return null;
-  const upgrade = target === 'homePlus';
-  const label = upgrade ? copy.upgradePay : copy.switchDowngrade;
+  const label = copy.upgradePay;
   return <Button label={label} variant="secondary" loading={billing.busy === 'change'} disabled={!!billing.busy} onPress={async () => {
-    if (await confirm({ title: label, confirmLabel: upgrade ? copy.continue : copy.downgradeConfirm,
-      body: upgrade ? copy.upgradeBody : copy.downgradeBody })) await billing.change(target);
+    if (await confirm({ title: label, confirmLabel: copy.continue, body: copy.upgradeBody })) await billing.change(target);
   }} />;
 }
 
@@ -116,9 +106,15 @@ export function DodoCheckout({ plan, billing }: { plan: PaidPlan; billing: DodoB
 
   const options = status.plans.filter((p) => p.plan === plan);
   if (subscription && options.length && billing.sells(plan)) {
+    if (plan === 'home') return null;
     return (
       <View style={{ gap: space[2] }}>
-        {options.map((o) => <AppText key={o.period} variant="label">{label(status.currency, o.amount, o.period)}</AppText>)}
+        {options.filter((o) => o.period === subscription.period).map((o) => (
+          <View key={o.period} style={{ gap: space[1] }}>
+            {o.period === 'year' && <Badge label={copy.annualOffer} tone="success" />}
+            <AppText variant="label">{label(status.currency, o.amount, o.period)}</AppText>
+          </View>
+        ))}
         <DodoSwitch target={plan} billing={billing} />
       </View>
     );
@@ -134,10 +130,14 @@ export function DodoCheckout({ plan, billing }: { plan: PaidPlan; billing: DodoB
   }
   return (
     <View style={{ gap: space[2] }}>
-      {options.map((o, i) => (
-        <Button key={o.period} label={label(status.currency, o.amount, o.period)} variant={i ? 'secondary' : 'primary'}
-          disabled={!!busy || billing.phase === 'confirming'}
-          onPress={() => { billing.choose(o.plan, o.period); setChosen(o); }} />
+      {[...options].sort((a, b) => Number(b.period === 'year') - Number(a.period === 'year')).map((o) => (
+        <View key={o.period} style={{ gap: space[1] }}>
+          {o.period === 'year' && <Badge label={copy.annualOffer} tone="success" />}
+          <Button label={label(status.currency, o.amount, o.period)} variant={o.period === 'year' ? 'primary' : 'secondary'}
+            accessibilityHint={o.period === 'year' ? copy.annualOffer : undefined}
+            disabled={!!busy || billing.phase === 'confirming'}
+            onPress={() => { billing.choose(o.plan, o.period); setChosen(o); }} />
+        </View>
       ))}
       <AppText variant="caption" color="textMuted">{copy.terms}</AppText>
       {chosen && <ContactStep offer={chosen} price={label(status.currency, chosen.amount, chosen.period)} billing={billing}
