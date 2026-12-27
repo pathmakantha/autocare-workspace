@@ -39,16 +39,6 @@ export function PlanPrice({ plan, annual, featuredAnnual = false, copy }: {
   const monthly = plan === 'free' ? 0 : PLAN_PRICES[currency][plan];
   const annualPrice = monthly * annualBilledMonths;
   const savings = fmt(copy.savingsAmount, { amount: `${currency} ${formatAmount(currency, monthly * (12 - annualBilledMonths))}` });
-  if (annual && featuredAnnual && monthly > 0) return (
-    <div className="pricing-cost pricing-cost-featured">
-      <p className="pricing-amount pricing-amount-annual">
-        <span>{currency} <strong>{formatAmount(currency, annualPrice)}</strong></span>
-        <small>{copy.yearly}</small>
-      </p>
-      <p className="pricing-savings pricing-featured-savings">{savings}</p>
-      <p className="pricing-monthly-alternative">{currency} {formatAmount(currency, monthly)} {copy.monthly}</p>
-    </div>
-  );
   return (
     <div className="pricing-cost">
       <p className="pricing-amount">
@@ -56,10 +46,13 @@ export function PlanPrice({ plan, annual, featuredAnnual = false, copy }: {
         <small>{copy.monthly}</small>
       </p>
       {annual && monthly > 0 && (
-        <p className="pricing-annual">
-          <strong>{currency} {formatAmount(currency, annualPrice)}</strong> {copy.yearly}
-          <span className="pricing-savings">{savings}</span>
-        </p>
+        <div className={featuredAnnual ? "pricing-annual pricing-annual-featured" : "pricing-annual"}>
+          <span className="pricing-annual-icon" aria-hidden="true">✓</span>
+          <div>
+            <p><strong>{currency} {formatAmount(currency, annualPrice)}</strong> {copy.yearly}</p>
+            <p className="pricing-savings">{savings}</p>
+          </div>
+        </div>
       )}
     </div>
   );

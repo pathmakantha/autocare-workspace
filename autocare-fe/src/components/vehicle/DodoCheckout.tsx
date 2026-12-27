@@ -14,6 +14,7 @@ import { useBillingCopy } from '@/i18n/billing';
 import { useAppSelector } from '@/redux/hooks';
 import { clarityEvent } from '@/utils/clarity';
 import { formatDate } from '@/utils/format';
+import { PlanPriceSummary } from '@/components/vehicle/PlanPriceSummary';
 import { validPhone } from '@/utils/phone';
 
 /** Payment messages that concern the whole screen rather than one plan. */
@@ -94,7 +95,7 @@ export function DodoCheckout({ plan, billing }: { plan: PaidPlan; billing: DodoB
     };
     return (
       <View style={{ gap: space[2] }}>
-        <AppText variant="label">{label(subscription.currency, subscription.amount, subscription.period)}</AppText>
+        <PlanPriceSummary currency={subscription.currency} offers={[subscription]} />
         {subscription.paymentFailed ? <AppText variant="small" color="dangerText">{copy.paymentFailed}</AppText>
           : subscription.paidUntil && <AppText variant="small">
             {(subscription.renews ? copy.renewsOn : copy.accessUntil).replace('{date}', date(subscription.paidUntil))}
@@ -124,12 +125,7 @@ export function DodoCheckout({ plan, billing }: { plan: PaidPlan; billing: DodoB
     if (plan === 'home') return null;
     return (
       <View style={{ gap: space[2] }}>
-        {options.filter((o) => o.period === subscription.period).map((o) => (
-          <View key={o.period} style={{ gap: space[1] }}>
-            {o.period === 'year' && <Badge label={copy.annualOffer} tone="success" />}
-            <AppText variant="label">{label(status.currency, o.amount, o.period)}</AppText>
-          </View>
-        ))}
+        <PlanPriceSummary currency={status.currency} offers={options.filter((o) => o.period === subscription.period)} />
         <DodoSwitch target={plan} billing={billing} />
       </View>
     );
@@ -137,7 +133,7 @@ export function DodoCheckout({ plan, billing }: { plan: PaidPlan; billing: DodoB
   if (status.blocked) {
     return (
       <View style={{ gap: space[2] }}>
-        {options.map((o) => <AppText key={o.period} variant="label">{label(status.currency, o.amount, o.period)}</AppText>)}
+        <PlanPriceSummary currency={status.currency} offers={options} />
         {status.blocked === 'complimentary' ? <Badge label={copy.complimentary} tone="info" />
           : !status.subscription?.renews && status.accessUntil && <AppText variant="small" color="textMuted">{copy.currentAccess.replace('{date}', date(status.accessUntil))}</AppText>}
       </View>
@@ -145,11 +141,12 @@ export function DodoCheckout({ plan, billing }: { plan: PaidPlan; billing: DodoB
   }
   return (
     <View style={{ gap: space[2] }}>
+      <PlanPriceSummary currency={status.currency} offers={options} />
       {[...options].sort((a, b) => Number(b.period === 'year') - Number(a.period === 'year')).map((o) => (
         <View key={o.period} style={{ gap: space[1] }}>
-          {o.period === 'year' && <Badge label={copy.annualOffer} tone="success" />}
-          <Button label={label(status.currency, o.amount, o.period)} variant={o.period === 'year' ? 'primary' : 'secondary'}
-            accessibilityHint={o.period === 'year' ? copy.annualOffer : undefined}
+          <Button label={o.period === 'year' ? copy.chooseAnnual : copy.chooseMonthly} variant={o.period === 'year' ? 'primary' : 'secondary'}
+            accessibilityLabel={`${o.period === 'year' ? copy.chooseAnnual : copy.chooseMonthly}: ${label(status.currency, o.amount, o.period)}`}
+            style={{ borderRadius: 999 }}
             disabled={!!busy || billing.phase === 'confirming'}
             onPress={() => { billing.choose(o.plan, o.period); setChosen(o); }} />
         </View>

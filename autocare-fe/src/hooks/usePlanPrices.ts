@@ -14,8 +14,7 @@ export function usePriceLabel() {
 }
 
 /** "LKR 590 per month · LKR 5,900 per year", for plans that are not on sale yet. The API picks the currency by country. */
-export function usePlanPrices(enabled: boolean): Partial<Record<PaidPlan, string>> {
-  const label = usePriceLabel();
+export function usePlanPriceOffers(enabled: boolean) {
   const [prices, setPrices] = useState<{ currency: string; plans: PlanOffer[] } | null>(null);
   useEffect(() => {
     if (!enabled) return;
@@ -24,6 +23,12 @@ export function usePlanPrices(enabled: boolean): Partial<Record<PaidPlan, string
       .catch(() => { /* No price is better than one in the wrong currency. */ });
     return () => { active = false; };
   }, [enabled]);
+  return enabled ? prices : null;
+}
+
+export function usePlanPrices(enabled: boolean): Partial<Record<PaidPlan, string>> {
+  const label = usePriceLabel();
+  const prices = usePlanPriceOffers(enabled);
   if (!prices) return {};
   const labels = (plan: PaidPlan) => prices.plans.filter((p) => p.plan === plan)
     .map((p) => label(prices.currency, p.amount, p.period)).join(' · ');

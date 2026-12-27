@@ -23,6 +23,7 @@ const en = {
     requestQuote: 'Request a quote',
     businessSummary: 'For teams that manage work vehicles.',
     yearly: 'per year',
+    attachmentLimit: 'Attachments per service record or document group: {count}',
     savingsAmount: 'Save {amount} per year',
     proEmailNote: 'Email reminders are included with RiyaLog Home.',
     annualSavings: 'Two months free with annual billing',
