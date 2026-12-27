@@ -28,6 +28,7 @@ const ta: Dict = {
     savingsAmount: 'ஆண்டுக்கு {amount} சேமிப்பு',
     proEmailNote: 'மின்னஞ்சல் நினைவூட்டல்கள் RiyaLog Home திட்டத்தில் கிடைக்கும்.',
     annualSavings: 'ஆண்டுக் கட்டணத்தில் இரண்டு மாதங்கள் இலவசம்',
+    popularAnnual: 'பிரபலமான தேர்வு · ஆண்டு',
     upcomingPricing: 'வரவிருக்கும் விலை',
     choosePlan: 'திட்டத்தைத் தேர்ந்தெடுக்கவும்',
     freeFeatures: ['1 வாகனத்தை நிர்வகிக்கலாம்',

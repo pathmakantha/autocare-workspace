@@ -29,13 +29,26 @@ function useCurrency() {
   return currency;
 }
 
-export function PlanPrice({ plan, annual, copy }: {
+export function PlanPrice({ plan, annual, featuredAnnual = false, copy }: {
   plan: 'free' | 'home' | 'homePlus';
   annual: boolean;
+  featuredAnnual?: boolean;
   copy: { monthly: string; yearly: string; savingsAmount: string };
 }) {
   const currency = useCurrency();
   const monthly = plan === 'free' ? 0 : PLAN_PRICES[currency][plan];
+  const annualPrice = monthly * annualBilledMonths;
+  const savings = fmt(copy.savingsAmount, { amount: `${currency} ${formatAmount(currency, monthly * (12 - annualBilledMonths))}` });
+  if (annual && featuredAnnual && monthly > 0) return (
+    <div className="pricing-cost pricing-cost-featured">
+      <p className="pricing-amount pricing-amount-annual">
+        <span>{currency} <strong>{formatAmount(currency, annualPrice)}</strong></span>
+        <small>{copy.yearly}</small>
+      </p>
+      <p className="pricing-savings pricing-featured-savings">{savings}</p>
+      <p className="pricing-monthly-alternative">{currency} {formatAmount(currency, monthly)} {copy.monthly}</p>
+    </div>
+  );
   return (
     <div className="pricing-cost">
       <p className="pricing-amount">
@@ -44,8 +57,8 @@ export function PlanPrice({ plan, annual, copy }: {
       </p>
       {annual && monthly > 0 && (
         <p className="pricing-annual">
-          <strong>{currency} {formatAmount(currency, monthly * annualBilledMonths)}</strong> {copy.yearly}
-          <span className="pricing-savings">{fmt(copy.savingsAmount, { amount: `${currency} ${formatAmount(currency, monthly * (12 - annualBilledMonths))}` })}</span>
+          <strong>{currency} {formatAmount(currency, annualPrice)}</strong> {copy.yearly}
+          <span className="pricing-savings">{savings}</span>
         </p>
       )}
     </div>

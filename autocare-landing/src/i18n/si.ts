@@ -28,6 +28,7 @@ const si: Dict = {
     savingsAmount: 'වසරකට {amount} ඉතිරි කරන්න',
     proEmailNote: 'ඊමේල් මතක් කිරීම් RiyaLog Home සැලසුමට ඇතුළත් වේ.',
     annualSavings: 'වාර්ෂික ගෙවීමේදී මාස 2ක් නොමිලේ',
+    popularAnnual: 'ජනප්‍රිය තේරීම · වාර්ෂික',
     upcomingPricing: 'ඉදිරියේදී අදාළ වන මිල',
     choosePlan: 'සැලසුම තෝරන්න',
     freeFeatures: ['වාහන 1ක් කළමනාකරණය',

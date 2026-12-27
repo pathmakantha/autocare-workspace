@@ -26,6 +26,7 @@ const en = {
     savingsAmount: 'Save {amount} per year',
     proEmailNote: 'Email reminders are included with RiyaLog Home.',
     annualSavings: 'Two months free with annual billing',
+    popularAnnual: 'Popular choice · Annual',
     upcomingPricing: 'Upcoming pricing',
     choosePlan: 'Choose plan',
     freeFeatures: ['Manage 1 vehicle',
