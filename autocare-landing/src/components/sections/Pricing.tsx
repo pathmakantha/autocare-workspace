@@ -29,10 +29,12 @@ export function Pricing({ t, lang, standalone = false }: { t: Dict; lang: Locale
         {plans.map((plan) => (
           <article key={plan.name} className={plan.featured ? 'pricing-plan pricing-pro' : 'pricing-plan'}>
             <header className="pricing-plan-heading">
+              {plan.featured && preview && <span className="pricing-popular">{copy.popularAnnual}</span>}
               <h3>{plan.name}</h3>
               <p className="pricing-summary">{plan.summary}</p>
             </header>
-            <PlanPrice plan={plan.id} annual={preview} copy={{ monthly: copy.monthly, yearly: copy.yearly, savingsAmount: copy.savingsAmount }} />
+            <PlanPrice plan={plan.id} annual={preview} featuredAnnual={plan.featured}
+              copy={{ monthly: copy.monthly, yearly: copy.yearly, savingsAmount: copy.savingsAmount }} />
             <ul className="pricing-features" role="list">
               {plan.included && (
                 <li>

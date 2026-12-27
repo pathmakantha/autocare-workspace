@@ -75,16 +75,21 @@ export function DodoCheckout({ plan, billing }: { plan: PaidPlan; billing: DodoB
   const label = usePriceLabel();
   const { status, busy } = billing;
   const [chosen, setChosen] = useState<PlanOffer | null>(null);
+  const [showRetention, setShowRetention] = useState(false);
   if (!status) return null;
   const date = (iso: string | null | undefined) => formatDate(iso, ui, { year: true });
   const { subscription } = status;
 
   if (subscription?.plan === plan) {
-    const cancel = async () => {
+    const homeOffer = status.plans.find((offer) => offer.plan === 'home' && offer.period === subscription.period);
+    const canSwitchToHome = plan === 'homePlus' && subscription.renews && !!subscription.paidUntil &&
+      !subscription.paymentFailed && !subscription.change && !!homeOffer && billing.sells('home');
+    const confirmCancellation = async () => {
       const ending = subscription.paymentFailed || !subscription.paidUntil;
       if (await confirm({
         title: copy.cancel, confirmLabel: copy.cancel,
         body: ending ? copy.cancelNow : copy.cancelBody.replace('{date}', date(subscription.paidUntil)),
+        destructive: true,
       })) await billing.cancel();
     };
     return (
@@ -99,7 +104,17 @@ export function DodoCheckout({ plan, billing }: { plan: PaidPlan; billing: DodoB
           <AppText variant="small">{copy.scheduled.replace('{date}', date(subscription.change.effectiveAt))}</AppText>}
         {!subscription.renews && subscription.paidUntil && <Button label={copy.resume} variant="secondary" disabled={!!busy}
           onPress={async () => { if (await confirm({ title: copy.resume, confirmLabel: copy.resume, body: copy.resumeBody })) await billing.resume(); }} />}
-        {subscription.renews && <Button label={copy.cancel} variant="secondary" loading={busy === 'cancel'} disabled={!!busy} onPress={cancel} />}
+        {subscription.renews && <Button label={copy.cancel} variant="secondary" loading={busy === 'cancel'} disabled={!!busy}
+          onPress={() => { if (canSwitchToHome) setShowRetention(true); else void confirmCancellation(); }} />}
+        {canSwitchToHome && homeOffer && <Sheet visible={showRetention} onClose={() => setShowRetention(false)} title={copy.retainTitle} width={440}
+          footer={<View style={{ gap: space[2] }}>
+            <Button label={copy.retainSwitch} disabled={!!busy} onPress={() => { setShowRetention(false); void billing.change('home'); }} />
+            <Button label={copy.retainKeep} variant="secondary" onPress={() => setShowRetention(false)} />
+            <Button label={copy.retainCancel} variant="dangerGhost" onPress={() => { setShowRetention(false); void confirmCancellation(); }} />
+          </View>}>
+          <AppText color="textMuted">{copy.retainBody.replace('{date}', date(subscription.paidUntil))
+            .replace('{price}', label(status.currency, homeOffer.amount, homeOffer.period))}</AppText>
+        </Sheet>}
       </View>
     );
   }

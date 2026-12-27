@@ -72,17 +72,6 @@ export default function SubscriptionScreen() {
   const { width } = useBreakpoint();
   const columns = width >= 1200;
   const [summaryHeights, setSummaryHeights] = useState<Record<string, number>>({});
-  const summaryHeight = Math.max(0, ...Object.values(summaryHeights));
-  function planLayout(planId: string) {
-    return {
-      columns,
-      summaryHeight,
-      onSummaryLayout: (event: LayoutChangeEvent) => {
-        const height = Math.ceil(event.nativeEvent.layout.height);
-        setSummaryHeights(previous => previous[planId] === height ? previous : { ...previous, [planId]: height });
-      },
-    };
-  }
   const t = useTranslation();
   const ui = useUi();
   const copy = usePlanCopy();
@@ -100,6 +89,19 @@ export default function SubscriptionScreen() {
   const isHome = plan === 'home';
   const isPlus = plan === 'homePlus';
   const over = vehicleCount > limit;
+  const summaryHeight = Math.max(0, ...Object.entries(summaryHeights)
+    .filter(([id]) => (id !== 'free' || (!isHome && !isPlus)) && (id !== 'home' || !isPlus))
+    .map(([, height]) => height));
+  function planLayout(planId: string) {
+    return {
+      columns,
+      summaryHeight,
+      onSummaryLayout: (event: LayoutChangeEvent) => {
+        const height = Math.ceil(event.nativeEvent.layout.height);
+        setSummaryHeights(previous => previous[planId] === height ? previous : { ...previous, [planId]: height });
+      },
+    };
+  }
 
   return (
     <Screen back title={t.subscription} crumbs={[ui.profileTitle, t.subscription]}>
@@ -118,16 +120,16 @@ export default function SubscriptionScreen() {
 
         <DodoNotices billing={billing} />
 
-        <View {...planCardsVisible} style={{ flexDirection: columns ? 'row' : 'column', alignItems: 'stretch', gap: space[3] }}>
-          <PlanCard {...planLayout('free')} title={t.planFree} capacity={limits.free === 1 ? copy.freeVehicles : String(limits.free) + " vehicles"} icon={CarFront}
-            status={plan === "free" ? t.currentLabel : undefined} items={[copy.planLogs, copy.planInAppReminders, copy.planDocuments, copy.planFuelStats, copy.planReports]} />
-          <PlanCard {...planLayout('home')} title={copy.pro} capacity={limits.home === 3 ? copy.homeVehicles : String(limits.home) + " vehicles"} icon={Users} highlighted
+        <View {...planCardsVisible} style={{ flexDirection: columns ? 'row' : 'column', alignItems: 'stretch', gap: space[3], maxWidth: isPlus ? 640 : undefined }}>
+          {!isHome && !isPlus && <PlanCard {...planLayout('free')} title={t.planFree} capacity={limits.free === 1 ? copy.freeVehicles : String(limits.free) + " vehicles"} icon={CarFront}
+            status={plan === "free" ? t.currentLabel : undefined} items={[copy.planLogs, copy.planInAppReminders, copy.planDocuments, copy.planFuelStats, copy.planReports]} />}
+          {!isPlus && <PlanCard {...planLayout('home')} title={copy.pro} capacity={limits.home === 3 ? copy.homeVehicles : String(limits.home) + " vehicles"} icon={Users} highlighted
             status={isHome ? t.currentLabel : undefined} items={[copy.includesFree, copy.planSharing, copy.planEmailReminders]}
             supplement={prices.home && !homeOnSale && <View style={{ gap: space[1] }}>
               <AppText variant="label">{prices.home}</AppText>
               <AppText variant="caption" color="textMuted">{copy.upcomingPro}</AppText>
             </View>}
-            action={billing.handles('home') ? <DodoCheckout plan="home" billing={billing} /> : <ProCheckout currentPlan={isHome || isPlus} />} />
+            action={billing.handles('home') ? <DodoCheckout plan="home" billing={billing} /> : <ProCheckout currentPlan={isHome || isPlus} />} />}
           <PlanCard {...planLayout('homePlus')} title="RiyaLog Home Plus" capacity={limits.homePlus === 10 ? copy.plusVehicles : String(limits.homePlus) + " vehicles"} icon={Layers3} status={isPlus ? t.currentLabel : plusOnSale ? undefined : copy.homePlusStatus}
             items={[copy.includesHome]}
             supplement={prices.homePlus && !plusOnSale && <AppText variant="label">{prices.homePlus}</AppText>}
