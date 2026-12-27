@@ -25,6 +25,7 @@ const si: Dict = {
     requestQuote: 'මිල ගණන් ඉල්ලන්න',
     businessSummary: 'ව්‍යාපාරික වාහන කළමනාකරණය කරන කණ්ඩායම් සඳහා.',
     yearly: 'වසරකට',
+    attachmentLimit: 'සේවා වාර්තාවකට හෝ ලේඛන කාණ්ඩයකට ඇමුණුම්: {count}',
     savingsAmount: 'වසරකට {amount} ඉතිරි කරන්න',
     proEmailNote: 'ඊමේල් මතක් කිරීම් RiyaLog Home සැලසුමට ඇතුළත් වේ.',
     annualSavings: 'වාර්ෂික ගෙවීමේදී මාස 2ක් නොමිලේ',

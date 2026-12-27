@@ -151,11 +151,11 @@ test('subscription cards contain all features without covering adjacent plans', 
       const tops = await Promise.all(features.map(async (feature) => (await feature.boundingBox()).y));
       return Math.max(...tops) - Math.min(...tops);
     }).toBeLessThanOrEqual(1);
-    const bottoms = await Promise.all((await footers.all()).map(async (footer) => {
-      const box = await footer.boundingBox();
-      return box.y + box.height;
-    }));
-    expect(Math.max(...bottoms) - Math.min(...bottoms)).toBeLessThanOrEqual(1);
+  }
+  for (const card of await cards.all()) {
+    const actionRegion = await card.getByTestId('subscription-plan-footer').boundingBox();
+    const features = await card.getByTestId('subscription-plan-features').boundingBox();
+    expect(actionRegion.y + actionRegion.height).toBeLessThanOrEqual(features.y);
   }
   const [free, home, plus] = await Promise.all((await cards.all()).map(card => card.boundingBox()));
   for (const [first, second] of [[free, home], [home, plus]]) {

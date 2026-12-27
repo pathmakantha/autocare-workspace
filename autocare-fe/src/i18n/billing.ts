@@ -2,6 +2,7 @@ import { useAppSelector } from '@/redux/hooks';
 
 const en = {
   perMonth: 'per month', perYear: 'per year',
+  chooseMonthly: 'Choose monthly', chooseAnnual: 'Choose annual',
   terms: 'Renews automatically until you cancel. Payment is handled by Dodo Payments, and any tax is shown there before you pay.',
   renewsOn: 'Renews on {date}', accessUntil: 'Access until {date}. It will not renew.',
   currentAccess: 'Your current access is valid until {date}. You can subscribe when it ends.',
@@ -45,6 +46,7 @@ const en = {
 };
 const si: typeof en = {
   perMonth: 'මසකට', perYear: 'වසරකට',
+  chooseMonthly: 'මාසිකව තෝරන්න', chooseAnnual: 'වාර්ෂිකව තෝරන්න',
   terms: 'අවලංගු කරන තුරු ස්වයංක්‍රීයව අලුත් වේ. ගෙවීම Dodo Payments හරහා සිදු වන අතර, බදු ඇත්නම් ගෙවීමට පෙර එහි පෙන්වයි.',
   renewsOn: '{date} දින අලුත් වේ', accessUntil: '{date} දක්වා භාවිත කළ හැක. නැවත අලුත් නොවේ.',
   currentAccess: 'ඔබේ වත්මන් සැලසුම {date} දක්වා වලංගුයි. එය අවසන් වූ පසු මිලදී ගත හැක.',
@@ -88,6 +90,7 @@ const si: typeof en = {
 };
 const ta: typeof en = {
   perMonth: 'மாதத்திற்கு', perYear: 'ஆண்டுக்கு',
+  chooseMonthly: 'மாதாந்திரத்தைத் தேர்வு செய்க', chooseAnnual: 'வருடாந்திரத்தைத் தேர்வு செய்க',
   terms: 'ரத்து செய்யும் வரை தானாகப் புதுப்பிக்கப்படும். கட்டணத்தை Dodo Payments கையாளுகிறது. வரி இருந்தால் செலுத்தும் முன் அங்கே காட்டப்படும்.',
   renewsOn: '{date} அன்று புதுப்பிக்கப்படும்', accessUntil: '{date} வரை பயன்படுத்தலாம். மீண்டும் புதுப்பிக்கப்படாது.',
   currentAccess: 'உங்கள் தற்போதைய திட்டம் {date} வரை செல்லுபடியாகும். அது முடிந்ததும் வாங்கலாம்.',

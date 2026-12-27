@@ -25,6 +25,7 @@ const ta: Dict = {
     requestQuote: 'விலை விவரம் கோருங்கள்',
     businessSummary: 'பணி வாகனங்களை நிர்வகிக்கும் குழுக்களுக்கு.',
     yearly: 'ஆண்டுக்கு',
+    attachmentLimit: 'சேவைப் பதிவு அல்லது ஆவணக் குழுவுக்கு இணைப்புகள்: {count}',
     savingsAmount: 'ஆண்டுக்கு {amount} சேமிப்பு',
     proEmailNote: 'மின்னஞ்சல் நினைவூட்டல்கள் RiyaLog Home திட்டத்தில் கிடைக்கும்.',
     annualSavings: 'ஆண்டுக் கட்டணத்தில் இரண்டு மாதங்கள் இலவசம்',

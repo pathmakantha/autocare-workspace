@@ -17,7 +17,8 @@ import { useTheme } from '@/hooks/useTheme';
 import { useTranslation } from '@/hooks/useTranslation';
 import { useUi } from '@/hooks/useUi';
 import { usePlanCopy } from '@/hooks/usePlanCopy';
-import { usePlanPrices } from '@/hooks/usePlanPrices';
+import { usePlanPriceOffers } from '@/hooks/usePlanPrices';
+import { PlanPriceSummary } from '@/components/vehicle/PlanPriceSummary';
 import { radius, space } from '@/design/tokens';
 import { Screen } from '@/components/shell/Screen';
 import { AppText } from '@/components/ui/AppText';
@@ -36,7 +37,7 @@ function PlanCard({ columns, title, capacity, icon: Icon, highlighted, status, i
 }) {
   const { c } = useTheme();
   return (
-    <Card flat testID="subscription-plan-card" style={{ flex: columns ? 1 : undefined, minWidth: 0, padding: space[4], gap: space[3], borderColor: highlighted ? c.accent : c.border }}>
+    <Card flat testID="subscription-plan-card" style={{ flex: columns ? 1 : undefined, minWidth: 0, padding: space[5], gap: space[4], backgroundColor: c.surface, borderWidth: highlighted ? 2 : 1, borderColor: highlighted ? c.accent : c.border }}>
       <View style={{ minHeight: columns ? summaryHeight : undefined }}>
         <View onLayout={onSummaryLayout} style={{ gap: space[3] }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: space[2] }}>
@@ -45,24 +46,22 @@ function PlanCard({ columns, title, capacity, icon: Icon, highlighted, status, i
             </View>
             <AppText variant="title" accessibilityRole="header" style={{ flex: 1 }}>{title}</AppText>
           </View>
-          <AppText variant="h2">{capacity}</AppText>
+          <AppText variant="body" color="textMuted">{capacity}</AppText>
           {supplement}
+          <View testID="subscription-plan-footer" style={{ gap: space[2] }}>
+            {status && <Badge label={status} tone={highlighted ? 'info' : 'neutral'} />}
+            {action}
+          </View>
         </View>
       </View>
       <View testID="subscription-plan-features" style={{ borderTopWidth: 1, borderTopColor: c.border, paddingTop: space[3], gap: space[2], flexGrow: columns ? 1 : undefined }}>
         {items.map((item) => (
           <View key={item} style={{ flexDirection: 'row', alignItems: 'flex-start', gap: space[2] }}>
-            <Check size={15} color={c.accent} style={{ marginTop: 3 }} />
+            <Check size={15} color={c.successText} style={{ marginTop: 3 }} />
             <AppText variant="small" style={{ flex: 1 }}>{item}</AppText>
           </View>
         ))}
       </View>
-      {(
-        <View testID="subscription-plan-footer" style={{ gap: space[2] }}>
-          {status && <Badge label={status} tone={highlighted ? 'info' : 'neutral'} />}
-          {action}
-        </View>
-      )}
     </Card>
   );
 }
@@ -82,9 +81,12 @@ export default function SubscriptionScreen() {
   const vehicleCount = useAppSelector((s) => s.vehicles.vehicles.length);
   const billing = useDodoBilling(useRoute<RouteProp<RootStackParamList, 'Subscription'>>().params?.payment);
   useFocusEffect(useCallback(() => recordPlanScreen(), []));
-  const prices = usePlanPrices(showPlanPreview);
+  const prices = usePlanPriceOffers(showPlanPreview);
   const homeOnSale = billing.sells('home');
   const plusOnSale = billing.sells('homePlus');
+  const previewPrice = (id: 'home' | 'homePlus') => prices && (
+    <PlanPriceSummary currency={prices.currency} offers={prices.plans.filter(offer => offer.plan === id)} />
+  );
   const lite = !isGuest && Platform.OS === 'web' && process.env.EXPO_PUBLIC_LITE_SANDBOX === '1';
   const isHome = plan === 'home';
   const isPlus = plan === 'homePlus';
@@ -122,17 +124,16 @@ export default function SubscriptionScreen() {
 
         <View {...planCardsVisible} style={{ flexDirection: columns ? 'row' : 'column', alignItems: 'stretch', gap: space[3], maxWidth: isPlus ? 640 : undefined }}>
           {!isHome && !isPlus && <PlanCard {...planLayout('free')} title={t.planFree} capacity={limits.free === 1 ? copy.freeVehicles : String(limits.free) + " vehicles"} icon={CarFront}
-            status={plan === "free" ? t.currentLabel : undefined} items={[copy.planLogs, copy.planInAppReminders, copy.planDocuments, copy.planFuelStats, copy.planReports]} />}
+            status={plan === "free" ? t.currentLabel : undefined} supplement={<View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', gap: space[2] }}>
+              <AppText variant="h1" tabular>0</AppText><AppText variant="small" color="textMuted">{t.forever}</AppText>
+            </View>} items={[copy.sharedFree, copy.planLogs, copy.planInAppReminders, copy.planDocuments, copy.planFuelStats, copy.planReports, copy.attachmentLimit.replace('{count}', '1')]} />}
           {!isPlus && <PlanCard {...planLayout('home')} title={copy.pro} capacity={limits.home === 3 ? copy.homeVehicles : String(limits.home) + " vehicles"} icon={Users} highlighted
-            status={isHome ? t.currentLabel : undefined} items={[copy.includesFree, copy.planSharing, copy.planEmailReminders]}
-            supplement={prices.home && !homeOnSale && <View style={{ gap: space[1] }}>
-              <AppText variant="label">{prices.home}</AppText>
-              <AppText variant="caption" color="textMuted">{copy.upcomingPro}</AppText>
-            </View>}
+            status={isHome ? t.currentLabel : undefined} items={[copy.includesFree, copy.planSharing, copy.planEmailReminders, copy.attachmentLimit.replace('{count}', '3')]}
+            supplement={!billing.handles('home') && !homeOnSale && previewPrice('home')}
             action={billing.handles('home') ? <DodoCheckout plan="home" billing={billing} /> : <ProCheckout currentPlan={isHome || isPlus} />} />}
           <PlanCard {...planLayout('homePlus')} title="RiyaLog Home Plus" capacity={limits.homePlus === 10 ? copy.plusVehicles : String(limits.homePlus) + " vehicles"} icon={Layers3} status={isPlus ? t.currentLabel : plusOnSale ? undefined : copy.homePlusStatus}
-            items={[copy.includesHome]}
-            supplement={prices.homePlus && !plusOnSale && <AppText variant="label">{prices.homePlus}</AppText>}
+            items={[copy.includesHome, copy.attachmentLimit.replace('{count}', '5')]}
+            supplement={!billing.handles('homePlus') && !plusOnSale && previewPrice('homePlus')}
             action={billing.handles('homePlus') && <DodoCheckout plan="homePlus" billing={billing} />} />
         </View>
 
