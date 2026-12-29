@@ -16,7 +16,7 @@ const FUEL_PRICES_URL = 'https://api.ceypetco.gov.lk/api/admin/fuel-prices/activ
 const APP_PATHS = new Set([
   'app', 'home', 'scan', 'vehicles', 'vehicles/edit', 'service/new',
   'reminders', 'reminders/new', 'expenses', 'expenses/new', 'documents',
-  'profile', 'profile/edit', 'profile/permissions', 'profile/plan', 'profile/privacy',
+  'profile', 'profile/edit', 'profile/permissions', 'profile/plan', 'profile/privacy', 'profile/feedback',
   'emergency', 'notifications', 'help', 'admin', 'welcome', 'country', 'fuel-pass',
   'sign-in', 'forgot-password', 'verify-code', 'reset-password', 'set-password',
 ]);

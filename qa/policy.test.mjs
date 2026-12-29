@@ -32,7 +32,7 @@ function visit(path, staging = false) {
 }
 
 test('Cloudflare serves app deep links and genuine 404s', async () => {
-  for (const path of ['/documents', '/documents/new/abc', '/profile/plan', '/vehicles/edit/123', '/service/new', '/reminders']) {
+  for (const path of ['/documents', '/documents/new/abc', '/profile/plan', '/profile/feedback', '/vehicles/edit/123', '/service/new', '/reminders']) {
     assert.equal((await visit(path)).status, 200, path);
   }
   for (const path of ['/missing-page', '/api/unknown', '/assets/missing.png']) {
