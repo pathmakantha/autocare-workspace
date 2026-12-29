@@ -7,8 +7,8 @@ import { useConfirm } from '@/components/ui/ConfirmDialog';
 import { Sheet } from '@/components/ui/Sheet';
 import { TextField } from '@/components/ui/TextField';
 import { space } from '@/design/tokens';
-import type { DodoBilling, PaidPlan, PlanOffer } from '@/hooks/useDodoBilling';
-import { usePriceLabel } from '@/hooks/usePlanPrices';
+import type { BillingPeriod, DodoBilling, PaidPlan, PlanOffer } from '@/hooks/useDodoBilling';
+import { planOffer, usePriceLabel } from '@/hooks/usePlanPrices';
 import { useUi } from '@/hooks/useUi';
 import { useBillingCopy } from '@/i18n/billing';
 import { useAppSelector } from '@/redux/hooks';
@@ -48,6 +48,7 @@ function ContactStep({ offer, price, billing, onClose }: { offer: PlanOffer; pri
       <TextField label={copy.phone} value={phone} onChangeText={(value) => { setPhone(value); setInvalid(false); }} onSubmitEditing={next}
         error={invalid ? copy.phoneInvalid : null} hint={copy.phoneHint}
         keyboardType="phone-pad" inputMode="tel" autoComplete="tel" placeholder="+94 77 123 4567" maxLength={20} />
+      <AppText variant="caption" color="textMuted">{copy.terms}</AppText>
       {billing.error ? <AppText color="dangerText" accessibilityRole="alert">{billing.error}</AppText> : null}
     </Sheet>
   );
@@ -67,8 +68,8 @@ export function DodoSwitch({ target, billing }: { target: PaidPlan; billing: Dod
   }} />;
 }
 
-/** Subscribe, renewal and cancellation controls inside one plan card. */
-export function DodoCheckout({ plan, billing }: { plan: PaidPlan; billing: DodoBilling }) {
+/** Subscribe, renewal and cancellation controls inside one plan card. The card shows the price of a plan that is not subscribed to. */
+export function DodoCheckout({ plan, period, billing }: { plan: PaidPlan; period: BillingPeriod; billing: DodoBilling }) {
   const copy = useBillingCopy();
   const ui = useUi();
   const confirm = useConfirm();
@@ -119,45 +120,21 @@ export function DodoCheckout({ plan, billing }: { plan: PaidPlan; billing: DodoB
     );
   }
 
-  const options = status.plans.filter((p) => p.plan === plan);
-  if (subscription && options.length && billing.sells(plan)) {
-    if (plan === 'home') return null;
-    return (
-      <View style={{ gap: space[2] }}>
-        {options.filter((o) => o.period === subscription.period).map((o) => (
-          <View key={o.period} style={{ gap: space[1] }}>
-            {o.period === 'year' && <Badge label={copy.annualOffer} tone="success" />}
-            <AppText variant="label">{label(status.currency, o.amount, o.period)}</AppText>
-          </View>
-        ))}
-        <DodoSwitch target={plan} billing={billing} />
-      </View>
-    );
-  }
+  const offer = planOffer(status, plan, period);
+  if (subscription && offer && billing.sells(plan)) return plan === 'home' ? null : <DodoSwitch target={plan} billing={billing} />;
   if (status.blocked) {
-    return (
-      <View style={{ gap: space[2] }}>
-        {options.map((o) => <AppText key={o.period} variant="label">{label(status.currency, o.amount, o.period)}</AppText>)}
-        {status.blocked === 'complimentary' ? <Badge label={copy.complimentary} tone="info" />
-          : !status.subscription?.renews && status.accessUntil && <AppText variant="small" color="textMuted">{copy.currentAccess.replace('{date}', date(status.accessUntil))}</AppText>}
-      </View>
-    );
+    return status.blocked === 'complimentary' ? <Badge label={copy.complimentary} tone="info" />
+      : !status.subscription?.renews && status.accessUntil
+        ? <AppText variant="small" color="textMuted">{copy.currentAccess.replace('{date}', date(status.accessUntil))}</AppText> : null;
   }
+  if (!offer) return null;
   return (
-    <View style={{ gap: space[2] }}>
-      {[...options].sort((a, b) => Number(b.period === 'year') - Number(a.period === 'year')).map((o) => (
-        <View key={o.period} style={{ gap: space[1] }}>
-          {o.period === 'year' && <Badge label={copy.annualOffer} tone="success" />}
-          <Button label={label(status.currency, o.amount, o.period)} variant={o.period === 'year' ? 'primary' : 'secondary'}
-            accessibilityHint={o.period === 'year' ? copy.annualOffer : undefined}
-            disabled={!!busy || billing.phase === 'confirming'}
-            onPress={() => { billing.choose(o.plan, o.period); setChosen(o); }} />
-        </View>
-      ))}
-      <AppText variant="caption" color="textMuted">{copy.terms}</AppText>
+    <>
+      <Button label={(offer.period === 'year' ? copy.chooseYearly : copy.chooseMonthly).replace('{plan}', plan === 'home' ? 'Home' : 'Home Plus')}
+        variant={plan === 'home' ? 'primary' : 'secondary'} disabled={!!busy || billing.phase === 'confirming'}
+        onPress={() => { billing.choose(offer.plan, offer.period); setChosen(offer); }} />
       {chosen && <ContactStep offer={chosen} price={label(status.currency, chosen.amount, chosen.period)} billing={billing}
         onClose={() => { clarityEvent('checkout_closed'); setChosen(null); }} />}
-      {status.test && <AppText variant="caption" color="textMuted">{copy.test}</AppText>}
-    </View>
+    </>
   );
 }

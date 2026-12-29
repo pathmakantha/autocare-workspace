@@ -1,14 +1,17 @@
-import { useMemo } from 'react';
+import { createContext, useContext, useMemo } from 'react';
 import { useColorScheme } from 'react-native';
 import { useAppSelector } from '@/redux/hooks';
 import { darkTheme, lightTheme } from '@/design/tokens';
 import { legacyColors, shadowsFor } from '@/utils/theme';
 
+/** Set to true around content that sits on a dark panel in either theme. */
+export const OnDarkPanel = createContext(false);
+
 /** Resolves light / dark / system into the effective scheme. */
 export function useIsDark() {
   const mode = useAppSelector((s) => s.settings.themeMode);
   const system = useColorScheme();
-  return mode === 'dark' || (mode === 'system' && system === 'dark');
+  return useContext(OnDarkPanel) || mode === 'dark' || (mode === 'system' && system === 'dark');
 }
 
 /**
