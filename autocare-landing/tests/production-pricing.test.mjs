@@ -61,13 +61,13 @@ function build(checkout) {
 function cards(page) {
   const html = readFileSync(join(landing, 'out', page), 'utf8');
   return [...html.matchAll(/<article class="(pricing-plan[^"]*)">(.*?)<\/article>/gs)].map(([, className, body]) => ({
-    className, html: body, text: body.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim(),
+    className, html: body, text: body.replace(/<!-- -->/g, '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim(),
   }));
 }
 const pages = ['en.html', 'si.html', 'ta.html', 'en/plans.html', 'si/plans.html', 'ta/plans.html'];
-const popular = { en: 'Popular choice · Annual', si: 'ජනප්‍රිය තේරීම · වාර්ෂික', ta: 'பிரபலமான தேர்வு · ஆண்டு' };
+const popular = { en: 'Most popular', si: 'වඩාත් ජනප්‍රිය', ta: 'மிகவும் பிரபலமானது' };
 
-test('production build without checkout: all plans, Home annual popular, no old prices', () => {
+test('production build without checkout: all plans, Home popular, yearly first, no old prices', () => {
   build(undefined);
   for (const page of pages) {
     const [free, home, plus, business, ...rest] = cards(page);
@@ -75,15 +75,17 @@ test('production build without checkout: all plans, Home annual popular, no old 
     assert.match(free.text, /LKR 0 /, page);
     assert.match(home.className, /pricing-pro/, page);
     assert.ok(home.text.startsWith(popular[page.slice(0, 2)]), page);
-    assert.match(home.text, /LKR 590 .*LKR 5,900 /, `${page}: monthly price first, annual price under it`);
-    assert.match(home.html, /class="pricing-annual pricing-annual-featured"/, `${page}: annual price highlighted`);
-    assert.doesNotMatch(plus.html, /pricing-annual-featured/, page);
-    assert.match(plus.text, /RiyaLog Home Plus .*LKR 1,290 .*LKR 12,900 /, page);
+    assert.match(home.text, /RiyaLog Home .*LKR 590 .*LKR 5,900 .*LKR 1,180/, page);
+    assert.match(plus.text, /RiyaLog Home Plus .*LKR 1,290 .*LKR 12,900 .*LKR 2,580/, page);
+    for (const card of [home, plus]) assert.match(card.html, /<div hidden="">.*?LKR.*?(590|1,290)<.*?<div><p/s, `${page}: yearly is selected`);
     assert.match(business.text, /RiyaLog Business/, page);
     assert.doesNotMatch(business.text, /LKR|USD/, page);
   }
-  for (const card of cards('en/plans.html').slice(1, 3)) assert.match(card.text, /Upcoming pricing$/);
-  assert.match(cards('en/plans.html')[3].text, /Pricing on request Request a quote$/);
+  for (const card of cards('en/plans.html').slice(1, 3)) {
+    assert.match(card.text, /Upcoming pricing/);
+    assert.doesNotMatch(card.html, /<a /, 'no way to buy while checkout is off');
+  }
+  assert.match(cards('en/plans.html')[3].text, /Custom pricing for your fleet Request a price →$/);
 
   const out = join(landing, 'out');
   for (const file of readdirSync(out, { recursive: true }).filter((name) => /\.(html|txt|js)$/.test(name))) {
@@ -94,7 +96,8 @@ test('production build without checkout: all plans, Home annual popular, no old 
 test('production build with checkout switched on in the environment sells both paid plans', () => {
   build('1');
   const [free, home, plus, business] = cards('en/plans.html');
-  assert.match(free.text, /Start free$/);
-  for (const card of [home, plus]) assert.match(card.text, /Choose plan$/);
-  assert.match(business.text, /Request a quote$/);
+  assert.match(free.text, /Start free/);
+  assert.match(home.text, /Choose Home yearly/);
+  assert.match(plus.text, /Choose Home Plus yearly/);
+  assert.match(business.text, /Request a price →$/);
 });
