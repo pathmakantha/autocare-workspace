@@ -28,6 +28,8 @@ model User {
   suspendedAt DateTime?
   /// Admin-provisioned access, never a payment or recurring subscription.
   manualPlanUntil DateTime?
+  trialClaimedAt DateTime?
+  trialEndsAt DateTime?
   manualBillingPeriod String?
   vehicleLimitOverride Int?
   vehicleShares VehicleShare[]
@@ -412,6 +414,15 @@ model PlanConfig {
   id String @id
   vehicleLimit Int
   manualGrantsEnabled Boolean @default(true)
+  updatedAt DateTime @updatedAt
+}
+
+model ExperienceConfig {
+  id String @id @default("main")
+  onboardingEnabled Boolean @default(true)
+  checklistEnabled Boolean @default(true)
+  trialEnabled Boolean @default(true)
+  trialDays Int @default(30)
   updatedAt DateTime @updatedAt
 }
 

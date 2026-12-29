@@ -13,6 +13,7 @@ import { space } from '@/design/tokens';
 import { useAdminCopy } from '@/i18n/admin';
 import { fmt } from '@/i18n/ui';
 import { adminError, LoadError, Notice, row, useAdminData, type Tier } from './shared';
+import { AdminExperience } from './AdminExperience';
 
 type Plan = { id: Tier; vehicleLimit: number; manualGrantsEnabled: boolean; billing: string };
 
@@ -60,5 +61,6 @@ export function AdminPlans({ refreshKey }: { refreshKey: number }) {
       <Notice message={t.limitWarning} />
       {!!saveError && <Notice message={saveError} tone="dangerText" />}
     </Sheet>}
+    <AdminExperience refreshKey={refreshKey} />
   </View>;
 }

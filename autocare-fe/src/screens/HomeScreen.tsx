@@ -2,7 +2,7 @@ import { useVehicles } from '@/hooks/useVehicles';
 import { useAddRecord } from '@/scan/ScanEntry';
 import React, { useEffect, useMemo, useState } from 'react';
 import { View } from 'react-native';
-import { useNavigation } from '@react-navigation/native';
+import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { CarFront, FileText, Plus, Wallet, Bell } from 'lucide-react-native';
 import { useAppSelector } from '@/redux/hooks';
@@ -21,6 +21,7 @@ import { VehicleHeroCard } from '@/components/vehicle/VehicleHeroCard';
 import { VehicleSwitcher } from '@/components/vehicle/VehicleSwitcher';
 import { NextServiceCard } from '@/components/vehicle/NextServiceCard';
 import { ReviewPromptCard } from '@/review/ReviewPromptCard';
+import { GettingStarted } from '@/components/vehicle/GettingStarted';
 import { FuelPassQuickCard } from '@/components/fuel/FuelPassQuickCard';
 import { CostRow, ReminderRow } from '@/components/vehicle/rows';
 import { SectionHeader } from '@/components/ui/SectionHeader';
@@ -32,6 +33,7 @@ type Nav = NativeStackNavigationProp<RootStackParamList>;
 
 export default function HomeScreen() {
   const navigation = useNavigation<Nav>();
+  const route = useRoute<RouteProp<RootStackParamList, 'Home'>>();
   const t = useUi();
   const refresh = useRefreshAccount();
   const { isDesktop } = useBreakpoint();
@@ -175,7 +177,10 @@ export default function HomeScreen() {
         <VehicleSwitcher vehicles={vehicles} selectedId={primary.id} onSelect={setSelectedId} label={t.myVehicles} />
       )}
       {!loading && primary && <ReviewPromptCard />}
-      <TwoColumn main={main} aside={aside} asideWidth={420} />
+      <TwoColumn main={<>
+        {!loading && <GettingStarted replay={route.params?.tutorial === true} onReplayOpened={() => navigation.setParams({ tutorial: false })} />}
+        {main}
+      </>} aside={aside} asideWidth={420} />
     </Screen>
   );
 }

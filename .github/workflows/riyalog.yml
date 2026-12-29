@@ -83,6 +83,9 @@ jobs:
       EXPO_PUBLIC_FIREBASE_APP_ID: ${{ vars.EXPO_PUBLIC_FIREBASE_APP_ID }}
       EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID: ${{ vars.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID }}
       GA_MEASUREMENT_ID: ${{ vars.GA_MEASUREMENT_ID }}
+      # Session recordings stay off unless the environment has a Clarity project ID.
+      CLARITY_PROJECT_ID: ${{ vars.CLARITY_PROJECT_ID }}
+      STAGING_CLARITY_PROJECT_ID: ${{ vars.STAGING_CLARITY_PROJECT_ID }}
     steps:
       - name: Check deployment configuration
         run: |

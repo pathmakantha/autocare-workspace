@@ -145,10 +145,11 @@ where they stopped: contact details, payment page or a failed payment. People ar
 minutes without progress, and records older than 180 days are deleted. Visitors who are not signed in
 are not listed, because there is no account to name.
 
-**Microsoft Clarity** shows recordings of how people use the website and the plan page. The project ID
-(public) is in `autocare-fe/scripts/deploy-web-cloudflare.sh` and is used for production builds only. To
-turn recordings off, set the GitHub environment variable `CLARITY_PROJECT_ID=off` on `prod` and release.
+**Microsoft Clarity** can show recordings of how people use the website and the plan page. It is **off by
+default** everywhere. To turn it on, set a GitHub environment variable and release: `CLARITY_PROJECT_ID` on
+`prod`, or `STAGING_CLARITY_PROJECT_ID` on `staging`. Use a separate Clarity project for staging.
 
+- On the website the contact page is never recorded.
 - In the web app it runs on the Subscription screen only, with everything outside the plan cards masked.
   The native apps do not include it.
 - It is told not to use cookies, so each page counts as a separate visit: a recording does not continue
