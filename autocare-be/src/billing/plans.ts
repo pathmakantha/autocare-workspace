@@ -32,11 +32,12 @@ export function buyerCountry(req: Request) {
 
 export const currencyFor = (country: string | null): PlanCurrency => (country === LOCAL_COUNTRY ? 'LKR' : 'USD');
 
-/** What renewing subscriptions bring in per month. Yearly plans are averaged. */
-export function monthlyRevenue(groups: { plan: string; period: string; currency: string; count: number }[], currency: PlanCurrency) {
+/** What renewing subscriptions bring in per month. Yearly plans are averaged. The provider's own amount (in cents) wins over today's price. */
+export function monthlyRevenue(groups: { plan: string; period: string; currency: string; count: number; recurringAmount?: number | null }[], currency: PlanCurrency) {
   const total = groups.filter((group) => group.currency === currency).reduce((sum, group) => {
     const prices = PLAN_PRICES[currency][group.plan === 'homePlus' ? 'homePlus' : 'home'];
-    return sum + group.count * (group.period === 'year' ? prices.year / 12 : prices.month);
+    const price = group.recurringAmount != null ? group.recurringAmount / 100 : group.period === 'year' ? prices.year : prices.month;
+    return sum + group.count * (group.period === 'year' ? price / 12 : price);
   }, 0);
   return Math.round(total * 100) / 100;
 }

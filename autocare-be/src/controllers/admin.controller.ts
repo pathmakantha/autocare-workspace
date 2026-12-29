@@ -1,6 +1,7 @@
 import type { Request, Response } from 'express';
 import prisma from '../prisma';
 import { monthlyRevenue, planPrice } from '../billing/plans';
+import { renewingWhere } from '../billing/environment';
 import { cloudflareTraffic, CloudflareTrafficUnavailable } from '../admin/cloudflare';
 import { spendings } from '../admin/spendings';
 
@@ -41,7 +42,7 @@ export async function adminStats(_req: Request, res: Response) {
     prisma.$queryRaw<{ day: string; count: bigint }[]>`
       SELECT to_char(("createdAt" AT TIME ZONE 'UTC') AT TIME ZONE 'Asia/Colombo', 'YYYY-MM-DD') AS day, count(*) AS count
       FROM "User" WHERE "createdAt" >= ${ago(31)} GROUP BY 1`,
-    prisma.proCheckout.groupBy({ by: ['plan', 'period', 'currency'], where: { mode: liveModes, status: 'ACTIVE' }, _count: { _all: true } }),
+    prisma.proCheckout.groupBy({ by: ['plan', 'period', 'currency', 'recurringAmount'], where: { mode: liveModes, ...renewingWhere(now) }, _count: { _all: true } }),
     prisma.proCheckout.count({ where: { mode: liveModes, status: 'STOPPED', paidUntil: { not: null } } }),
     prisma.proCheckout.count({ where: { mode: liveModes, status: 'PENDING', createdAt: { gte: ago(30) } } }),
   ]);
