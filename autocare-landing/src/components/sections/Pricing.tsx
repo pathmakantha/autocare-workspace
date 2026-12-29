@@ -33,22 +33,24 @@ export function Pricing({ t, lang, standalone = false }: { t: Dict; lang: Locale
               <h3>{plan.name}</h3>
               <p className="pricing-summary">{plan.summary}</p>
             </header>
-            <PlanPrice plan={plan.id} annual={preview} featuredAnnual={plan.featured}
-              copy={{ monthly: copy.monthly, yearly: copy.yearly, savingsAmount: copy.savingsAmount }} />
-            <ul className="pricing-features" role="list">
-              {plan.included && (
-                <li>
-                  <span className="pricing-check" aria-hidden="true">✓</span>
-                  <strong>{plan.included}</strong>
-                </li>
-              )}
-              {plan.features.map((feature) => (
-                <li key={feature}>
-                  <span className="pricing-check" aria-hidden="true">✓</span>
-                  <span>{feature}</span>
-                </li>
-              ))}
-            </ul>
+            <div className="pricing-plan-body">
+              <PlanPrice plan={plan.id} annual={preview} featuredAnnual={plan.featured}
+                copy={{ monthly: copy.monthly, yearly: copy.yearly, savingsAmount: copy.savingsAmount }} />
+              <ul className="pricing-features" role="list">
+                {plan.included && (
+                  <li>
+                    <span className="pricing-check" aria-hidden="true">✓</span>
+                    <strong>{plan.included}</strong>
+                  </li>
+                )}
+                {plan.features.map((feature) => (
+                  <li key={feature}>
+                    <span className="pricing-check" aria-hidden="true">✓</span>
+                    <span>{feature}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
             <footer className="pricing-plan-footer">
               {plan.id === 'free' ? (
                 <>

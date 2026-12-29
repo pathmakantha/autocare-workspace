@@ -1513,28 +1513,25 @@ html[lang='ta'] .chapter-title {
 }
 .pricing-pro {
   position: relative;
-  overflow: hidden;
   background: linear-gradient(145deg, #123b70 0%, var(--navy) 68%);
   border: 2px solid #73a9ff;
   box-shadow: 0 16px 44px rgba(15, 64, 141, 0.16);
   color: #fff;
 }
-.pricing-pro::before {
-  content: '';
-  position: absolute;
-  inset: 0 0 auto;
-  height: 5px;
-  background: linear-gradient(90deg, #75adff, #3276f5);
-}
 .pricing-popular {
+  /* Sits on the card's top edge so the plan names and prices line up across cards. */
+  position: absolute;
+  top: 0;
+  left: 50%;
+  transform: translate(-50%, -50%);
   display: inline-flex;
   align-items: center;
   min-height: 32px;
-  padding: 4px 12px;
-  margin-bottom: 14px;
+  padding: 4px 16px;
   border-radius: 999px;
-  background: #dbeaff;
-  color: #103e84;
+  background: #2563eb;
+  color: #fff;
+  white-space: nowrap;
   font-size: 0.8rem;
   font-weight: 800;
   letter-spacing: 0.015em;
@@ -1562,23 +1559,22 @@ html[lang='ta'] .chapter-title {
   font-variant-numeric: tabular-nums;
 }
 .pricing-annual {
-  margin: 4px 0 0;
+  margin: 8px 0 0;
+  padding: 10px 14px;
+  border-radius: 14px;
+  background: var(--mist);
   font-size: 0.875rem;
 }
 .pricing-annual-featured {
-  margin-top: 12px;
-  padding: 12px 16px;
-  border-radius: 14px;
   background: #dbeaff;
   color: #103e84;
 }
-.pricing-annual-featured strong {
-  font-size: 1.35rem;
+.pricing-annual strong {
+  font-size: 1.2rem;
   font-variant-numeric: tabular-nums;
 }
 .pricing-savings {
   display: block;
-  margin-top: 4px;
   color: var(--accent-strong);
   font-weight: 600;
 }
@@ -1626,6 +1622,10 @@ html[lang='ta'] .chapter-title {
 }
 .pricing-pro .pricing-summary {
   color: #c9dcf5;
+}
+.pricing-plan-body {
+  display: grid;
+  gap: 16px;
 }
 .pricing-features {
   display: grid;
@@ -1677,13 +1677,14 @@ html[lang='ta'] .chapter-title {
 }
 @media (min-width: 901px) {
   .pricing-grid > .pricing-plan {
-    grid-row: span 4;
+    grid-row: span 3;
     grid-template-rows: subgrid;
   }
 }
 @media (max-width: 900px) {
   .pricing-grid {
     grid-template-columns: minmax(0, 1fr);
+    row-gap: 28px;
   }
 }
 
