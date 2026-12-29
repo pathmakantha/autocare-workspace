@@ -1522,16 +1522,16 @@ html[lang='ta'] .chapter-title {
   /* Sits on the card's top edge so the plan names and prices line up across cards. */
   position: absolute;
   top: 0;
-  left: clamp(20px, 2.5vw, 32px);
-  transform: translateY(-50%);
+  left: 50%;
+  transform: translate(-50%, -50%);
   display: inline-flex;
   align-items: center;
   min-height: 32px;
-  padding: 4px 12px;
-  border: 2px solid #73a9ff;
+  padding: 4px 16px;
   border-radius: 999px;
-  background: #dbeaff;
-  color: #103e84;
+  background: #2563eb;
+  color: #fff;
+  white-space: nowrap;
   font-size: 0.8rem;
   font-weight: 800;
   letter-spacing: 0.015em;
