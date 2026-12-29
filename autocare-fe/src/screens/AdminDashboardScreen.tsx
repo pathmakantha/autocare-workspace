@@ -12,6 +12,7 @@ import { ChipGroup } from '@/components/ui/ChipGroup';
 import { SegmentedControl } from '@/components/ui/SegmentedControl';
 import { AdminAudit } from '@/components/admin/AdminAudit';
 import { AdminDropOffs } from '@/components/admin/AdminDropOffs';
+import { AdminFeedback } from '@/components/admin/AdminFeedback';
 import { AdminHealth } from '@/components/admin/AdminHealth';
 import { AdminOverview, type AdminStats } from '@/components/admin/AdminOverview';
 import { AdminPayments } from '@/components/admin/AdminPayments';
@@ -20,7 +21,7 @@ import { AdminSubscriptions } from '@/components/admin/AdminSubscriptions';
 import { AdminUsers, AdminUserSheet } from '@/components/admin/AdminUsers';
 import { dayTime, useAdminData, type Environment } from '@/components/admin/shared';
 
-const TABS = ['overview', 'users', 'subscriptions', 'payments', 'dropoffs', 'health', 'plans', 'audit'] as const;
+const TABS = ['overview', 'users', 'subscriptions', 'payments', 'dropoffs', 'feedback', 'health', 'plans', 'audit'] as const;
 type Tab = (typeof TABS)[number];
 
 /**
@@ -57,6 +58,7 @@ export default function AdminDashboardScreen() {
       {tab === 'subscriptions' && <AdminSubscriptions {...billing} onOpenUser={setUserId} />}
       {tab === 'payments' && <AdminPayments {...billing} onOpenUser={setUserId} />}
       {tab === 'dropoffs' && <AdminDropOffs refreshKey={refreshKey} />}
+      {tab === 'feedback' && <AdminFeedback refreshKey={refreshKey} onOpenUser={setUserId} />}
       {tab === 'health' && <AdminHealth {...billing} onOpenUser={setUserId} />}
       {tab === 'plans' && <AdminPlans refreshKey={refreshKey} />}
       {tab === 'audit' && <AdminAudit refreshKey={refreshKey} onOpenUser={setUserId} />}

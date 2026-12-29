@@ -9,6 +9,7 @@ import {
   billingHealth, billingSummary, getPayouts, listAudit, listEvents, listPayments, listSubscriptions, retryEvent, reviewEvent, syncCheckout,
 } from '../controllers/adminBilling.controller';
 import { listDropOffs } from '../controllers/adminDropOffs.controller';
+import { listFeedback } from '../controllers/adminFeedback.controller';
 import { currentSession, listSessions, revokeSession, signIn, signOut } from '../controllers/adminSession.controller';
 import { adminSettings } from '../controllers/adminSettings.controller';
 import { adminSignInLimiter, billingLimiter, forgotPasswordLimiter } from '../middleware/rateLimit.middleware';
@@ -27,6 +28,7 @@ router.post('/sessions/:id/revoke', requireSuperAdmin, asyncHandler(revokeSessio
 router.get('/settings', asyncHandler(adminSettings));
 router.get('/stats', asyncHandler(adminStats));
 router.get('/drop-offs', asyncHandler(listDropOffs));
+router.get('/feedback', asyncHandler(listFeedback));
 router.get('/users', asyncHandler(listAdminUsers));
 router.get('/users/:id', asyncHandler(getAdminUser));
 router.patch('/users/:id/plan', requireSuperAdmin, asyncHandler(changeAdminUserPlan));
@@ -53,6 +55,7 @@ router.post('/billing/subscriptions/search', filtersFromBody, asyncHandler(listS
 router.post('/billing/payments/search', filtersFromBody, asyncHandler(listPayments));
 router.post('/billing/events/search', filtersFromBody, asyncHandler(listEvents));
 router.post('/audit/search', filtersFromBody, asyncHandler(listAudit));
+router.post('/feedback/search', filtersFromBody, asyncHandler(listFeedback));
 
 const adminErrors: ErrorRequestHandler = (error, _req, res, next) => {
   if (res.headersSent) return next(error);
