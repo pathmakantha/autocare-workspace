@@ -3,7 +3,7 @@ import { useAppSelector } from '@/redux/hooks';
 /** Copy for the owner's admin panel. Provider IDs, codes and error text from the server stay as they are. */
 const en = {
   title: 'Admin dashboard', entrySub: 'Users, billing, plans and costs', updated: 'Updated {time}', profile: 'Profile', admin: 'Admin',
-  tabs: { overview: 'Overview', users: 'Users', subscriptions: 'Subscriptions', payments: 'Payments', dropoffs: 'Checkout', health: 'Billing health', plans: 'Plans', audit: 'Audit log' },
+  tabs: { overview: 'Overview', users: 'Users', subscriptions: 'Subscriptions', payments: 'Payments', dropoffs: 'Checkout', feedback: 'Feedback', health: 'Billing health', plans: 'Plans', audit: 'Audit log' },
   live: 'Live', test: 'Test', environment: 'Records', testNotice: 'Test records. No real money is involved.',
   all: 'All', allPlans: 'All plans', search: 'Search', previous: 'Previous', next: 'Next', page: 'Page {page} of {pages}',
   results: 'Results: {n}', readOnly: 'Read only', notAdmin: 'This page is only for RiyaLog admins', notAdminHint: 'Sign in with an admin account to open it.', loadFailed: 'Could not load this', actionFailed: 'Could not complete this action', back: 'Back',
@@ -62,6 +62,7 @@ const en = {
   // Checkout drop-offs
   dropOffs: { title: 'Checkout drop-offs', testOnly: 'Test checkouts only.', started: 'Chose a plan', reached: 'Reached payment page', paid: 'Paid', none: 'Nobody left checkout in this period.', noPhone: 'No phone number', latest: 'Showing the latest {n} of {total}.',
     stops: { contact: 'Left at contact details', payment: 'Left at payment page', failed: 'Payment failed' } },
+  feedback: { rating: 'Rating', average: 'Average rating', received: 'Feedback received', low: '1 or 2 stars', guest: 'Guest', noMessage: 'No written feedback', none: 'No feedback here yet.' },
 
   // Health
   connections: 'Connections', connected: 'Connected', notConnected: 'Not connected', products: '{n} of {total} plan products set', lastEvent: 'Last webhook', never: 'None received',
@@ -101,7 +102,7 @@ export type AdminCopy = typeof en;
 
 const si: AdminCopy = {
   title: 'පරිපාලක පුවරුව', entrySub: 'පරිශීලකයන්, ගෙවීම්, සැලසුම් සහ වියදම්', updated: 'යාවත්කාලීන කළේ {time}', profile: 'පැතිකඩ', admin: 'පරිපාලක',
-  tabs: { overview: 'සාරාංශය', users: 'පරිශීලකයන්', subscriptions: 'දායකත්ව', payments: 'ගෙවීම්', dropoffs: 'ගෙවීමට පෙර', health: 'ගෙවීම් තත්ත්වය', plans: 'සැලසුම්', audit: 'ක්‍රියා සටහන්' },
+  tabs: { overview: 'සාරාංශය', users: 'පරිශීලකයන්', subscriptions: 'දායකත්ව', payments: 'ගෙවීම්', dropoffs: 'ගෙවීමට පෙර', feedback: 'ප්‍රතිචාර', health: 'ගෙවීම් තත්ත්වය', plans: 'සැලසුම්', audit: 'ක්‍රියා සටහන්' },
   live: 'සැබෑ', test: 'පරීක්ෂණ', environment: 'වාර්තා', testNotice: 'පරීක්ෂණ වාර්තා. සැබෑ මුදල් සම්බන්ධ නැත.',
   all: 'සියල්ල', allPlans: 'සියලු සැලසුම්', search: 'සොයන්න', previous: 'පෙර', next: 'ඊළඟ', page: 'පිටුව {page} / {pages}',
   results: 'ප්‍රතිඵල {n}', readOnly: 'බැලීමට පමණයි', notAdmin: 'මෙම පිටුව RiyaLog පරිපාලකයින්ට පමණයි', notAdminHint: 'විවෘත කිරීමට පරිපාලක ගිණුමකින් පිවිසෙන්න.', loadFailed: 'පූරණය කළ නොහැකි විය', actionFailed: 'මෙය සිදු කළ නොහැකි විය', back: 'ආපසු',
@@ -155,6 +156,7 @@ const si: AdminCopy = {
 
   dropOffs: { title: 'ගෙවීම සම්පූර්ණ නොකළ අය', testOnly: 'පරීක්ෂණ ගෙවීම් පමණයි.', started: 'සැලසුමක් තේරූ අය', reached: 'ගෙවීම් පිටුවට ගිය අය', paid: 'ගෙවූ අය', none: 'මෙම කාලය තුළ ගෙවීම අතහැර ගිය කිසිවෙකු නැත.', noPhone: 'දුරකථන අංකයක් නැත', latest: '{total} න් නවතම {n} පෙන්වයි.',
     stops: { contact: 'සම්බන්ධතා තොරතුරු ළඟදී නතර විය', payment: 'ගෙවීම් පිටුවේදී නතර විය', failed: 'ගෙවීම අසාර්ථකයි' } },
+  feedback: { rating: 'ඇගයීම', average: 'සාමාන්‍ය ඇගයීම', received: 'ලැබුණු ප්‍රතිචාර', low: 'තරු 1 හෝ 2', guest: 'අමුත්තා', noMessage: 'ලිඛිත අදහසක් නැත', none: 'මෙහි තවම ප්‍රතිචාර නැත.' },
 
   connections: 'සම්බන්ධතා', connected: 'සම්බන්ධයි', notConnected: 'සම්බන්ධ නැත', products: 'සැලසුම් නිෂ්පාදන {total}න් {n} සකසා ඇත', lastEvent: 'අවසන් webhook', never: 'කිසිවක් ලැබී නැත',
   issues: 'පරීක්ෂා කළ යුතු දේ', noIssues: 'ගෙවීම් සහ ප්‍රවේශය අතර ගැටුම් නැත.', eventsSection: 'Webhook සිදුවීම්', noEvents: 'මෙහි සිදුවීම් නැත.', searchEvents: 'සිදුවීම් සොයන්න', searchEventsHint: 'සම්පූර්ණ සිදුවීම්, ගෙවීම් හෝ දායකත්ව ID',
@@ -191,7 +193,7 @@ const si: AdminCopy = {
 
 const ta: AdminCopy = {
   title: 'நிர்வாகப் பலகை', entrySub: 'பயனர்கள், கட்டணங்கள், திட்டங்கள், செலவுகள்', updated: 'புதுப்பித்தது {time}', profile: 'சுயவிவரம்', admin: 'நிர்வாகம்',
-  tabs: { overview: 'சுருக்கம்', users: 'பயனர்கள்', subscriptions: 'சந்தாக்கள்', payments: 'கட்டணங்கள்', dropoffs: 'கட்டணத்திற்கு முன்', health: 'கட்டண நிலை', plans: 'திட்டங்கள்', audit: 'செயல் பதிவு' },
+  tabs: { overview: 'சுருக்கம்', users: 'பயனர்கள்', subscriptions: 'சந்தாக்கள்', payments: 'கட்டணங்கள்', dropoffs: 'கட்டணத்திற்கு முன்', feedback: 'கருத்துகள்', health: 'கட்டண நிலை', plans: 'திட்டங்கள்', audit: 'செயல் பதிவு' },
   live: 'நேரடி', test: 'சோதனை', environment: 'பதிவுகள்', testNotice: 'சோதனைப் பதிவுகள். உண்மையான பணம் இல்லை.',
   all: 'அனைத்தும்', allPlans: 'அனைத்துத் திட்டங்கள்', search: 'தேடு', previous: 'முந்தைய', next: 'அடுத்த', page: 'பக்கம் {page} / {pages}',
   results: '{n} முடிவுகள்', readOnly: 'பார்க்க மட்டும்', notAdmin: 'இந்தப் பக்கம் RiyaLog நிர்வாகிகளுக்கு மட்டும்', notAdminHint: 'திறக்க நிர்வாகிக் கணக்கில் உள்நுழையவும்.', loadFailed: 'ஏற்ற முடியவில்லை', actionFailed: 'இதைச் செய்ய முடியவில்லை', back: 'பின்செல்',
@@ -245,6 +247,7 @@ const ta: AdminCopy = {
 
   dropOffs: { title: 'கட்டணத்தை முடிக்காதவர்கள்', testOnly: 'சோதனைக் கட்டணங்கள் மட்டும்.', started: 'திட்டத்தைத் தேர்ந்தெடுத்தவர்கள்', reached: 'கட்டணப் பக்கத்தை அடைந்தவர்கள்', paid: 'கட்டணம் செலுத்தியவர்கள்', none: 'இந்தக் காலத்தில் யாரும் பாதியில் விலகவில்லை.', noPhone: 'தொலைபேசி எண் இல்லை', latest: '{total} இல் சமீபத்திய {n} காட்டப்படுகிறது.',
     stops: { contact: 'தொடர்பு விவரங்களில் நிறுத்தினார்', payment: 'கட்டணப் பக்கத்தில் நிறுத்தினார்', failed: 'கட்டணம் தோல்வியடைந்தது' } },
+  feedback: { rating: 'மதிப்பீடு', average: 'சராசரி மதிப்பீடு', received: 'பெற்ற கருத்துகள்', low: '1 அல்லது 2 நட்சத்திரங்கள்', guest: 'விருந்தினர்', noMessage: 'எழுதப்பட்ட கருத்து இல்லை', none: 'இங்கே இன்னும் கருத்துகள் இல்லை.' },
 
   connections: 'இணைப்புகள்', connected: 'இணைக்கப்பட்டது', notConnected: 'இணைக்கப்படவில்லை', products: '{total} திட்டப் பொருட்களில் {n} அமைக்கப்பட்டுள்ளன', lastEvent: 'கடைசி webhook', never: 'எதுவும் வரவில்லை',
   issues: 'சரிபார்க்க வேண்டியவை', noIssues: 'கட்டணங்களுக்கும் அணுகலுக்கும் இடையே முரண்பாடு இல்லை.', eventsSection: 'Webhook நிகழ்வுகள்', noEvents: 'இங்கே நிகழ்வுகள் இல்லை.', searchEvents: 'நிகழ்வுகளைத் தேடு', searchEventsHint: 'முழு நிகழ்வு, கட்டண அல்லது சந்தா ID',
