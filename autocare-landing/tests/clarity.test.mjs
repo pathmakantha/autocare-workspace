@@ -35,6 +35,7 @@ test('recordings are off by default in production and staging builds', () => {
 test('each environment only uses its own project', () => {
   assert.equal(ids('--build-only', { STAGING_CLARITY_PROJECT_ID: 'stagproject' }), '/');
   assert.equal(ids('--staging', { CLARITY_PROJECT_ID: 'liveproject' }), '/');
-  assert.equal(ids('--staging', { STAGING_CLARITY_PROJECT_ID: 'stagproject' }), 'stagproject/stagproject');
+  assert.equal(ids('--staging', { STAGING_CLARITY_PROJECT_ID: 'stagproject' }), 'stagproject/');
+  assert.throws(() => ids('--staging', { STAGING_CLARITY_PROJECT_ID: 'zywu5tfhms' }));
   assert.throws(() => ids('--staging', { CLARITY_PROJECT_ID: 'same01', STAGING_CLARITY_PROJECT_ID: 'same01' }));
 });
