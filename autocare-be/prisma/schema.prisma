@@ -442,7 +442,7 @@ model AdminAuditLog {
   @@index([createdAt])
 }
 
-// Private feedback about the app itself. No endpoint returns these rows. userId is null
+// Private feedback about the app itself. Only the admin panel returns these rows. userId is null
 // for guests. The id is chosen by the client, so a retried submission is stored once.
 model AppFeedback {
   id         String   @id
