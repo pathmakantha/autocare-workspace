@@ -157,6 +157,30 @@ test('admin site', { skip: databaseUrl ? false : 'BILLING_TEST_DATABASE_URL is n
     }
   });
 
+  await t.test('admins can read app feedback; guests stay anonymous', async () => {
+    const s = await open('reader');
+    const empty = await send('GET', '/feedback', s);
+    const at = (minutes) => new Date(Date.now() - minutes * 60_000);
+    const base = { platform: 'web', appVersion: '1.0.0', language: 'si' };
+    const [guest, signedIn] = [`guest-${run}`, `user-${run}`];
+    await prisma.appFeedback.createMany({ data: [
+      { ...base, id: guest, rating: 1, message: 'Slow', createdAt: at(2) }, { ...base, id: signedIn, rating: 5, userId: plain.id, createdAt: at(1) },
+    ] });
+    const list = await send('GET', '/feedback', s);
+    assert.deepEqual([list.status, list.data.total, list.data.all], [200, empty.data.total + 2, empty.data.all + 2]);
+    assert.deepEqual(list.data.items.slice(0, 2).map((i) => [i.id, i.rating, i.message, i.user]), [
+      [signedIn, 5, null, { id: plain.id, name: 'plain', email: plain.email }], [guest, 1, 'Slow', null],
+    ]);
+    assert.doesNotMatch(list.text, /94770000001|userId/);
+    const low = await send('POST', '/feedback/search', { ...s, body: { rating: 1 } });
+    assert.ok(low.data.items.every((i) => i.rating === 1) && low.data.items.some((i) => i.id === guest));
+    assert.equal(low.data.all, list.data.all);
+    assert.equal((await send('GET', '/feedback?rating=9', s)).status, 400);
+    assert.equal((await send('GET', '/feedback')).status, 401);
+    assert.equal((await send('GET', '/feedback', bearer(plain.id))).status, 404);
+    await prisma.appFeedback.deleteMany({ where: { id: { in: [guest, signedIn] } } });
+  });
+
   await t.test('phone numbers and registrations do not reach the admin site', async () => {
     const s = await open('owner');
     const list = await send('POST', '/users/search', { ...s, body: { search: plain.email } });
