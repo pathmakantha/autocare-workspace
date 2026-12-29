@@ -21,7 +21,9 @@ export async function sendReminderEmails(req: Request, res: Response) {
   if (!secret || actual.length !== expected.length || !timingSafeEqual(actual, expected)) {
     return res.status(401).json({ message: 'Unauthorized' });
   }
-  await pruneCheckoutIntents();
+  await pruneCheckoutIntents().catch(() => {
+    console.warn('[reminders] Checkout retention cleanup failed');
+  });
   if (!isMailConfigured) return res.status(503).json({ message: 'Email delivery is unavailable' });
 
   const day = dateFormatter.format(new Date());
