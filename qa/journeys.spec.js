@@ -164,36 +164,6 @@ test('subscription cards contain all features without covering adjacent plans', 
   }
 });
 
-test('plan cards follow the billing switch and sell the period that is shown', async ({ page, request }) => {
-  test.skip(staging);
-  await withAccount(request, async ({ token }) => {
-    const plans = [['home', 'month', 590], ['home', 'year', 5900], ['homePlus', 'month', 1290], ['homePlus', 'year', 12900]]
-      .map(([plan, period, amount]) => ({ plan, period, amount }));
-    const status = { available: true, test: true, currency: 'LKR', plans, subscription: null, blocked: null };
-    const cors = { 'access-control-allow-origin': 'http://localhost:19645',
-      'access-control-allow-headers': 'authorization, content-type', 'access-control-allow-methods': 'GET, POST, OPTIONS' };
-    await page.route('**/api/billing/dodo**', route => route.fulfill(route.request().method() === 'OPTIONS'
-      ? { status: 204, headers: cors }
-      : { status: 200, headers: { ...cors, 'content-type': 'application/json' }, body: JSON.stringify(status) }));
-    await session(page, 'en', token);
-    await page.goto('/profile/plan');
-    const [, home, plus] = [0, 1, 2].map(i => page.getByTestId('subscription-plan-card').nth(i));
-    await expect(home).toContainText('LKR 5,900/ year');
-    await expect(home).toContainText('Save LKR 1,180 a year');
-    await expect(plus).toContainText('LKR 12,900/ year');
-    await expect(page.getByRole('radio', { name: 'Yearly' })).toBeChecked();
-    await page.getByRole('radio', { name: 'Monthly' }).click();
-    await expect(home).toContainText('LKR 590/ month');
-    await expect(plus).toContainText('LKR 1,290/ month');
-    const interest = page.waitForRequest(r => r.url().endsWith('/billing/dodo/interest') && r.method() === 'POST');
-    await page.getByRole('button', { name: 'Choose Home Plus monthly' }).click();
-    expect((await interest).postDataJSON()).toEqual({ plan: 'homePlus', period: 'month' });
-    const contact = page.getByRole('dialog', { name: 'Your contact details' });
-    await expect(contact).toContainText('LKR 1,290 per month');
-    await expect(contact).toContainText('Renews automatically until you cancel.');
-  });
-});
-
 test('signed-in wallet loads a private file on demand and opens the saved bytes', async ({ page, request }) => {
   await withAccount(request, async ({ call, token, path, user }) => {
     const limit = staging ? 1 : page.viewportSize().width === 390 ? 5 : 3;
@@ -345,11 +315,42 @@ test('guest PNG thumbnail and detail preview both decode', async ({ page }) => {
   await expect.poll(decoded).toBeGreaterThanOrEqual(2);
 });
 
+/** Provider responses are simulated: the cards follow the billing switch and sell the period that is shown. */
+async function checkPlanCards(page) {
+  const plans = [['home', 'month', 590], ['home', 'year', 5900], ['homePlus', 'month', 1290], ['homePlus', 'year', 12900]]
+    .map(([plan, period, amount]) => ({ plan, period, amount }));
+  const status = { available: true, test: true, currency: 'LKR', plans, subscription: null, blocked: null };
+  const cors = { 'access-control-allow-origin': 'http://localhost:19645',
+    'access-control-allow-headers': 'authorization, content-type', 'access-control-allow-methods': 'GET, POST, OPTIONS' };
+  await page.route('**/api/billing/dodo**', route => route.fulfill(route.request().method() === 'OPTIONS'
+    ? { status: 204, headers: cors }
+    : { status: 200, headers: { ...cors, 'content-type': 'application/json' }, body: JSON.stringify(status) }));
+  await page.goto('/profile/plan');
+  const [, home, plus] = [0, 1, 2].map(i => page.getByTestId('subscription-plan-card').nth(i));
+  await expect(home).toContainText('LKR 5,900/ year');
+  await expect(home).toContainText('Save LKR 1,180 a year');
+  await expect(plus).toContainText('LKR 12,900/ year');
+  await expect(page.getByRole('radio', { name: 'Yearly' })).toBeChecked();
+  await page.getByRole('radio', { name: 'Monthly' }).click();
+  await expect(home).toContainText('LKR 590/ month');
+  await expect(plus).toContainText('LKR 1,290/ month');
+  const interest = page.waitForRequest(r => r.url().endsWith('/billing/dodo/interest') && r.method() === 'POST');
+  await page.getByRole('button', { name: 'Choose Home Plus monthly' }).click();
+  expect((await interest).postDataJSON()).toEqual({ plan: 'homePlus', period: 'month' });
+  const contact = page.getByRole('dialog', { name: 'Your contact details' });
+  await expect(contact).toContainText('LKR 1,290 per month');
+  await expect(contact).toContainText('Renews automatically until you cancel.');
+  await contact.getByRole('button', { name: 'Close' }).click();
+  await expect(contact).not.toBeVisible();
+}
+
 // One checkout per viewport, within the five-registration budget.
 test('prepaid checkout only activates after confirmation', async ({ page, request }) => {
   await withAccount(request, async ({ token, call }) => {
     await session(page, 'en', token);
-    await page.goto('/profile/plan');
+    // Stays on the same page load: the API allows 300 requests a minute for the whole run.
+    if (staging) await page.goto('/profile/plan');
+    else await checkPlanCards(page);
     await expect(text(page, 'Test prepaid access')).toBeVisible();
     const base = '/billing/lite';
     const status = await call(base);
