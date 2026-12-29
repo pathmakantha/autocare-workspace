@@ -1565,20 +1565,16 @@ html[lang='ta'] .chapter-title {
   margin: 4px 0 0;
   font-size: 0.875rem;
 }
-.pricing-cost-featured {
-  width: 100%;
-  padding: 16px 18px;
-  border: 1px solid rgba(181, 209, 255, 0.45);
-  border-radius: 18px;
-  background: rgba(109, 166, 255, 0.12);
+.pricing-annual-featured {
+  margin-top: 12px;
+  padding: 12px 16px;
+  border-radius: 14px;
+  background: #dbeaff;
+  color: #103e84;
 }
-.pricing-amount-annual strong {
-  font-size: clamp(2.6rem, 4.7vw, 3.35rem);
-}
-.pricing-monthly-alternative {
-  margin-top: 8px;
-  color: #d5e3f6;
-  font-size: 0.875rem;
+.pricing-annual-featured strong {
+  font-size: 1.35rem;
+  font-variant-numeric: tabular-nums;
 }
 .pricing-savings {
   display: block;
@@ -1589,8 +1585,8 @@ html[lang='ta'] .chapter-title {
 .pricing-pro .pricing-savings {
   color: #b5d1ff;
 }
-.pricing-pro .pricing-featured-savings {
-  color: #fff;
+.pricing-pro .pricing-annual-featured .pricing-savings {
+  color: #103e84;
 }
 @media (prefers-reduced-motion: no-preference) {
   .pricing-pro {
