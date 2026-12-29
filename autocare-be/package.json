@@ -10,6 +10,7 @@
     "test:invitations": "npm run build && node --test tests/vehicle-invitation-email.test.cjs",
     "test:billing": "npm run build && node --test --test-concurrency=1 tests/admin-migration.test.mjs tests/dodo-billing.test.mjs tests/plan-prices.test.mjs tests/admin-billing.test.mjs tests/admin-web.test.mjs",
     "test:admin": "npm run build && node --test tests/admin-access.test.mjs tests/admin-access-keys.test.mjs tests/admin-plan-entitlement.test.mjs",
+    "test:feedback": "npm run build && node --test tests/feedback.test.cjs",
     "dev": "ts-node-dev --respawn --transpile-only src/index.ts",
     "build": "tsc",
     "start": "node dist/index.js",

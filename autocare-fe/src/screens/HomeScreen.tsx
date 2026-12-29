@@ -19,6 +19,7 @@ import { Screen, TwoColumn } from '@/components/shell/Screen';
 import { VehicleHeroCard } from '@/components/vehicle/VehicleHeroCard';
 import { VehicleSwitcher } from '@/components/vehicle/VehicleSwitcher';
 import { NextServiceCard } from '@/components/vehicle/NextServiceCard';
+import { ReviewPromptCard } from '@/review/ReviewPromptCard';
 import { FuelPassQuickCard } from '@/components/fuel/FuelPassQuickCard';
 import { CostRow, ReminderRow } from '@/components/vehicle/rows';
 import { SectionHeader } from '@/components/ui/SectionHeader';
@@ -170,6 +171,7 @@ export default function HomeScreen() {
       {!loading && primary && (
         <VehicleSwitcher vehicles={vehicles} selectedId={primary.id} onSelect={setSelectedId} label={t.myVehicles} />
       )}
+      {!loading && primary && <ReviewPromptCard />}
       <TwoColumn main={main} aside={aside} asideWidth={420} />
     </Screen>
   );

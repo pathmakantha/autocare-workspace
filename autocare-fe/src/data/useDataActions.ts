@@ -40,6 +40,7 @@ import {
   removeExpensesForVehicleLocal,
 } from '@/redux/slices/expensesSlice';
 import { removeFuelLogsForVehicle } from '@/redux/slices/fuelSlice';
+import { reviewPrompt } from '@/review/reviewPrompt';
 import { generateLocalId } from '@/utils/localId';
 import type { Vehicle, VehiclePayload } from '@/types/vehicle';
 import type { MaintenanceRecordPayload, MaintenanceRecord } from '@/types/maintenanceRecord';
@@ -81,12 +82,14 @@ export function useDataActions() {
         if (isGuest) {
           const v = { id: id ?? generateLocalId('v'), ...payload };
           dispatch(id ? updateVehicleLocal(v) : addVehicleLocal(v));
+          if (!id) void reviewPrompt.recordAction();
           return v;
         }
         const body = apiVehicle(payload) as unknown as VehiclePayload;
-        return id
-          ? dispatch(updateVehicle({ id, ...body })).unwrap()
-          : dispatch(createVehicle(body)).unwrap();
+        if (id) return dispatch(updateVehicle({ id, ...body })).unwrap();
+        const created = await dispatch(createVehicle(body)).unwrap();
+        void reviewPrompt.recordAction();
+        return created;
       },
 
       /** Sets (data URI) or clears (null) a vehicle's photo. */
@@ -124,11 +127,13 @@ export function useDataActions() {
           const r = { id: id ?? generateLocalId('r'), vehicleId, ...payload };
           if (id) dispatch(removeRecordLocal(id));
           dispatch(addRecordLocal(r));
+          if (!id) void reviewPrompt.recordAction();
           return r;
         }
-        return id
-          ? dispatch(updateRecord({ vehicleId, id, ...payload })).unwrap()
-          : dispatch(createRecord({ vehicleId, ...payload })).unwrap();
+        if (id) return dispatch(updateRecord({ vehicleId, id, ...payload })).unwrap();
+        const created = await dispatch(createRecord({ vehicleId, ...payload })).unwrap();
+        void reviewPrompt.recordAction();
+        return created;
       },
 
       async deleteRecord(vehicleId: string, id: string) {

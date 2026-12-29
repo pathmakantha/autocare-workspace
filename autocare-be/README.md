@@ -36,6 +36,11 @@ Server listens on `PORT` (default 4000). Health check: `GET /health`.
 - `POST /api/vehicles/:vehicleId/records` — `{ serviceType, serviceDate, mileage, cost, notes }`
 - `DELETE /api/vehicles/:vehicleId/records/:recordId`
 
+### App feedback
+- `POST /api/feedback` — `{ requestId, rating, message?, platform, appVersion, language }` → `201 { ok: true }`. `requestId` is a client UUID (a retry with the same one is stored once), `rating` is 1–5 and `message` is at most 2,000 characters. Guests send no `Authorization` header; when the header is present it must be valid, and the feedback is linked to that account. Limited to 10 requests per hour per address.
+
+Feedback is private: no endpoint returns it. It is stored in `AppFeedback`, and a copy without account details is emailed to support@riyalog.com when email is configured. A failed email does not fail the submission.
+
 ## Data model
 See `prisma/schema.prisma` — `User` 1—N `Vehicle` 1—N `MaintenanceRecord`.
 
