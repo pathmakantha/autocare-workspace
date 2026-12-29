@@ -1,5 +1,3 @@
-import { Clarity } from './Clarity';
-
 /**
  * Google Analytics 4, when NEXT_PUBLIC_GA_MEASUREMENT_ID is set at build time (the deploy
  * script sets it for production only). Google signals and ad personalisation stay off,
@@ -17,5 +15,5 @@ function GoogleAnalytics() {
 }
 
 export function Analytics() {
-  return <><GoogleAnalytics /><Clarity /></>;
+  return <GoogleAnalytics />;
 }

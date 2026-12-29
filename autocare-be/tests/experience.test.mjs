@@ -37,7 +37,14 @@ test('a free account can claim one Home trial, including concurrent requests', {
   };
   try {
     const before = await call(experience);
-    assert.equal(before.body.trialAvailable, true);
+    assert.equal(before.body.trialAvailable, false);
+    assert.equal((await call(claimTrial)).statusCode, 409);
+    const enabled = response();
+    await updateAdminExperience({ userId: admin.id, adminEmail, tokenVersion: 0, body: {
+      onboardingEnabled: true, checklistEnabled: true, trialEnabled: true, trialDays: 30, reason: 'Explicit isolated test enable',
+    } }, enabled);
+    assert.equal(enabled.statusCode, 200);
+    assert.equal((await call(experience)).body.trialAvailable, true);
     assert.equal(before.body.trialDays, 30);
     const [first, second] = await Promise.all([call(claimTrial), call(claimTrial)]);
     assert.deepEqual([first.statusCode, second.statusCode].sort(), [200, 409]);
@@ -72,7 +79,7 @@ test('a free account can claim one Home trial, including concurrent requests', {
     assert.equal(allowed.statusCode, 200);
     const days = (new Date(allowed.body.trialUntil).getTime() - Date.now()) / 86_400_000;
     assert.ok(days > 13.99 && days <= 14);
-    assert.equal(await prisma.adminAuditLog.count({ where: { actorId: admin.id, action: 'EXPERIENCE_CONFIG' } }), 2);
+    assert.equal(await prisma.adminAuditLog.count({ where: { actorId: admin.id, action: 'EXPERIENCE_CONFIG' } }), 3);
   } finally {
     await prisma.experienceConfig.deleteMany({ where: { id: 'main' } });
     await prisma.user.deleteMany({ where: { id: { in: [user.id, another.id, admin.id] } } });
@@ -103,6 +110,11 @@ test('trial eligibility and admin permissions over HTTP', { skip: !databaseUrl }
     assert.equal((await call('/billing/experience')).status, 401);
     assert.equal((await call('/billing/trial', undefined, 'POST')).status, 401);
 
+    const [owner, reader, customer] = [await account('owner'), await account('reader'), await account('customer')];
+    const defaultUser = await account('default-disabled');
+    assert.equal((await call('/billing/experience', defaultUser.token)).body.trialAvailable, false);
+    assert.equal((await call('/billing/trial', defaultUser.token, 'POST')).status, 409);
+    assert.equal((await call('/admin/experience', owner.token, 'PATCH', settings)).status, 200);
     const checkout = (status, extra = {}) => ({ proCheckouts: { create: { mode: 'dodo_test', status, ...extra } } });
     for (const [name, data, eligible] of [
       ['new', {}, true],
@@ -132,13 +144,12 @@ test('trial eligibility and admin permissions over HTTP', { skip: !databaseUrl }
     await prisma.user.update({ where: { id: upgraded.id }, data: { proUntil: longer, manualPlanUntil: longer } });
     assert.equal((await call('/billing/experience', upgraded.token)).body.trialUntil, null);
 
-    const [owner, reader, customer] = [await account('owner'), await account('reader'), await account('customer')];
     assert.equal((await call('/admin/experience')).status, 401);
     assert.equal((await call('/admin/experience', customer.token)).status, 404);
     assert.equal((await call('/admin/experience', customer.token, 'PATCH', settings)).status, 404);
     assert.equal((await call('/admin/experience', reader.token)).body.canManage, false);
     assert.equal((await call('/admin/experience', reader.token, 'PATCH', settings)).status, 403);
-    assert.equal(await prisma.experienceConfig.count(), 0, 'refused changes save nothing');
+    assert.equal(await prisma.experienceConfig.count(), 1, 'refused changes save nothing');
     for (const bad of [{ trialDays: 0 }, { trialDays: 91 }, { trialDays: 1.5 }, { reason: ' ' }, { extra: true }]) {
       assert.equal((await call('/admin/experience', owner.token, 'PATCH', { ...settings, ...bad })).status, 400, JSON.stringify(bad));
     }

@@ -32,12 +32,12 @@ case "${1:-}" in
     export EXPO_PUBLIC_PLANS_PREVIEW=1
     export NEXT_PUBLIC_GA_MEASUREMENT_ID=
     export EXPO_PUBLIC_GA_MEASUREMENT_ID=
-    if [ -n "$STAGING_CLARITY_ID" ] && [ "$STAGING_CLARITY_ID" = "$CLARITY_ID" ]; then
+    if [ -n "$STAGING_CLARITY_ID" ] && { [ "$STAGING_CLARITY_ID" = "$CLARITY_ID" ] || [ "$STAGING_CLARITY_ID" = zywu5tfhms ]; }; then
       echo "Staging requires its own Clarity project." >&2
       exit 1
     fi
     export NEXT_PUBLIC_CLARITY_PROJECT_ID="$STAGING_CLARITY_ID"
-    export EXPO_PUBLIC_CLARITY_PROJECT_ID="$STAGING_CLARITY_ID"
+    export EXPO_PUBLIC_CLARITY_PROJECT_ID=
     export NEXT_PUBLIC_CONTACT_API_URL="${STAGING_CONTACT_API_URL:-https://stag.riyalog.com/api}"
     export EXPO_PUBLIC_API_URL="${STAGING_API_URL:-https://stag.riyalog.com/api}"
     if [[ "$EXPO_PUBLIC_API_URL" == *autocare-be.vercel.app* || "$EXPO_PUBLIC_API_URL" == https://riyalog.com/* ]]; then
@@ -54,7 +54,7 @@ case "${1:-}" in
     export NEXT_PUBLIC_GA_MEASUREMENT_ID="$GA_ID"
     export EXPO_PUBLIC_GA_MEASUREMENT_ID="$GA_ID"
     export NEXT_PUBLIC_CLARITY_PROJECT_ID="$CLARITY_ID"
-    export EXPO_PUBLIC_CLARITY_PROJECT_ID="$CLARITY_ID"
+    export EXPO_PUBLIC_CLARITY_PROJECT_ID=
     if [ -n "$GA_ID" ]; then echo "Google Analytics: $GA_ID"; else echo "Google Analytics: off (no measurement ID)"; fi
     ;;
   *) echo "Unknown deploy option: $1" >&2; exit 1 ;;

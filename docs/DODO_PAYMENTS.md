@@ -145,16 +145,18 @@ where they stopped: contact details, payment page or a failed payment. People ar
 minutes without progress, and records older than 180 days are deleted. Visitors who are not signed in
 are not listed, because there is no account to name.
 
-**Microsoft Clarity** can show recordings of how people use the website and the plan page. It is **off by
-default** everywhere. To turn it on, set a GitHub environment variable and release: `CLARITY_PROJECT_ID` on
-`prod`, or `STAGING_CLARITY_PROJECT_ID` on `staging`. Use a separate Clarity project for staging.
+**Microsoft Clarity** can show recordings of selected public website pages after explicit user opt-in.
+It is **off by default** everywhere. To configure, set an approved GitHub environment variable and
+release: `CLARITY_PROJECT_ID` on `prod`, or `STAGING_CLARITY_PROJECT_ID` on `staging`. Use a separate
+Clarity project for staging; the known production project is rejected in staging.
 
-- On the website the contact page is never recorded.
-- In the web app it runs on the Subscription screen only, with everything outside the plan cards masked.
-  The native apps do not include it.
-- It is told not to use cookies, so each page counts as a separate visit: a recording does not continue
-  from the website into the app.
-- Browsers that send Global Privacy Control or Do Not Track are skipped.
+- No script loads before opt-in or on excluded paths, contact, URLs with query/fragment, or any app
+  (web or native), account, payment, or admin page.
+- The public page is fully masked, analytics storage requires consent and advertising storage remains
+  denied. Users can decline or revoke, and GPC/DNT block tracking.
+- Verify with the mock-only browser test `node autocare-landing/tests/clarity-browser.mjs` after a
+  synthetic `NEXT_PUBLIC_CLARITY_PROJECT_ID=mockstage1` build. It intercepts every external request.
+  Actual dashboard receipt needs authorized access and a separate staging project.
 
 ## Business price requests
 
