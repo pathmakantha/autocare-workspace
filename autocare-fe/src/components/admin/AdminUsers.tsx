@@ -1,23 +1,30 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Switch, View } from 'react-native';
-import { Search, ChevronRight, UserRound } from 'lucide-react-native';
+import { ChevronRight, UserRound } from 'lucide-react-native';
 import { apiClient } from '@/api/client';
 import { AppText } from '@/components/ui/AppText';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
-import { TextField } from '@/components/ui/TextField';
-import { Sheet } from '@/components/ui/Sheet';
-import { SegmentedControl } from '@/components/ui/SegmentedControl';
+import { DateField } from '@/components/ui/DateField';
 import { ListSkeleton } from '@/components/ui/Feedback';
+import { SegmentedControl } from '@/components/ui/SegmentedControl';
+import { Sheet } from '@/components/ui/Sheet';
+import { TextField } from '@/components/ui/TextField';
+import { useToast } from '@/components/ui/Toast';
 import { useTheme } from '@/hooks/useTheme';
 import { useBreakpoint } from '@/hooks/useBreakpoint';
+import { useUi } from '@/hooks/useUi';
 import { radius, space } from '@/design/tokens';
-import { errorMessage } from '@/data/useDataActions';
+import { useAdminCopy } from '@/i18n/admin';
+import { fmt } from '@/i18n/ui';
+import { AuditEntry, type AuditRecord } from './AdminAudit';
+import { PaymentEntry } from './AdminPayments';
+import { SubscriptionEntry } from './AdminSubscriptions';
+import {
+  adminError, day, Fact, Filter, LoadError, Notice, Pager, row, SearchBox, Stat, StatRow, useAdminData, type PaymentRecord, type SubscriptionRecord, type Tier,
+} from './shared';
 
-type Tier = 'free' | 'home' | 'homePlus';
-const names: Record<Tier, string> = { free: 'Free', home: 'RiyaLog Home', homePlus: 'RiyaLog Home Plus' };
-const options = [{ value: 'free' as const, label: 'Free' }, { value: 'home' as const, label: 'Home' }, { value: 'homePlus' as const, label: 'Home Plus' }];
 type User = {
   id: string; name: string; email: string; phone: string | null; createdAt: string; updatedAt: string;
   suspendedAt: string | null; plan: Tier; expiresAt: string | null; vehicleCount: number;
@@ -25,75 +32,58 @@ type User = {
   billingProtected: boolean; isAdmin: boolean;
 };
 type UsersPage = { users: User[]; total: number; page: number; pageSize: number; canManage: boolean; counts: { all: number; active: number; suspended: number; paid: number } };
-type Detail = { user: User; vehicles: { id: string; name: string; registrationNumber: string; brand: string; model: string }[];
-  billing: { id: string; status: string; mode: string; plan: string; period: string; paidUntil: string | null; createdAt: string }[];
-  history: { id: string; action: string; actorId: string; reason: string; createdAt: string; before: { plan?: Tier; vehicleLimit?: number }; after: { plan?: Tier; vehicleLimit?: number } }[];
+type Detail = {
+  user: User; canManage: boolean; vehicles: { id: string; name: string; registrationNumber: string; brand: string; model: string }[];
+  subscriptions: SubscriptionRecord[]; payments: PaymentRecord[]; history: AuditRecord[];
 };
-const dateLabel = (value: string | null) => value ? new Date(value).toLocaleDateString() : '—';
-const colomboDay = (value: Date) => new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Colombo', year: 'numeric', month: '2-digit', day: '2-digit' }).format(value);
+const colomboDay = (value: Date) => new Date(value.getTime() + 330 * 60_000).toISOString().slice(0, 10);
 const futureDate = (days: number) => colomboDay(new Date(Date.now() + days * 86400000));
 function expiryIso(value: string) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return null;
   const parsed = new Date(value + 'T23:59:59+05:30');
   return Number.isFinite(parsed.getTime()) && colomboDay(parsed) === value ? parsed.toISOString() : null;
 }
-const row = { flexDirection: 'row' as const, alignItems: 'center' as const, gap: space[3], flexWrap: 'wrap' as const };
-function Notice({ message, danger = false }: { message: string; danger?: boolean }) {
-  return <AppText color={danger ? 'dangerText' : 'textMuted'} variant="small" accessibilityLiveRegion="polite">{message}</AppText>;
-}
 
-export function AdminUsers({ refreshKey }: { refreshKey: number }) {
+export function AdminUsers({ refreshKey, onOpenUser }: { refreshKey: number; onOpenUser: (id: string) => void }) {
+  const t = useAdminCopy();
   const { c } = useTheme();
   const { isDesktop } = useBreakpoint();
-  const [input, setInput] = useState('');
   const [search, setSearch] = useState('');
   const [status, setStatus] = useState<'all' | 'active' | 'suspended'>('all');
   const [plan, setPlan] = useState<'all' | Tier>('all');
+  const [subscription, setSubscription] = useState<keyof typeof t.subFilter>('all');
   const [since, setSince] = useState<'all' | '7' | '30' | '90'>('all');
   const [page, setPage] = useState(1);
-  const [data, setData] = useState<UsersPage | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
-  const [selected, setSelected] = useState<string | null>(null);
-  const [revision, setRevision] = useState(0);
-  useEffect(() => {
-    const controller = new AbortController();
-    setLoading(true); setError(''); setData(null);
-    apiClient.get<UsersPage>('/admin/users', { params: { search, status, plan, since, page }, signal: controller.signal })
-      .then(({ data: result }) => { if (!controller.signal.aborted) setData(result); })
-      .catch((e) => { if (!controller.signal.aborted) setError(errorMessage(e, 'Could not load users')); })
-      .finally(() => { if (!controller.signal.aborted) setLoading(false); });
-    return () => controller.abort();
-  }, [search, status, plan, since, page, refreshKey, revision]);
+  const { data, error, reload } = useAdminData<UsersPage>('/admin/users', { search, status, plan, subscription, since, page }, refreshKey);
+  const first = <T,>(set: (value: T) => void) => (value: T) => { setPage(1); set(value); };
+  const planBadge = (u: User) => <Badge label={t.plans[u.plan]} tone={u.plan === 'free' ? 'neutral' : 'info'} />;
+  const statusBadge = (u: User) => <Badge label={u.suspendedAt ? t.suspended : t.active} tone={u.suspendedAt ? 'danger' : 'success'} />;
   return <View style={{ gap: space[4] }}>
-    <AppText variant="h2">User management</AppText>
-    {data && <View style={row}>{Object.entries(data.counts).map(([key, value]) =>
-      <Card key={key} flat style={{ flexBasis: isDesktop ? '23%' : '44%', flexGrow: 1 }}>
-        <AppText variant="caption" color="textMuted">{({ all: 'Total users', active: 'Active accounts', suspended: 'Suspended', paid: 'Paid-tier access' })[key as keyof UsersPage['counts']]}</AppText>
-        <AppText variant="metric">{value.toLocaleString()}</AppText>
-      </Card>)}</View>}
-    <Card flat style={{ gap: space[3] }}>
-      <TextField label="Search users" placeholder="Name, email or phone" value={input} onChangeText={setInput} onSubmitEditing={() => { setPage(1); setSearch(input.trim()); }} autoCapitalize="none" returnKeyType="search" />
-      <Button label="Search" icon={Search} size="md" onPress={() => { setPage(1); setSearch(input.trim()); }} />
-      <AppText variant="label">Account status</AppText>
-      <SegmentedControl segments={[{ value: 'all', label: 'All' }, { value: 'active', label: 'Active' }, { value: 'suspended', label: 'Suspended' }]} value={status} onChange={(v) => { setPage(1); setStatus(v); }} />
-      <AppText variant="label">Plan</AppText>
-      <View style={row}>{([{ value: 'all' as const, label: 'All plans' }, ...options]).map((x) =>
-        <Button key={x.value} label={x.label} size="md" variant={plan === x.value ? 'primary' : 'secondary'} fullWidth={false} onPress={() => { setPage(1); setPlan(x.value); }} />)}</View>
-      <AppText variant="label">Registered</AppText>
-      <SegmentedControl segments={[{ value: 'all', label: 'Any time' }, { value: '7', label: '7d' }, { value: '30', label: '30d' }, { value: '90', label: '90d' }]} value={since} onChange={(v) => { setPage(1); setSince(v); }} />
+    {data && <StatRow>
+      <Stat label={t.totalUsers} value={String(data.counts.all)} />
+      <Stat label={t.activeAccounts} value={String(data.counts.active)} />
+      <Stat label={t.suspended} value={String(data.counts.suspended)} />
+      <Stat label={t.paidTier} value={String(data.counts.paid)} />
+    </StatRow>}
+    <Card flat style={{ gap: space[4] }}>
+      <SearchBox label={t.searchUsers} hint={t.searchUsersHint} onSearch={first(setSearch)} />
+      <Filter label={t.subscription} value={subscription} onChange={first(setSubscription)}
+        options={(Object.keys(t.subFilter) as (keyof typeof t.subFilter)[]).map((value) => ({ value, label: t.subFilter[value] }))} />
+      <View style={[row, { gap: space[5], alignItems: 'flex-start' }]}>
+        <Filter label={t.plan} value={plan} onChange={first(setPlan)} options={[{ value: 'all', label: t.allPlans }, ...(['free', 'home', 'homePlus'] as const).map((value) => ({ value, label: t.plans[value] }))]} />
+        <Filter label={t.accountStatus} value={status} onChange={first(setStatus)} options={[{ value: 'all', label: t.all }, { value: 'active', label: t.active }, { value: 'suspended', label: t.suspended }]} />
+        <Filter label={t.registered} value={since} onChange={first(setSince)} options={[{ value: 'all', label: t.anyTime }, ...(['7', '30', '90'] as const).map((value) => ({ value, label: fmt(t.days, { n: value }) }))]} />
+      </View>
     </Card>
-    {loading ? <ListSkeleton rows={5} /> : error ? <Card><Notice danger message={error} /><Button label="Retry" onPress={() => setRevision((n) => n + 1)} /></Card> : data && <>
-      <View style={[row, { justifyContent: 'space-between' }]}><AppText variant="label">{data.total} matching users</AppText>{!data.canManage && <Badge label="Read only" />}</View>
-      {data.users.length === 0 && <Card><Notice message="No users match these filters." /></Card>}
+    {error ? <LoadError error={error} onRetry={reload} /> : !data ? <ListSkeleton rows={5} /> : <>
+      <View style={[row, { justifyContent: 'space-between' }]}><AppText variant="label">{fmt(t.results, { n: data.total })}</AppText>{!data.canManage && <Badge label={t.readOnly} />}</View>
+      {data.users.length === 0 && <Card><Notice message={t.noUsers} /></Card>}
       {isDesktop && data.users.length > 0 && <View style={[row, { paddingHorizontal: space[4] }]}>
-        <AppText variant="caption" color="textMuted" style={{ flex: 2 }}>User</AppText>
-        <AppText variant="caption" color="textMuted" style={{ flex: 1 }}>Plan</AppText>
-        <AppText variant="caption" color="textMuted" style={{ flex: 1 }}>Vehicles</AppText>
-        <AppText variant="caption" color="textMuted" style={{ flex: 1 }}>Status</AppText>
+        <AppText variant="caption" color="textMuted" style={{ flex: 2, marginLeft: 40 + space[3] }}>{t.user}</AppText>
+        {[t.plan, t.vehicles, t.status].map((label) => <AppText key={label} variant="caption" color="textMuted" style={{ flex: 1 }}>{label}</AppText>)}
         <View style={{ width: 20 }} />
       </View>}
-      <View style={{ gap: space[2] }}>{data.users.map((u) => <Card key={u.id} flat padding={space[4]} onPress={() => setSelected(u.id)} accessibilityLabel={`Manage ${u.name}`}>
+      <View style={{ gap: space[2] }}>{data.users.map((u) => <Card key={u.id} flat padding={space[4]} onPress={() => onOpenUser(u.id)} accessibilityLabel={fmt(t.manage, { name: u.name })}>
         <View style={[row, { flexWrap: 'nowrap' }]}>
           <View style={{ width: 40, height: 40, borderRadius: radius.pill, backgroundColor: c.accentSoft, alignItems: 'center', justifyContent: 'center' }}>
             <UserRound size={20} color={c.accent} />
@@ -101,35 +91,34 @@ export function AdminUsers({ refreshKey }: { refreshKey: number }) {
           <View style={{ flex: 2, minWidth: 0 }}>
             <AppText variant="bodyStrong" numberOfLines={2}>{u.name}</AppText>
             <AppText variant="caption" color="textMuted" numberOfLines={1}>{u.email}</AppText>
-            {!isDesktop && <View style={[row, { marginTop: space[2] }]}>
-              <Badge label={names[u.plan]} tone={u.plan === 'free' ? 'neutral' : 'info'} />
-              <Badge label={u.suspendedAt ? 'Suspended' : 'Active'} tone={u.suspendedAt ? 'danger' : 'success'} />
-              <AppText variant="small" color={u.vehicleCount > u.vehicleLimit ? 'dangerText' : 'textMuted'}>{u.vehicleCount}/{u.vehicleLimit} vehicles</AppText>
+            {!isDesktop && <View style={[row, { marginTop: space[2], gap: space[2] }]}>
+              {planBadge(u)}{statusBadge(u)}
+              <AppText variant="small" color={u.vehicleCount > u.vehicleLimit ? 'dangerText' : 'textMuted'}>{fmt(t.vehicleCount, { n: u.vehicleCount, limit: u.vehicleLimit })}</AppText>
             </View>}
           </View>
           {isDesktop && <>
-            <View style={{ flex: 1 }}><Badge label={names[u.plan]} tone={u.plan === 'free' ? 'neutral' : 'info'} /></View>
+            <View style={{ flex: 1 }}>{planBadge(u)}</View>
             <AppText style={{ flex: 1 }} color={u.vehicleCount > u.vehicleLimit ? 'dangerText' : 'textMuted'}>{u.vehicleCount} / {u.vehicleLimit}</AppText>
-            <View style={{ flex: 1 }}><Badge label={u.suspendedAt ? 'Suspended' : 'Active'} tone={u.suspendedAt ? 'danger' : 'success'} /></View>
+            <View style={{ flex: 1 }}>{statusBadge(u)}</View>
           </>}
           <ChevronRight size={20} color={c.textMuted} />
         </View>
       </Card>)}</View>
-      <View style={[row, { justifyContent: 'space-between' }]}>
-        <Button label="Previous" variant="secondary" size="md" fullWidth={false} disabled={page <= 1} onPress={() => setPage((p) => p - 1)} />
-        <AppText variant="small">Page {page} / {Math.max(1, Math.ceil(data.total / data.pageSize))}</AppText>
-        <Button label="Next" variant="secondary" size="md" fullWidth={false} disabled={page * data.pageSize >= data.total} onPress={() => setPage((p) => p + 1)} />
-      </View>
+      <Pager page={page} pageSize={data.pageSize} total={data.total} onChange={setPage} />
     </>}
-    {selected && <UserDetail id={selected} canManage={!!data?.canManage} onClose={() => setSelected(null)} onChanged={() => setRevision((x) => x + 1)} />}
   </View>;
 }
 
-function UserDetail({ id, canManage, onClose, onChanged }: { id: string; canManage: boolean; onClose: () => void; onChanged: () => void }) {
+type Mode = 'details' | 'plan' | 'confirm' | 'status' | 'reset';
+
+export function AdminUserSheet({ id, onClose, onChanged }: { id: string; onClose: () => void; onChanged: () => void }) {
+  const t = useAdminCopy();
+  const ui = useUi();
+  const toast = useToast();
   const [detail, setDetail] = useState<Detail | null>(null);
-  const [mode, setMode] = useState<'details' | 'plan' | 'status' | 'reset'>('details');
+  const [mode, setMode] = useState<Mode>('details');
+  const [loadError, setLoadError] = useState<unknown>(null);
   const [error, setError] = useState('');
-  const [notice, setNotice] = useState('');
   const [busy, setBusy] = useState(false);
   const [tier, setTier] = useState<Tier>('free');
   const [term, setTerm] = useState<'monthly' | 'yearly' | 'custom'>('monthly');
@@ -138,94 +127,111 @@ function UserDetail({ id, canManage, onClose, onChanged }: { id: string; canMana
   const [why, setWhy] = useState('');
   const [notify, setNotify] = useState(true);
   const load = useCallback(async () => {
-    const { data } = await apiClient.get<Detail>(`/admin/users/${id}`);
-    setDetail(data);
+    setLoadError(null);
+    try { setDetail((await apiClient.get<Detail>(`/admin/users/${id}`)).data); } catch (e) { setLoadError(e); }
   }, [id]);
-  useEffect(() => { load().catch((e) => setError(errorMessage(e, 'Could not load user'))); }, [load]);
+  useEffect(() => { void load(); }, [load]);
   const u = detail?.user;
-  const begin = (next: typeof mode) => {
+  const canManage = !!detail?.canManage;
+  const begin = (next: Mode, to?: Tier) => {
     if (!u) return;
-    setWhy(''); setError(''); setNotice(''); setMode(next);
-    setTier(u.plan); setLimit(u.limitOverride === null ? '' : String(u.limitOverride));
+    setWhy(''); setError(''); setMode(next);
+    setTier(to ?? u.plan); setLimit(to || u.limitOverride === null ? '' : String(u.limitOverride));
     setExpiry(u.expiresAt && Date.parse(u.expiresAt) > Date.now() ? colomboDay(new Date(u.expiresAt)) : futureDate(30));
     setTerm(u.billingPeriod === 'yearly' || u.billingPeriod === 'custom' ? u.billingPeriod : 'monthly');
   };
   const expiryValue = expiryIso(expiry);
   const validExpiry = tier === 'free' || (!!expiryValue && Date.parse(expiryValue) > Date.now());
   const validLimit = !limit.trim() || (/^\d+$/.test(limit) && Number(limit) >= 1 && Number(limit) <= 100);
+  const ready = why.trim().length >= 3 && (mode !== 'plan' || (validExpiry && validLimit));
   const save = async () => {
-    if (!u || !canManage || busy || why.trim().length < 3) return;
-    if (mode === 'plan' && (!validExpiry || !validLimit)) return;
+    if (!u || !canManage || busy || !ready) return;
     setBusy(true); setError('');
     try {
-      if (mode === 'plan') {
+      const reason = why.trim();
+      if (mode === 'confirm') {
         const { data } = await apiClient.patch<{ notified: boolean }>(`/admin/users/${id}/plan`, {
           plan: tier, billingPeriod: tier === 'free' ? null : term, expiresAt: tier === 'free' ? null : expiryValue,
-          limitOverride: limit.trim() ? Number(limit) : null, reason: why.trim(), notify, expectedUpdatedAt: u.updatedAt,
+          limitOverride: limit.trim() ? Number(limit) : null, reason, notify, expectedUpdatedAt: u.updatedAt,
         });
-        setNotice(notify && !data.notified ? 'Plan saved. Email delivery was unsuccessful.' : 'Plan updated.');
+        toast(notify && !data.notified ? t.planSavedNoEmail : t.planSaved, notify && !data.notified ? 'info' : 'success');
       } else if (mode === 'status') {
-        await apiClient.patch(`/admin/users/${id}/status`, { suspended: !u.suspendedAt, reason: why.trim(), expectedUpdatedAt: u.updatedAt });
-        setNotice(u.suspendedAt ? 'Account reactivated.' : 'Account suspended; sessions revoked.');
+        await apiClient.patch(`/admin/users/${id}/status`, { suspended: !u.suspendedAt, reason, expectedUpdatedAt: u.updatedAt });
+        toast(u.suspendedAt ? t.reactivatedDone : t.suspendedDone);
       } else if (mode === 'reset') {
-        await apiClient.post(`/admin/users/${id}/password-reset`, { reason: why.trim() });
-        setNotice('Password reset code emailed.');
+        await apiClient.post(`/admin/users/${id}/password-reset`, { reason });
+        toast(t.resetDone);
       }
       setMode('details'); onChanged();
       await load();
-    } catch (e) { setError(errorMessage(e, 'Could not complete action')); }
+    } catch (e) { setError(adminError(e, t)); }
     finally { setBusy(false); }
   };
-  return <Sheet visible onClose={() => { if (!busy) onClose(); }} title={u?.name ?? 'User details'} subtitle={u?.email} width={640}
-    footer={mode === 'details' ? undefined : <View style={{ gap: space[2] }}>
-      <Button label={mode === 'plan' ? 'Save plan' : mode === 'reset' ? 'Send reset email' : u?.suspendedAt ? 'Reactivate account' : 'Suspend account'} variant={mode === 'status' && !u?.suspendedAt ? 'danger' : 'primary'} loading={busy} disabled={why.trim().length < 3 || (mode === 'plan' && (!validExpiry || !validLimit))} onPress={save} />
-      <Button label="Cancel" variant="secondary" disabled={busy} onPress={() => setMode('details')} />
+  const primary = {
+    details: null,
+    plan: { label: t.review, press: () => setMode('confirm') },
+    confirm: { label: t.savePlan, press: save },
+    status: { label: u?.suspendedAt ? t.reactivate : t.suspend, press: save },
+    reset: { label: t.sendReset, press: save },
+  }[mode];
+  return <Sheet visible onClose={() => { if (!busy) onClose(); }} title={u?.name ?? t.userDetails} subtitle={u?.email} width={640}
+    footer={primary && <View style={{ gap: space[2] }}>
+      <Button label={primary.label} variant={mode === 'status' && !u?.suspendedAt ? 'danger' : 'primary'} loading={busy} disabled={!ready} onPress={primary.press} />
+      <Button label={mode === 'confirm' ? t.back : ui.cancel} variant="secondary" disabled={busy} onPress={() => { setError(''); setMode(mode === 'confirm' ? 'plan' : 'details'); }} />
     </View>}>
     <View style={{ gap: space[3] }}>
-      {!!error && <Notice danger message={error} />}
-      {!!notice && <Notice message={notice} />}
-      {!u || !detail ? (error ? <Button label="Retry" onPress={() => load().catch((e) => setError(errorMessage(e, 'Could not load user')))} /> : <ListSkeleton rows={3} />) : mode === 'details' ? <>
-        <View style={row}><Badge label={names[u.plan]} tone="info" /><Badge label={u.suspendedAt ? 'Suspended' : 'Active'} tone={u.suspendedAt ? 'danger' : 'success'} />{u.complimentary && <Badge label="Complimentary" />}</View>
-        <Card flat style={{ gap: space[2] }}>
-          <AppText variant="label">Account</AppText>
-          <AppText>Phone: {u.phone || '—'}</AppText>
-          <AppText>Registered: {dateLabel(u.createdAt)}</AppText>
-          <AppText>Access expires: {dateLabel(u.expiresAt)}</AppText>
-          <AppText color={u.vehicleCount > u.vehicleLimit ? 'dangerText' : 'text'}>{u.vehicleCount} / {u.vehicleLimit} vehicles{u.vehicleCount > u.vehicleLimit ? ' · Limit exceeded' : ''}</AppText>
-          {u.billingProtected && <Notice message="Active or unfinished billing / paid coverage. Manual plan changes are locked." />}
+      {!!error && <Notice message={error} tone="dangerText" />}
+      {!u || !detail ? (loadError ? <LoadError error={loadError} onRetry={load} /> : <ListSkeleton rows={3} />) : mode === 'details' ? <>
+        <View style={row}>
+          <Badge label={t.planName[u.plan]} tone="info" />
+          <Badge label={u.suspendedAt ? t.suspended : t.active} tone={u.suspendedAt ? 'danger' : 'success'} />
+          {u.complimentary && <Badge label={t.complimentary} />}
+        </View>
+        <Card flat style={{ gap: space[3] }}>
+          <Fact label={t.phone} value={u.phone || '—'} />
+          <Fact label={t.registered} value={day(u.createdAt, ui)} />
+          <Fact label={t.accessUntil} value={u.plan === 'free' ? t.noExpiry : day(u.expiresAt, ui)} />
+          <Fact label={t.vehicles} value={fmt(t.vehicleCount, { n: u.vehicleCount, limit: u.vehicleLimit })} hint={u.vehicleCount > u.vehicleLimit ? t.limitExceeded : undefined} />
         </Card>
+        {u.billingProtected && <Notice message={t.billingLocked} />}
         {canManage && <View style={{ gap: space[2] }}>
-          <Button label="Change plan" disabled={u.billingProtected} onPress={() => begin('plan')} />
-          <Button label={u.suspendedAt ? 'Reactivate account' : 'Suspend account'} disabled={u.isAdmin} variant={u.suspendedAt ? 'secondary' : 'dangerGhost'} onPress={() => begin('status')} />
-          <Button label="Send password reset email" disabled={u.isAdmin || !!u.suspendedAt} variant="secondary" onPress={() => begin('reset')} />
+          <Button label={t.changePlan} disabled={u.billingProtected} onPress={() => begin('plan')} />
+          {u.complimentary && <Button label={t.revoke} variant="dangerGhost" disabled={u.billingProtected} onPress={() => begin('plan', 'free')} />}
+          <Button label={t.sendReset} disabled={u.isAdmin || !!u.suspendedAt} variant="secondary" onPress={() => begin('reset')} />
+          <Button label={u.suspendedAt ? t.reactivate : t.suspend} disabled={u.isAdmin} variant={u.suspendedAt ? 'secondary' : 'dangerGhost'} onPress={() => begin('status')} />
         </View>}
-        <AppText variant="title">Vehicles ({u.vehicleCount})</AppText>
-        {detail.vehicles.length === 0 ? <Notice message="No vehicles registered." /> : detail.vehicles.map((v) => <Card flat key={v.id} padding={space[3]}><AppText variant="bodyStrong">{v.name}</AppText><AppText variant="caption" color="textMuted">{v.brand} {v.model} · {v.registrationNumber}</AppText></Card>)}
-        <AppText variant="title">Billing history</AppText>
-        {detail.billing.length === 0 ? <Notice message="No billing records." /> : detail.billing.map((b) => <Card flat key={b.id} padding={space[3]}><View style={row}><Badge label={b.status} /><AppText>{b.mode} · {b.plan === 'homePlus' ? 'Home Plus' : 'Home'} / {b.period} · {dateLabel(b.createdAt)}</AppText></View><Notice message={`Paid until: ${dateLabel(b.paidUntil)}`} /></Card>)}
-        <AppText variant="title">Audit history</AppText>
-        {detail.history.length === 0 ? <Notice message="No admin actions recorded." /> : detail.history.map((h) => <Card flat key={h.id} padding={space[3]} style={{ gap: space[1] }}>
-          <AppText variant="label">{h.action.replace(/_/g, ' ')}</AppText>
-          {h.before.plan && h.after.plan && <AppText variant="small">{names[h.before.plan]} → {names[h.after.plan]} · {h.before.vehicleLimit} → {h.after.vehicleLimit} vehicles</AppText>}
-          <Notice message={h.reason} /><Notice message={`${new Date(h.createdAt).toLocaleString()} · Admin ${h.actorId}`} />
-        </Card>)}
-      </> : <>
+        <AppText variant="title">{t.tabs.subscriptions}</AppText>
+        {detail.subscriptions.length === 0 ? <Notice message={t.noSubscriptions} /> : detail.subscriptions.map((s) => <SubscriptionEntry key={s.id} item={s} hideUser />)}
+        <AppText variant="title">{t.tabs.payments}</AppText>
+        {detail.payments.length === 0 ? <Notice message={t.noPayments} /> : detail.payments.map((p) => <PaymentEntry key={p.id} item={p} hideUser />)}
+        <AppText variant="title">{t.vehicles} ({u.vehicleCount})</AppText>
+        {detail.vehicles.length === 0 ? <Notice message={t.noVehicles} /> : detail.vehicles.map((v) => <Card flat key={v.id} padding={space[3]}><AppText variant="bodyStrong">{v.name}</AppText><AppText variant="caption" color="textMuted">{v.brand} {v.model} · {v.registrationNumber}</AppText></Card>)}
+        <AppText variant="title">{t.auditSection}</AppText>
+        {detail.history.length === 0 ? <Notice message={t.noAudit} /> : detail.history.map((h) => <AuditEntry key={h.id} item={h} />)}
+      </> : mode === 'confirm' ? <Card flat style={{ gap: space[3] }}>
+        <AppText variant="title">{t.confirmPlan}</AppText>
+        <AppText>{fmt(t.confirmPlanBody, { name: u.name, from: t.planName[u.plan], to: t.planName[tier] })}</AppText>
+        {tier !== 'free' && <AppText>{fmt(t.confirmUntil, { date: day(expiryValue, ui) })} {t.noCharge}</AppText>}
+        {!!limit.trim() && <Fact label={t.customLimit} value={limit} />}
+        <AppText>{notify ? fmt(t.confirmEmail, { email: u.email }) : t.confirmNoEmail}</AppText>
+        <Fact label={t.reason} value={why.trim()} hint={t.reasonHint} />
+        <Notice message={t.dataKept} />
+      </Card> : <>
         {mode === 'plan' && <>
-          <AppText variant="title">Change subscription</AppText>
-          <Notice message={`Current: ${names[u.plan]} · ${u.vehicleCount} registered vehicles`} />
-          <SegmentedControl segments={options} value={tier} onChange={setTier} />
+          <Notice message={fmt(t.current, { plan: t.planName[u.plan], n: u.vehicleCount })} />
+          <SegmentedControl segments={(['free', 'home', 'homePlus'] as const).map((value) => ({ value, label: t.plans[value] }))} value={tier} onChange={setTier} accessibilityLabel={t.plan} />
           {tier !== 'free' && <>
-            <Badge label="Complimentary access — no charge" tone="info" />
-            <SegmentedControl segments={[{ value: 'monthly', label: 'Monthly' }, { value: 'yearly', label: 'Yearly' }, { value: 'custom', label: 'Custom' }]} value={term} onChange={(v) => { setTerm(v); if (v !== 'custom') setExpiry(futureDate(v === 'monthly' ? 30 : 365)); }} />
-            <TextField label="Expires (YYYY-MM-DD, Sri Lanka time)" value={expiry} onChangeText={setExpiry} placeholder="2027-01-31" error={!validExpiry ? 'Enter a future date' : undefined} />
+            <Notice message={t.noCharge} />
+            <SegmentedControl segments={(['monthly', 'yearly', 'custom'] as const).map((value) => ({ value, label: t.terms[value] }))} value={term} onChange={(v) => { setTerm(v); if (v !== 'custom') setExpiry(futureDate(v === 'monthly' ? 30 : 365)); }} />
+            <DateField label={t.expires} value={expiry} onChange={setExpiry} min={futureDate(0)} error={!validExpiry ? t.expiresError : undefined} />
           </>}
-          <TextField label="Custom vehicle limit" value={limit} onChangeText={setLimit} keyboardType="number-pad" placeholder="Use plan default" error={!validLimit ? 'Enter a whole number from 1 to 100' : undefined} />
-          <Notice message="Existing vehicle data is retained. New vehicle creation is blocked at the limit; Free plan access may lock extra vehicles." />
-          <View style={[row, { justifyContent: 'space-between' }]}><AppText>Notify user by email</AppText><Switch accessibilityLabel="Notify user by email" value={notify} onValueChange={setNotify} /></View>
+          <TextField label={t.customLimit} value={limit} onChangeText={setLimit} keyboardType="number-pad" placeholder={t.planDefault} error={!validLimit ? t.limitError : undefined} />
+          <Notice message={t.dataKept} />
+          <View style={[row, { justifyContent: 'space-between' }]}><AppText>{t.notify}</AppText><Switch accessibilityLabel={t.notify} value={notify} onValueChange={setNotify} /></View>
         </>}
-        {mode === 'status' && <Notice message={u.suspendedAt ? 'The user will be able to sign in again.' : 'This revokes existing sessions and blocks sign-in. Data and billing are not deleted or cancelled.'} />}
-        {mode === 'reset' && <Notice message="A short-lived reset code will be sent directly to the user. The admin cannot see it." />}
-        <TextField label="Reason (required)" value={why} onChangeText={setWhy} maxLength={500} multiline placeholder="Explain why this change is needed" />
+        {mode === 'status' && <Notice message={u.suspendedAt ? t.reactivateBody : t.suspendBody} />}
+        {mode === 'reset' && <Notice message={t.resetBody} />}
+        <TextField label={t.reason} hint={t.reasonHint} value={why} onChangeText={setWhy} maxLength={500} multiline />
       </>}
     </View>
   </Sheet>;

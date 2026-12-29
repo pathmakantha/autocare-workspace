@@ -83,8 +83,10 @@ export function BarChart({
   const { c } = useTheme();
   const [width, onLayout] = useWidth();
   const max = Math.max(1, ...data.map((d) => d.value));
-  const gap = 12;
-  const barW = Math.max(12, (width - gap * (data.length - 1)) / Math.max(1, data.length));
+  // Many bars on a narrow screen: thinner gaps, and only every second label (the last one always).
+  const dense = (width - 12 * (data.length - 1)) / Math.max(1, data.length) < 18;
+  const gap = dense ? 4 : 12;
+  const barW = Math.max(dense ? 4 : 12, (width - gap * (data.length - 1)) / Math.max(1, data.length));
   const chartH = height - 28;
   return (
     <View onLayout={onLayout} accessible accessibilityRole="image" accessibilityLabel={accessibilityLabel}>
@@ -114,10 +116,10 @@ export function BarChart({
             color={i === highlightIndex ? 'text' : 'textMuted'}
             weight={i === highlightIndex ? 'semibold' : 'regular'}
             align="center"
-            style={{ width: barW, marginTop: space[1] }}
-            numberOfLines={1}
+            style={{ width: barW, marginTop: space[1], ...(dense && { overflow: 'visible', textOverflow: 'clip' } as object) }}
+            numberOfLines={dense ? undefined : 1}
           >
-            {d.label}
+            {dense && (data.length - 1 - i) % 2 ? '' : d.label}
           </AppText>
         ))}
       </View>

@@ -37,6 +37,7 @@ async function authenticate(req: Request, res: Response, next: NextFunction) {
   }
 
   req.userId = user.id;
+  req.tokenVersion = user.tokenVersion;
   next();
 }
 
