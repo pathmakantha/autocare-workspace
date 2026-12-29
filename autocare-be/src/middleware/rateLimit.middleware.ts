@@ -58,3 +58,6 @@ export const adminSignInLimiter = limiter(15 * 60_000, 30);
 
 /** Starting, refreshing or cancelling a subscription: each one calls the payment provider. */
 export const billingLimiter = limiter(15 * 60_000, 40);
+
+/** App feedback is open to guests, so cap how much one address can store. */
+export const feedbackLimiter = limiter(60 * 60_000, 10);

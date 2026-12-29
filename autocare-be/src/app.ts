@@ -1,6 +1,7 @@
 import notificationRoutes from './routes/notification.routes';
 import billingRoutes from './routes/billing.routes';
 import adminRoutes from './routes/admin.routes';
+import feedbackRoutes from './routes/feedback.routes';
 import express from 'express';
 import cors, { CorsOptions } from 'cors';
 import helmet from 'helmet';
@@ -100,6 +101,7 @@ export function createApp() {
 
   app.get('/api/jobs/reminder-emails', asyncHandler(sendReminderEmails));
 
+  app.use('/api/feedback', feedbackRoutes);
   app.use('/api/auth', authRoutes);
   app.use('/api/vehicles', vehicleRoutes);
   app.use('/api/wallet', walletRoutes);

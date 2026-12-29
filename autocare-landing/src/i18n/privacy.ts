@@ -26,7 +26,7 @@ const en: PrivacyText = {
   sections: [
     {
       h: 'Using RiyaLog without an account',
-      body: ['In guest mode everything you enter stays on your device. Nothing is sent to us. Clearing the app’s data, or "Delete data on this device" in Privacy & security, removes it.'],
+      body: ['In guest mode your vehicles and records stay on your device and are not sent to us. The only exception is app feedback you choose to send: we store the rating, any note you write, the app version, language and type of device, without your name or vehicle details. Clearing the app’s data, or "Delete data on this device" in Privacy & security, removes what is on your device, but not feedback you have already sent.'],
     },
     {
       h: 'What we store when you have an account',
@@ -39,6 +39,7 @@ const en: PrivacyText = {
           'Records: service history, reminders, expenses, fuel fills, the photos of documents you add (such as insurance cards or revenue licences) and your Fuel Pass QR if you import it.',
           'Preferences: your country, currency, units, language, reminder timing, plan and primary vehicle, so every device shows the same.',
           'Security data: when you last changed your password or signed out everywhere, and short-lived password reset codes (stored only as a hash).',
+          'App feedback: if you send it, your star rating, any note you write, the app version, language and type of device. It is linked to your account and never shown publicly. Our support inbox gets a copy without your account details.',
         ],
         'We do not use advertising tools and we do not collect your location.',
         'On the website and the web app, Google Analytics counts visits: which pages are opened, roughly where from (country or city), and the type of device and browser. It does not receive your records, your email or your account details, and we have turned off Google signals and ad personalisation. If your browser sends a Do Not Track or Global Privacy Control signal, analytics is not loaded. The phone apps do not use it.',
@@ -86,7 +87,7 @@ const en: PrivacyText = {
     },
     {
       h: 'How long we keep it',
-      body: ['We keep your data while you have an account. When you delete your account, your vehicles, records, documents, reminders and expenses are deleted at once. Copies in our providers’ backups expire on their normal schedule.'],
+      body: ['We keep your data while you have an account. When you delete your account, your vehicles, records, documents, reminders, expenses and the app feedback linked to your account are deleted at once. The copy in our support inbox, which does not name your account, is not deleted automatically. Copies in our providers’ backups expire on their normal schedule.'],
     },
     {
       h: 'Your choices and rights',
@@ -125,7 +126,7 @@ const si: PrivacyText = {
   sections: [
     {
       h: 'ගිණුමක් නොමැතිව RiyaLog භාවිතය',
-      body: ['අමුත්තා ආකාරයේදී ඔබ ඇතුළත් කරන සියල්ල ඔබගේ උපාංගයේ පමණක් රැඳේ. කිසිවක් අප වෙත නොඑවේ. යෙදුමේ දත්ත මැකීමෙන් හෝ රහස්‍යතාව සහ ආරක්ෂාව තුළ "මෙම උපාංගයේ දත්ත මකන්න" මගින් එය ඉවත් වේ.'],
+      body: ['අමුත්තා ආකාරයේදී ඔබගේ වාහන සහ වාර්තා ඔබගේ උපාංගයේ පමණක් රැඳෙන අතර අප වෙත නොඑවේ. එකම ව්‍යතිරේකය ඔබ කැමැත්තෙන් එවන යෙදුම් ප්‍රතිචාරයයි: ඔබගේ නම හෝ වාහන විස්තර නොමැතිව, ඇගයීම, ඔබ ලියන සටහන, යෙදුම් අනුවාදය, භාෂාව සහ උපාංග වර්ගය අපි ගබඩා කරමු. යෙදුමේ දත්ත මැකීමෙන් හෝ රහස්‍යතාව සහ ආරක්ෂාව තුළ "මෙම උපාංගයේ දත්ත මකන්න" මගින් උපාංගයේ ඇති දේ ඉවත් වේ. ඔබ දැනටමත් එවූ ප්‍රතිචාර එයින් මැකෙන්නේ නැත.'],
     },
     {
       h: 'ඔබට ගිණුමක් ඇති විට අප ගබඩා කරන දේ',
@@ -138,6 +139,7 @@ const si: PrivacyText = {
           'වාර්තා: සේවා ඉතිහාසය, සිහිකැඳවීම්, වියදම්, ඉන්ධන පිරවීම්, ඔබ එක් කරන ලේඛනවල ඡායාරූප (රක්ෂණ කාඩ්පත් හෝ ආදායම් බලපත්‍ර වැනි) සහ ඔබ ආනයනය කරන්නේ නම් ඔබගේ ඉන්ධන පාස් QR.',
           'මනාපයන්: ඔබගේ රට, මුදල් ඒකකය, ඒකක, භාෂාව, සිහිකැඳවීම් කාලය, සැලැස්ම සහ ප්‍රධාන වාහනය, සෑම උපාංගයකම එකම දේ පෙන්වීමට.',
           'ආරක්ෂක දත්ත: ඔබ අවසන් වරට මුරපදය වෙනස් කළ හෝ සියලු උපාංගවලින් පිටවූ කාලය, සහ කෙටි කාලීන මුරපද යළි සැකසීමේ කේත (හෑෂ් ලෙස පමණි).',
+          'යෙදුම් ප්‍රතිචාර: ඔබ එවන්නේ නම්, ඔබගේ තරු ඇගයීම, ඔබ ලියන සටහන, යෙදුම් අනුවාදය, භාෂාව සහ උපාංග වර්ගය. එය ඔබගේ ගිණුමට සම්බන්ධ වන අතර කිසි විටෙක ප්‍රසිද්ධියේ පෙන්වන්නේ නැත. අපගේ සහාය ඊමේල් පෙට්ටියට ඔබගේ ගිණුම් විස්තර නොමැති පිටපතක් ලැබේ.',
         ],
         'අපි දැන්වීම් මෙවලම් භාවිත නොකරන අතර ඔබගේ ස්ථානය එකතු නොකරමු.',
         'වෙබ් අඩවියේ සහ වෙබ් යෙදුමේ, Google Analytics මඟින් පැමිණීම් ගණන් කරයි: විවෘත කරන පිටු, දළ වශයෙන් කොහි සිටද (රට හෝ නගරය), සහ උපාංගයේ හා බ්‍රවුසරයේ වර්ගය. එයට ඔබගේ වාර්තා, ඊමේල් හෝ ගිණුම් තොරතුරු ලැබෙන්නේ නැත, තවද අපි Google signals සහ දැන්වීම් පුද්ගලීකරණය අක්‍රිය කර ඇත. ඔබගේ බ්‍රවුසරය Do Not Track හෝ Global Privacy Control සංඥාවක් යවන්නේ නම්, විශ්ලේෂණ පූරණය නොවේ. දුරකථන යෙදුම් එය භාවිත නොකරයි.',
@@ -185,7 +187,7 @@ const si: PrivacyText = {
     },
     {
       h: 'අප එය කොපමණ කාලයක් තබා ගන්නේද',
-      body: ['ඔබට ගිණුමක් ඇති තාක් අපි ඔබගේ දත්ත තබා ගනිමු. ඔබ ගිණුම මකා දැමූ විට, ඔබගේ වාහන, වාර්තා, ලේඛන, සිහිකැඳවීම් සහ වියදම් වහාම මැකේ. අපගේ සේවා සපයන්නන්ගේ උපස්ථවල ඇති පිටපත් ඔවුන්ගේ සාමාන්‍ය කාලසටහනට අනුව කල් ඉකුත් වේ.'],
+      body: ['ඔබට ගිණුමක් ඇති තාක් අපි ඔබගේ දත්ත තබා ගනිමු. ඔබ ගිණුම මකා දැමූ විට, ඔබගේ වාහන, වාර්තා, ලේඛන, සිහිකැඳවීම්, වියදම් සහ ගිණුමට සම්බන්ධ යෙදුම් ප්‍රතිචාර වහාම මැකේ. අපගේ සහාය ඊමේල් පෙට්ටියේ ඇති, ඔබගේ ගිණුම හඳුනා නොගන්නා පිටපත ස්වයංක්‍රීයව මැකෙන්නේ නැත. අපගේ සේවා සපයන්නන්ගේ උපස්ථවල ඇති පිටපත් ඔවුන්ගේ සාමාන්‍ය කාලසටහනට අනුව කල් ඉකුත් වේ.'],
     },
     {
       h: 'ඔබගේ තේරීම් සහ අයිතිවාසිකම්',
@@ -224,7 +226,7 @@ const ta: PrivacyText = {
   sections: [
     {
       h: 'கணக்கு இல்லாமல் RiyaLog-ஐப் பயன்படுத்துதல்',
-      body: ['விருந்தினர் முறையில் நீங்கள் உள்ளிடும் அனைத்தும் உங்கள் சாதனத்திலேயே இருக்கும். எதுவும் எங்களுக்கு அனுப்பப்படாது. செயலியின் தரவை அழிப்பது, அல்லது தனியுரிமை & பாதுகாப்பில் "இந்தச் சாதனத்தின் தரவை நீக்கு" அதை நீக்கும்.'],
+      body: ['விருந்தினர் முறையில் உங்கள் வாகனங்களும் பதிவுகளும் உங்கள் சாதனத்திலேயே இருக்கும், எங்களுக்கு அனுப்பப்படாது. நீங்கள் விரும்பி அனுப்பும் செயலிக் கருத்து மட்டுமே விதிவிலக்கு: உங்கள் பெயர் அல்லது வாகன விவரங்கள் இல்லாமல், மதிப்பீடு, நீங்கள் எழுதும் குறிப்பு, செயலிப் பதிப்பு, மொழி மற்றும் சாதன வகையைச் சேமிக்கிறோம். செயலியின் தரவை அழிப்பது, அல்லது தனியுரிமை & பாதுகாப்பில் "இந்தச் சாதனத்தின் தரவை நீக்கு" சாதனத்தில் உள்ளதை நீக்கும். நீங்கள் ஏற்கெனவே அனுப்பிய கருத்தை அது நீக்காது.'],
     },
     {
       h: 'உங்களுக்குக் கணக்கு இருக்கும்போது நாங்கள் சேமிப்பவை',
@@ -237,6 +239,7 @@ const ta: PrivacyText = {
           'பதிவுகள்: சேவை வரலாறு, நினைவூட்டல்கள், செலவுகள், எரிபொருள் நிரப்புதல்கள், நீங்கள் சேர்க்கும் ஆவணங்களின் புகைப்படங்கள் (காப்பீட்டு அட்டைகள் அல்லது வருமான உரிமங்கள் போன்றவை) மற்றும் நீங்கள் இறக்குமதி செய்தால் உங்கள் எரிபொருள் அனுமதி QR.',
           'விருப்பங்கள்: உங்கள் நாடு, நாணயம், அலகுகள், மொழி, நினைவூட்டல் நேரம், திட்டம் மற்றும் முதன்மை வாகனம், ஒவ்வொரு சாதனத்திலும் ஒரே மாதிரி காட்ட.',
           'பாதுகாப்புத் தரவு: நீங்கள் கடைசியாகக் கடவுச்சொல்லை மாற்றிய அல்லது எல்லா சாதனங்களிலிருந்தும் வெளியேறிய நேரம், மற்றும் குறுகிய கால கடவுச்சொல் மீட்டமைப்புக் குறியீடுகள் (ஹாஷாக மட்டும்).',
+          'செயலிக் கருத்து: நீங்கள் அனுப்பினால், உங்கள் நட்சத்திர மதிப்பீடு, நீங்கள் எழுதும் குறிப்பு, செயலிப் பதிப்பு, மொழி மற்றும் சாதன வகை. அது உங்கள் கணக்குடன் இணைக்கப்படும், ஒருபோதும் பொதுவில் காட்டப்படாது. எங்கள் ஆதரவு மின்னஞ்சல் பெட்டிக்கு உங்கள் கணக்கு விவரங்கள் இல்லாத நகல் கிடைக்கும்.',
         ],
         'நாங்கள் விளம்பரக் கருவிகளைப் பயன்படுத்துவதில்லை, உங்கள் இருப்பிடத்தைச் சேகரிப்பதில்லை.',
         'இணையதளத்திலும் வலைச் செயலியிலும், Google Analytics வருகைகளைக் கணக்கிடுகிறது: திறக்கப்படும் பக்கங்கள், தோராயமாக எங்கிருந்து (நாடு அல்லது நகரம்), சாதனம் மற்றும் உலாவியின் வகை. உங்கள் பதிவுகள், மின்னஞ்சல் அல்லது கணக்கு விவரங்கள் அதற்குச் செல்வதில்லை, Google signals மற்றும் விளம்பரத் தனிப்பயனாக்கத்தை நாங்கள் முடக்கியுள்ளோம். உங்கள் உலாவி Do Not Track அல்லது Global Privacy Control சமிக்ஞையை அனுப்பினால், பகுப்பாய்வு ஏற்றப்படாது. தொலைபேசிச் செயலிகள் அதைப் பயன்படுத்துவதில்லை.',
@@ -284,7 +287,7 @@ const ta: PrivacyText = {
     },
     {
       h: 'எவ்வளவு காலம் வைத்திருக்கிறோம்',
-      body: ['உங்களுக்குக் கணக்கு இருக்கும் வரை உங்கள் தரவை வைத்திருக்கிறோம். நீங்கள் கணக்கை நீக்கும்போது, உங்கள் வாகனங்கள், பதிவுகள், ஆவணங்கள், நினைவூட்டல்கள் மற்றும் செலவுகள் உடனடியாக நீக்கப்படும். எங்கள் வழங்குநர்களின் காப்புப்பிரதிகளில் உள்ள நகல்கள் அவற்றின் வழக்கமான அட்டவணைப்படி காலாவதியாகும்.'],
+      body: ['உங்களுக்குக் கணக்கு இருக்கும் வரை உங்கள் தரவை வைத்திருக்கிறோம். நீங்கள் கணக்கை நீக்கும்போது, உங்கள் வாகனங்கள், பதிவுகள், ஆவணங்கள், நினைவூட்டல்கள், செலவுகள் மற்றும் கணக்குடன் இணைந்த செயலிக் கருத்து உடனடியாக நீக்கப்படும். எங்கள் ஆதரவு மின்னஞ்சல் பெட்டியில் உள்ள, உங்கள் கணக்கை அடையாளம் காட்டாத நகல் தானாக நீக்கப்படாது. எங்கள் வழங்குநர்களின் காப்புப்பிரதிகளில் உள்ள நகல்கள் அவற்றின் வழக்கமான அட்டவணைப்படி காலாவதியாகும்.'],
     },
     {
       h: 'உங்கள் தேர்வுகளும் உரிமைகளும்',

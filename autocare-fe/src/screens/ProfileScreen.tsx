@@ -1,6 +1,6 @@
 import { usePlanCopy } from '@/hooks/usePlanCopy';
 import React, { useState } from 'react';
-import { Switch, View } from 'react-native';
+import { Platform, Switch, View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import {
@@ -16,8 +16,10 @@ import {
   Moon,
   Fuel,
   LifeBuoy,
+  MessageSquareText,
   ShieldCheck,
   Siren,
+  Star,
   Sun,
   Trash2,
   UserRound,
@@ -37,6 +39,7 @@ import type { Region } from '@/redux/slices/settingsSlice';
 import { initials } from '@/utils/format';
 import { RootStackParamList } from '@/navigation/types';
 import { useSessionActions } from '@/data/useSessionActions';
+import { useRateApp } from '@/review/useRateApp';
 import { Screen, TwoColumn } from '@/components/shell/Screen';
 import { AppText } from '@/components/ui/AppText';
 import { Badge } from '@/components/ui/Badge';
@@ -68,6 +71,7 @@ export default function ProfileScreen() {
   const toast = useToast();
   const confirm = useConfirm();
   const session = useSessionActions();
+  const rateApp = useRateApp();
   const { isDesktop } = useBreakpoint();
   const user = useAppSelector((s) => s.auth.user);
   const isGuest = useAppSelector((s) => s.auth.isGuest);
@@ -171,6 +175,9 @@ export default function ProfileScreen() {
         <ListRow icon={Siren} title={t.emergencyRow} subtitle={t.emergencyRowSub} chevron onPress={() => navigation.navigate('Emergency')} />
         <ListRow icon={ShieldCheck} title={t.privacySecurity} subtitle={t.privacySecuritySub} chevron onPress={() => navigation.navigate('Privacy')} />
         <ListRow icon={LifeBuoy} title={t.helpTitle} subtitle={t.helpRowSub} chevron onPress={() => navigation.navigate('Help')} />
+        {/* Store reviews exist only for the phone apps. */}
+        {Platform.OS !== 'web' && <ListRow icon={Star} title={t.review.rateTitle} subtitle={t.review.rateSub} chevron onPress={rateApp} />}
+        <ListRow icon={MessageSquareText} title={t.review.feedbackTitle} subtitle={t.review.feedbackSub} chevron onPress={() => navigation.navigate('Feedback')} />
         {!isGuest && user?.isAdmin && <ListRow icon={BarChart3} title={adminCopy.title} subtitle={adminCopy.entrySub} chevron onPress={() => navigation.navigate('AdminDashboard')} />}
         {!isGuest && <ListRow icon={Crown} title={t.plan} right={<AppText variant="small" color="textMuted">{planName}</AppText>} chevron onPress={() => navigation.navigate('Subscription')} />}
       </ListGroup>
