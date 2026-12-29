@@ -49,7 +49,7 @@ export function ReminderRow({
         ? item.source === 'vehicle'
           ? showVehicle
             ? formatDate(item.dateIso, t)
-            : `${t.expiresOn.replace('{date}', formatDate(item.dateIso, t))}`
+            : (item.daysLeft != null && item.daysLeft < 0 ? t.expiredOn : t.expiresOn).replace('{date}', formatDate(item.dateIso, t))
           : formatDate(item.dateIso, t)
         : item.dueKm != null
           ? kmSubtitle(item.dueKm, t)
@@ -60,7 +60,7 @@ export function ReminderRow({
       icon={REMINDER_ICONS[item.icon]}
       title={item.title}
       subtitle={subtitle}
-      right={<Badge label={item.completed ? t.completed : badge.label} tone={item.completed ? 'neutral' : badge.tone} />}
+      trailing={<Badge label={item.completed ? t.completed : badge.label} tone={item.completed ? 'neutral' : badge.tone} />}
       onPress={onPress}
       divider={divider}
     />
@@ -88,7 +88,7 @@ export function CostRow({
       icon={COST_ICONS[entry.category]}
       title={entry.title}
       subtitle={sub}
-      right={
+      trailing={
         <AppText variant="bodyStrong" tabular numberOfLines={1}>
           {formatMoney(entry.amount, currency)}
         </AppText>

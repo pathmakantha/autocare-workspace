@@ -160,7 +160,7 @@ export default function ExpensesScreen() {
       <AppText variant="small" color="onHeroMuted" style={{ marginTop: space[4] }}>
         {isCurrentMonth ? t.totalThisMonth : fmt(t.totalForMonth, { month: monthLabel })}
       </AppText>
-      <AppText variant="metricLg" color="onHero" tabular numberOfLines={1} adjustsFontSizeToFit>
+      <AppText variant="metricLg" color="onHero" tabular numberOfLines={2} adjustsFontSizeToFit>
         {formatMoney(total, currency)}
       </AppText>
       <AppText variant="small" color="onHeroMuted" style={{ marginTop: space[1] }}>
@@ -220,7 +220,7 @@ export default function ExpensesScreen() {
 
   const transactions = (
     <View>
-      <SectionHeader title={t.transactions} />
+      <SectionHeader title={t.transactions} flush />
       {loading ? (
         <ListSkeleton rows={4} />
       ) : monthEntries.length === 0 ? (
@@ -236,7 +236,7 @@ export default function ExpensesScreen() {
   );
 
   const exportButtons = canExport && monthEntries.length > 0 && (
-    <View style={{ flexDirection: 'row', gap: space[3], flexWrap: 'wrap' }}>
+    <View style={{ flexDirection: isMobile ? 'column' : 'row', gap: space[3], flexWrap: isMobile ? 'nowrap' : 'wrap' }}>
       <Button label={t.exportCsv} icon={Download} variant="secondary" size="md" onPress={exportCsv} />
       <Button label={t.exportPdf} icon={FileDown} variant="secondary" size="md" onPress={exportPdf} />
     </View>

@@ -102,9 +102,9 @@ function DocumentCard({ doc, vehicleName, onPress, isGuest, groupCount }: {
           <DocumentThumbnail doc={doc} isGuest={isGuest} />
         </View>
         <View style={{ flex: 1, minWidth: 0, gap: space[1] }}>
-          <AppText variant="bodyStrong" numberOfLines={2}>{name}</AppText>
+          <AppText variant="bodyStrong">{name}</AppText>
           {([name !== type ? type : null, vehicleName].filter(Boolean).length > 0) &&
-            <AppText variant="small" color="textMuted" numberOfLines={1}>{[name !== type ? type : null, vehicleName].filter(Boolean).join(' · ')}</AppText>}
+            <AppText variant="small" color="textMuted">{[name !== type ? type : null, vehicleName].filter(Boolean).join(' · ')}</AppText>}
           <AppText variant="small" color="textMuted">{uploaded}</AppText>
           {!!doc.extractedExpiry && <AppText variant="caption" color="textMuted">{st.line}</AppText>}
           {groupCount > 1 && <AppText variant="caption" color="textMuted">{fmt(t.attachmentSetSize, { count: groupCount })}</AppText>}
@@ -113,9 +113,10 @@ function DocumentCard({ doc, vehicleName, onPress, isGuest, groupCount }: {
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space[2], marginTop: space[3] }}>
         <Badge label={fileTypes[doc.mimeType] || type} tone="neutral" />
         {!!doc.extractedExpiry && st.badge && <Badge label={st.badge.label} tone={st.badge.tone} />}
-        <View style={{ flex: 1 }} />
-        <AppText variant="label" color="accent">{t.viewFileDetails}</AppText>
-        <ChevronRight size={16} color={c.accent} />
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: space[1], marginLeft: 'auto', maxWidth: '100%' }}>
+          <AppText variant="label" color="accent" style={{ flexShrink: 1 }}>{t.viewFileDetails}</AppText>
+          <ChevronRight size={16} color={c.accent} />
+        </View>
       </View>
     </Card>
   );

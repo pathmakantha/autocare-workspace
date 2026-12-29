@@ -11,6 +11,7 @@ import { AppText } from '@/components/ui/AppText';
 import { Badge, useToneColors } from '@/components/ui/Badge';
 import { Card } from '@/components/ui/Card';
 import { IconTile } from '@/components/ui/IconTile';
+import { TitleRow } from '@/components/ui/ListRow';
 import { ProgressBar } from '@/components/ui/ProgressBar';
 import { Button } from '@/components/ui/Button';
 
@@ -25,17 +26,22 @@ export function NextServiceCard({ status, onAddService }: { status: ServiceStatu
       <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: space[4] }}>
         <IconTile icon={Wrench} />
         <View style={{ flex: 1, minWidth: 0 }}>
-          <AppText variant="title">{t.nextService}</AppText>
-          <AppText variant="small" color="textMuted" numberOfLines={2}>
+          <TitleRow
+            trailing={
+              status && (
+                <Badge
+                  label={tone === 'danger' ? t.overdue : tone === 'warning' ? t.dueSoon : t.allGood}
+                  tone={tone}
+                />
+              )
+            }
+          >
+            <AppText variant="title">{t.nextService}</AppText>
+          </TitleRow>
+          <AppText variant="small" color="textMuted" numberOfLines={3}>
             {status ? status.lastLabel : t.noServiceYet}
           </AppText>
         </View>
-        {status && (
-          <Badge
-            label={tone === 'danger' ? t.overdue : tone === 'warning' ? t.dueSoon : t.allGood}
-            tone={tone}
-          />
-        )}
       </View>
       {status ? (
         <>
