@@ -83,6 +83,7 @@ export const TextField = forwardRef<TextInput, TextFieldProps>(function TextFiel
           </AppText>
         )}
         <TextInput
+          maxFontSizeMultiplier={1.6}
           ref={ref}
           accessibilityLabel={label}
           aria-labelledby={`${id}-label`}

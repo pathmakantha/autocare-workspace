@@ -97,7 +97,7 @@ export function VehicleHeroCard({
               {eyebrow}
             </AppText>
           )}
-          <AppText variant="h1" color={c.onHero} numberOfLines={2}>
+          <AppText variant="h1" color={c.onHero} numberOfLines={3}>
             {name}
           </AppText>
           <View
@@ -144,14 +144,14 @@ export function VehicleHeroCard({
             </AppText>
           </View>
         </View>
-        <View style={{ alignItems: 'flex-end' }}>
+        <View style={{ flexGrow: 1, maxWidth: '100%', alignItems: 'flex-end' }}>
           {!!meta && (
             <AppText variant="small" color={c.onHeroMuted}>
               {meta}
             </AppText>
           )}
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 2 }}>
-            <AppText variant="bodyStrong" color={c.onHero}>
+            <AppText variant="bodyStrong" color={c.onHero} align="right" style={{ flexShrink: 1 }}>
               {actionLabel}
             </AppText>
             <ChevronRight size={18} color={c.onHero} />

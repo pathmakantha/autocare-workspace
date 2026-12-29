@@ -65,7 +65,7 @@ export function SelectField<T extends string>({
           ];
         }}
       >
-        <AppText variant="body" color={current ? 'text' : 'textSubtle'} style={{ flex: 1 }} numberOfLines={1}>
+        <AppText variant="body" color={current ? 'text' : 'textSubtle'} style={{ flex: 1 }} numberOfLines={2}>
           {current?.label ?? placeholder}
         </AppText>
         <ChevronDown size={20} color={c.textMuted} />
