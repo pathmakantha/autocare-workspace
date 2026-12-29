@@ -1,6 +1,6 @@
 import type { Metadata, Viewport } from 'next';
 import { notFound } from 'next/navigation';
-import { Noto_Sans_Sinhala, Noto_Sans_Tamil, Plus_Jakarta_Sans } from 'next/font/google';
+import { Caveat, Noto_Sans_Sinhala, Noto_Sans_Tamil, Plus_Jakarta_Sans } from 'next/font/google';
 import 'lenis/dist/lenis.css';
 import '../globals.css';
 import { LOCALES, hasLocale } from '@/i18n';
@@ -12,6 +12,8 @@ import { Analytics } from '@/components/Analytics';
 const sans = Plus_Jakarta_Sans({ subsets: ['latin'], variable: '--font-sans', weight: ['400', '500', '600', '700', '800'], display: 'swap' });
 const sinhala = Noto_Sans_Sinhala({ subsets: ['sinhala'], variable: '--font-si', weight: ['400', '500', '600', '700'], display: 'swap' });
 const tamil = Noto_Sans_Tamil({ subsets: ['tamil'], variable: '--font-ta', weight: ['400', '500', '600', '700'], display: 'swap' });
+// Only for the short handwritten note above the English plan cards.
+const note = Caveat({ subsets: ['latin'], variable: '--font-note', weight: ['700'], display: 'swap', preload: false });
 
 export const dynamicParams = false;
 export function generateStaticParams() {
@@ -57,7 +59,7 @@ export default async function RootLayout({ children, params }: LayoutProps<'/[la
   const { lang } = await params;
   if (!hasLocale(lang)) notFound();
   return (
-    <html lang={lang} className={`${sans.variable} ${sinhala.variable} ${tamil.variable}`} suppressHydrationWarning>
+    <html lang={lang} className={`${sans.variable} ${sinhala.variable} ${tamil.variable} ${note.variable}`} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: SIGNED_IN }} />
         <script dangerouslySetInnerHTML={{ __html: HOLD }} />
