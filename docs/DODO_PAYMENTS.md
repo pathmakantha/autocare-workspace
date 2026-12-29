@@ -89,8 +89,13 @@ and ignored.
 
 | Flag | Where | Effect |
 | --- | --- | --- |
-| `NEXT_PUBLIC_CHECKOUT_ENABLED=1` | GitHub environment variable (`staging`, `prod`) | Website shows "Choose plan" instead of "Upcoming pricing" |
+| `NEXT_PUBLIC_CHECKOUT_ENABLED=1` | GitHub environment variable (set separately on `staging` and `prod`) | Website shows "Choose plan" instead of "Upcoming pricing" |
 | `EXPO_PUBLIC_NATIVE_CHECKOUT_ENABLED=1` | Native app build | iOS and Android builds sell plans too |
+
+The website always shows all plans and prices. The release workflow reads `NEXT_PUBLIC_CHECKOUT_ENABLED`
+from the GitHub environment it deploys (`staging` or `prod`). Only the exact value `1` turns checkout on;
+if it is missing or anything else, the paid plans stay "Upcoming pricing". Releasing `prod` does not turn
+it on. Do not set it as a repository variable, because both environments would then inherit it.
 
 The web app needs no flag: it shows the plans as soon as the API reports them on sale. Native builds
 open Dodo's page in the system browser and return through `autocare://profile/plan`. The native flag
@@ -109,7 +114,8 @@ cancel their plan in the native app.
    change, cancelling keeps access until the end date, and Dodo's webhook log shows `200`.
 4. Publish the Terms and refund policy, and name Dodo Payments in the privacy policy.
 5. Repeat steps 1 and 2 for production with live-mode values. Make one real purchase, then refund it.
-6. Set `NEXT_PUBLIC_CHECKOUT_ENABLED=1` and release the website.
+6. Set `NEXT_PUBLIC_CHECKOUT_ENABLED=1` on the GitHub `prod` environment and release the website. To go
+   back to "Upcoming pricing", set it to `0` and release again.
 
 Nothing in the repository deploys the API or runs migrations automatically.
 
@@ -157,6 +163,15 @@ the API's existing email settings (`RESEND_API_KEY` or SMTP, and `MAIL_FROM`). O
 opens the contact page.
 
 ## Tests
+
+The website check builds the site with the production release flags, with checkout off and on, and checks
+the plans, prices and buttons. GitHub runs it on every pull request:
+
+```sh
+npm ci --prefix autocare-landing && npm test --prefix autocare-landing
+```
+
+The API tests:
 
 ```sh
 cd autocare-be
