@@ -30,10 +30,12 @@ jobs:
           node-version: 22
       - run: yarn --cwd autocare-fe install --frozen-lockfile
       - run: yarn --cwd autocare-fe typecheck
+      - run: yarn --cwd autocare-fe test:review
       - run: yarn --cwd autocare-be install --frozen-lockfile
       - run: yarn --cwd autocare-be typecheck
       - run: yarn --cwd autocare-be test:invitations
       - run: yarn --cwd autocare-be test:admin
+      - run: yarn --cwd autocare-be test:feedback
       - run: yarn --cwd autocare-be test:billing
         env:
           BILLING_TEST_DATABASE_URL: postgresql://postgres:disposable@127.0.0.1:${{ job.services.postgres.ports[5432] }}/postgres

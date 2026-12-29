@@ -51,10 +51,10 @@ export function FuelPassQuickCard({ vehicles, onOpenFuel }: { vehicles: Vehicle[
             <IconTile icon={QrIcon} />
           )}
           <View style={{ flex: 1, minWidth: 0 }}>
-            <AppText variant="bodyStrong" numberOfLines={1}>
+            <AppText variant="bodyStrong">
               {ui.fuelQuickTitle}
             </AppText>
-            <AppText variant="caption" color="textMuted" numberOfLines={2}>
+            <AppText variant="caption" color="textMuted">
               {hasPass ? fmt(ui.fuelQuickShowSub, { plate: shown.registrationNumber }) : ui.fuelQuickAddSub}
             </AppText>
           </View>

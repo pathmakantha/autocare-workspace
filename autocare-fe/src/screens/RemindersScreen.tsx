@@ -106,13 +106,13 @@ export default function RemindersScreen() {
         <View style={{ gap: space[5] }}>
           {soon.length > 0 && (
             <View>
-              <SectionHeader title={t.upcoming} />
+              <SectionHeader title={t.upcoming} flush />
               {list(soon)}
             </View>
           )}
           {later.length > 0 && (
             <View>
-              <SectionHeader title={t.later} />
+              <SectionHeader title={t.later} flush />
               {list(later)}
             </View>
           )}

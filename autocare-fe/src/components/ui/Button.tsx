@@ -77,8 +77,8 @@ export function Button({
         <ActivityIndicator color={palette.fg} accessibilityLabel={label} />
       ) : (
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: space[2] }}>
-          {Icon && <Icon size={20} color={palette.fg} strokeWidth={2.2} />}
-          <AppText variant="bodyStrong" color={palette.fg} numberOfLines={2} align="center">
+          {Icon && <Icon size={20} color={palette.fg} strokeWidth={2.2} style={{ flexShrink: 0 }} />}
+          <AppText variant="bodyStrong" color={palette.fg} numberOfLines={3} align="center">
             {label}
           </AppText>
         </View>

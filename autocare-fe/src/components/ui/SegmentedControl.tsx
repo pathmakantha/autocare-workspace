@@ -53,6 +53,7 @@ export function SegmentedControl<T extends string>({
                   alignItems: 'center',
                   justifyContent: 'center',
                   paddingHorizontal: space[2],
+                  paddingVertical: space[1],
                   backgroundColor: selected ? c.surface : state.hovered ? c.surfacePressed : 'transparent',
                   ...(selected ? elevation(1, c, dark) : {}),
                 } as ViewStyle,
@@ -61,7 +62,7 @@ export function SegmentedControl<T extends string>({
               ];
             }}
           >
-            <AppText variant="label" color={selected ? 'text' : 'textMuted'} numberOfLines={1} align="center">
+            <AppText variant="label" color={selected ? 'text' : 'textMuted'} align="center">
               {s.label}
             </AppText>
           </Pressable>

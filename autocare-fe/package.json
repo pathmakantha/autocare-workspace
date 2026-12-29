@@ -9,7 +9,8 @@
     "ios": "expo start --ios",
     "web": "expo start --web",
     "typecheck": "tsc --noEmit",
-    "postinstall": "node scripts/build-ocr.cjs"
+    "postinstall": "node scripts/build-ocr.cjs",
+    "test:review": "node --experimental-strip-types --test tests/reviewPrompt.test.cjs tests/storeReview.test.cjs"
   },
   "dependencies": {
     "@expo-google-fonts/inter": "^0.2.3",
@@ -41,6 +42,7 @@
     "expo-secure-store": "~13.0.2",
     "expo-splash-screen": "~0.27.4",
     "expo-status-bar": "~1.12.1",
+    "expo-store-review": "~7.0.2",
     "expo-web-browser": "~13.0.3",
     "fflate": "0.8.2",
     "firebase": "^12.16.0",

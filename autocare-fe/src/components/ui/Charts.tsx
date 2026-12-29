@@ -112,11 +112,14 @@ export function BarChart({
         {data.map((d, i) => (
           <AppText
             key={d.label + i}
+            maxFontSizeMultiplier={1.15}
             variant="caption"
             color={i === highlightIndex ? 'text' : 'textMuted'}
             weight={i === highlightIndex ? 'semibold' : 'regular'}
             align="center"
-            style={{ width: barW, marginTop: space[1], ...(dense && { overflow: 'visible', textOverflow: 'clip' } as object) }}
+            style={dense
+              ? ({ width: barW, marginTop: space[1], overflow: 'visible', textOverflow: 'clip' } as object)
+              : { width: barW + gap * 3, marginHorizontal: -gap * 1.5, marginTop: space[1] }}
             numberOfLines={dense ? undefined : 1}
           >
             {dense && (data.length - 1 - i) % 2 ? '' : d.label}

@@ -140,7 +140,7 @@ export default function VehicleDetailScreen() {
             icon={Wrench}
             title={recordTitle(r, t)}
             subtitle={[formatDate(r.serviceDate, t, { year: true }), formatKm(r.mileage, t), r.garageName].filter(Boolean).join(' · ')}
-            right={
+            trailing={
               <AppText variant="bodyStrong" tabular>
                 {formatMoney(r.cost, currency)}
               </AppText>
@@ -172,7 +172,7 @@ export default function VehicleDetailScreen() {
                 icon={DOCUMENT_ICONS[d.type]}
                 title={documentTypeLabel(d.type, t)}
                 subtitle={st.line}
-                right={st.badge ? <Badge label={st.badge.label} tone={st.badge.tone} /> : undefined}
+                trailing={st.badge ? <Badge label={st.badge.label} tone={st.badge.tone} /> : undefined}
                 onPress={() => navigation.navigate('Documents', { vehicleId })}
               />
             );
@@ -223,7 +223,7 @@ export default function VehicleDetailScreen() {
 
   const documentsSection = (
     <View>
-      <SectionHeader title={t.vehicleDocuments} actionLabel={t.openWallet} onAction={() => navigation.navigate('Documents', { vehicleId })} />
+      <SectionHeader flush title={t.vehicleDocuments} actionLabel={t.openWallet} onAction={() => navigation.navigate('Documents', { vehicleId })} />
       {renewals.length === 0 ? (
         <AppText variant="small" color="textMuted">
           {t.editDatesHint}

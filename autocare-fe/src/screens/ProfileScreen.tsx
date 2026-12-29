@@ -1,6 +1,6 @@
 import { usePlanCopy } from '@/hooks/usePlanCopy';
 import React, { useState } from 'react';
-import { Switch, View } from 'react-native';
+import { Platform, Switch, View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import {
@@ -16,8 +16,10 @@ import {
   Moon,
   Fuel,
   LifeBuoy,
+  MessageSquareText,
   ShieldCheck,
   Siren,
+  Star,
   Sun,
   Trash2,
   UserRound,
@@ -37,13 +39,14 @@ import type { Region } from '@/redux/slices/settingsSlice';
 import { initials } from '@/utils/format';
 import { RootStackParamList } from '@/navigation/types';
 import { useSessionActions } from '@/data/useSessionActions';
+import { useRateApp } from '@/review/useRateApp';
 import { Screen, TwoColumn } from '@/components/shell/Screen';
 import { AppText } from '@/components/ui/AppText';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { ChipGroup } from '@/components/ui/ChipGroup';
-import { ListGroup, ListRow } from '@/components/ui/ListRow';
+import { ListGroup, ListRow, TitleRow } from '@/components/ui/ListRow';
 import { SectionHeader } from '@/components/ui/SectionHeader';
 import { SegmentedControl } from '@/components/ui/SegmentedControl';
 import { OptionSheet } from '@/components/ui/SelectField';
@@ -68,6 +71,7 @@ export default function ProfileScreen() {
   const toast = useToast();
   const confirm = useConfirm();
   const session = useSessionActions();
+  const rateApp = useRateApp();
   const { isDesktop } = useBreakpoint();
   const user = useAppSelector((s) => s.auth.user);
   const isGuest = useAppSelector((s) => s.auth.isGuest);
@@ -120,14 +124,15 @@ export default function ProfileScreen() {
           </AppText>
         </View>
         <View style={{ flex: 1, minWidth: 0 }}>
-          <AppText variant="title" numberOfLines={1}>
-            {name}
-          </AppText>
-          <AppText variant="small" color="textMuted" numberOfLines={1}>
+          <TitleRow trailing={!isGuest && <Badge label={planName} tone="info" />}>
+            <AppText variant="title" numberOfLines={3}>
+              {name}
+            </AppText>
+          </TitleRow>
+          <AppText variant="small" color="textMuted">
             {isGuest ? t.guestHint : user?.email}
           </AppText>
         </View>
-        {!isGuest && <Badge label={planName} tone="info" />}
       </View>
       {!isGuest && (
         <Button label={legacy.editProfile} icon={UserRound} variant="secondary" size="md" onPress={() => navigation.navigate('EditProfile')} style={{ marginTop: space[4] }} />
@@ -146,11 +151,11 @@ export default function ProfileScreen() {
 
   const preferences = (
     <View>
-      <SectionHeader title={t.preferences} />
+      <SectionHeader title={t.preferences} flush />
       <ListGroup>
-        <ListRow icon={Languages} title={t.language} right={<AppText variant="small" color="textMuted">{LANG_LABELS[settings.language]}</AppText>} chevron onPress={() => setSheet('language')} />
-        <ListRow icon={Bell} title={t.notificationsRow} subtitle={t.notificationsSub} right={<AppText variant="small" color="textMuted">{settings.pushEnabled ? t.on : t.off}</AppText>} chevron onPress={() => setSheet('notifications')} />
-        <ListRow icon={Globe} title={t.countryUnits} right={<AppText variant="small" color="textMuted">{`${region.flag} ${settings.currency} · ${settings.distanceUnit}`}</AppText>} chevron onPress={() => setSheet('country')} />
+        <ListRow icon={Languages} title={t.language} trailing={<AppText variant="small" color="textMuted">{LANG_LABELS[settings.language]}</AppText>} chevron onPress={() => setSheet('language')} />
+        <ListRow icon={Bell} title={t.notificationsRow} subtitle={t.notificationsSub} trailing={<AppText variant="small" color="textMuted">{settings.pushEnabled ? t.on : t.off}</AppText>} chevron onPress={() => setSheet('notifications')} />
+        <ListRow icon={Globe} title={t.countryUnits} trailing={<AppText variant="small" color="textMuted">{`${region.flag} ${settings.currency} · ${settings.distanceUnit}`}</AppText>} chevron onPress={() => setSheet('country')} />
       </ListGroup>
       <Card style={{ marginTop: space[3] }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: space[3], marginBottom: space[3] }}>
@@ -164,15 +169,18 @@ export default function ProfileScreen() {
 
   const more = (
     <View>
-      <SectionHeader title={t.more} />
+      <SectionHeader title={t.more} flush />
       <ListGroup>
         <ListRow icon={FileText} title={t.documentsWallet} subtitle={t.documentsWalletSub} chevron onPress={() => navigation.navigate('Documents')} />
         <ListRow icon={Fuel} title={t.fuelPassRow} subtitle={t.fuelPassRowSub} chevron onPress={() => navigation.navigate('FuelPass')} />
         <ListRow icon={Siren} title={t.emergencyRow} subtitle={t.emergencyRowSub} chevron onPress={() => navigation.navigate('Emergency')} />
         <ListRow icon={ShieldCheck} title={t.privacySecurity} subtitle={t.privacySecuritySub} chevron onPress={() => navigation.navigate('Privacy')} />
         <ListRow icon={LifeBuoy} title={t.helpTitle} subtitle={t.helpRowSub} chevron onPress={() => navigation.navigate('Help')} />
+        {/* Store reviews exist only for the phone apps. */}
+        {Platform.OS !== 'web' && <ListRow icon={Star} title={t.review.rateTitle} subtitle={t.review.rateSub} chevron onPress={rateApp} />}
+        <ListRow icon={MessageSquareText} title={t.review.feedbackTitle} subtitle={t.review.feedbackSub} chevron onPress={() => navigation.navigate('Feedback')} />
         {!isGuest && user?.isAdmin && <ListRow icon={BarChart3} title={adminCopy.title} subtitle={adminCopy.entrySub} chevron onPress={() => navigation.navigate('AdminDashboard')} />}
-        {!isGuest && <ListRow icon={Crown} title={t.plan} right={<AppText variant="small" color="textMuted">{planName}</AppText>} chevron onPress={() => navigation.navigate('Subscription')} />}
+        {!isGuest && <ListRow icon={Crown} title={t.plan} trailing={<AppText variant="small" color="textMuted">{planName}</AppText>} chevron onPress={() => navigation.navigate('Subscription')} />}
       </ListGroup>
     </View>
   );

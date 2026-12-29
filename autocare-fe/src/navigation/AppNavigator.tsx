@@ -39,6 +39,7 @@ import EmergencyScreen from '@/screens/EmergencyScreen';
 import WelcomeScreen from '@/screens/WelcomeScreen';
 import NotificationsScreen from '@/screens/NotificationsScreen';
 import HelpScreen from '@/screens/HelpScreen';
+import FeedbackScreen from '@/screens/FeedbackScreen';
 import AdminDashboardScreen from '@/screens/AdminDashboardScreen';
 import PrivacyScreen from '@/screens/PrivacyScreen';
 
@@ -69,6 +70,7 @@ const linking: LinkingOptions<RootStackParamList> = {
       Emergency: 'emergency',
       Notifications: 'notifications',
       Help: 'help',
+      Feedback: 'profile/feedback',
       AdminDashboard: 'admin',
       Privacy: 'profile/privacy',
       Welcome: 'welcome',
@@ -188,6 +190,7 @@ export default function AppNavigator() {
                 <Stack.Screen name="Emergency" component={EmergencyScreen} />
                 <Stack.Screen name="Notifications" component={NotificationsScreen} />
                 <Stack.Screen name="Help" component={HelpScreen} />
+                <Stack.Screen name="Feedback" component={FeedbackScreen} />
                 <Stack.Screen name="Privacy" component={PrivacyScreen} />
                 <Stack.Screen name="AdminDashboard" component={AdminDashboardScreen} />
               </>
