@@ -5,8 +5,11 @@ import { billingLimiter, contactLimiter } from '../middleware/rateLimit.middlewa
 import { requestBusinessPrice } from '../controllers/businessRequest.controller';
 import { cancelDodoSubscription, choosePlan, dodoStatus, dodoWebhook, planPrices, startDodoCheckout, syncDodo } from '../controllers/dodo.controller';
 import { cancelProCheckout, payHereNotify, proCheckoutStatus, startProCheckout } from '../controllers/proCheckout.controller';
+import { claimTrial, experience } from '../controllers/experience.controller';
 
 const router = Router();
+router.get('/experience', requireAuth, asyncHandler(experience));
+router.post('/trial', billingLimiter, requireAuth, asyncHandler(claimTrial));
 router.get('/pro', requireAuth, asyncHandler(proCheckoutStatus));
 router.post('/pro', requireAuth, asyncHandler(startProCheckout));
 router.delete('/pro', requireAuth, asyncHandler(cancelProCheckout));

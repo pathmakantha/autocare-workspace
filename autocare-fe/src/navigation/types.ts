@@ -12,7 +12,7 @@ export type RootStackParamList = {
   SetPassword: undefined;
 
   // Main destinations (bottom bar on phones, sidebar on tablet/desktop)
-  Home: undefined;
+  Home: { tutorial?: boolean } | undefined;
   Vehicles: undefined;
   Reminders: undefined;
   Expenses: undefined;
