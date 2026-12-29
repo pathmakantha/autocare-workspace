@@ -1,10 +1,13 @@
 import type { Request, Response } from 'express';
 import { z } from 'zod';
 import prisma from '../prisma';
+import type { Authorize } from '../admin/authority';
 import {
   checkoutHash, isProAmount, merchantRequest, paidCoverage, payHereConfig, PRO_AMOUNT, PRO_CURRENCY,
   PRO_RECURRENCE, validNotification, type PayHereConfig,
 } from '../billing/payhere';
+import { beginEvent, failEvent, finishEvent } from '../billing/events';
+import { recordPayHerePayments } from '../billing/ledger';
 
 const site = 'https://riyalog.com';
 const api = 'https://autocare-be.vercel.app/api';
@@ -20,6 +23,7 @@ export const callback = z.object({
   merchant_id: z.string().max(40),
   order_id: z.string().uuid(),
   subscription_id: z.string().regex(/^\d{1,16}$/).optional(),
+  payment_id: z.string().regex(/^\d{1,20}$/).optional().catch(undefined),
   payhere_amount: z.string().regex(/^\d{1,8}\.\d\d$/),
   payhere_currency: z.literal(PRO_CURRENCY),
   status_code: z.enum(['2', '0', '-1', '-2', '-3']),
@@ -37,7 +41,8 @@ function canStart(config: PayHereConfig | null, email: string) {
 
 const pendingSince = () => new Date(Date.now() - checkoutWindow);
 
-async function reconcile(config: PayHereConfig, orderId: string, subscriptionId: string) {
+/** `authorize` is set when an admin asked for it, and checks them again inside the transaction. */
+export async function reconcile(config: PayHereConfig, orderId: string, subscriptionId: string, authorize?: Authorize) {
   const subscription = subscriptionState.parse(await merchantRequest(config, `/${subscriptionId}`));
   if (subscription.order_id !== orderId || subscription.currency !== PRO_CURRENCY || !isProAmount(subscription.amount) ||
       !/^charged every (?:1 )?month(?:\s|$)/i.test(subscription.recurring)) {
@@ -47,6 +52,7 @@ async function reconcile(config: PayHereConfig, orderId: string, subscriptionId:
   const until = paidCoverage(orderId, payments);
   await prisma.$transaction(async (db) => {
     const order = await db.proCheckout.findUniqueOrThrow({ where: { id: orderId } });
+    await authorize?.(db, [order.userId]);
     await db.$queryRaw`SELECT id FROM "User" WHERE id = ${order.userId} FOR UPDATE`;
     const current = await db.proCheckout.findUniqueOrThrow({ where: { id: orderId } });
     if (current.subscriptionId && current.subscriptionId !== subscriptionId) throw new Error('Conflicting PayHere subscription');
@@ -59,9 +65,13 @@ async function reconcile(config: PayHereConfig, orderId: string, subscriptionId:
     const active = subscription.status === 'ACTIVE';
     await db.proCheckout.update({ where: { id: orderId }, data: {
       subscriptionId,
+      providerStatus: subscription.status.toLowerCase().slice(0, 40),
+      recurringAmount: Math.round(subscription.amount * 100),
+      syncedAt: new Date(),
       paidUntil: until,
       status: current.status === 'STOPPED' ? 'STOPPED' : active ? 'ACTIVE' : 'STOPPED',
     } });
+    await recordPayHerePayments(db, current, subscriptionId, payments);
     // Sandbox entitlement is available only to explicitly approved test accounts.
     if (!canStart(config, user.email)) return;
     const nextBilling = await db.proCheckout.aggregate({
@@ -144,10 +154,18 @@ export async function payHereNotify(req: Request, res: Response) {
   const subscriptionId = order.subscriptionId ?? data.subscription_id;
   if (!subscriptionId) return res.sendStatus(204);
   // Cross-check unsigned fields and payment history with PayHere over its merchant API.
+  // Repeats are safe: they only read the same state again.
+  const event = {
+    mode: config.mode, id: `${order.id}:${data.payment_id ?? '-'}:${data.status_code}`, type: `payhere.${data.status_code}`,
+    checkoutId: order.id, subscriptionId, paymentId: data.payment_id,
+  };
   try {
+    await beginEvent(event);
     await reconcile(config, order.id, subscriptionId);
+    await finishEvent(event, 'synced');
     return res.sendStatus(204);
-  } catch {
+  } catch (error) {
+    await failEvent(event, error);
     return res.sendStatus(503);
   }
 }

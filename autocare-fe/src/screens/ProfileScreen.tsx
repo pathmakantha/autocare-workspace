@@ -25,6 +25,7 @@ import {
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import { applyCountry, setLanguage, setThemeMode, toggleSetting, ThemeMode } from '@/redux/slices/settingsSlice';
 import { useUi } from '@/hooks/useUi';
+import { useAdminCopy } from '@/i18n/admin';
 import { useTheme } from '@/hooks/useTheme';
 import { useTranslation } from '@/hooks/useTranslation';
 import { useBreakpoint } from '@/hooks/useBreakpoint';
@@ -61,6 +62,7 @@ export default function ProfileScreen() {
   const navigation = useNavigation<Nav>();
   const dispatch = useAppDispatch();
   const t = useUi();
+  const adminCopy = useAdminCopy();
   const legacy = useTranslation();
   const { c } = useTheme();
   const toast = useToast();
@@ -169,7 +171,7 @@ export default function ProfileScreen() {
         <ListRow icon={Siren} title={t.emergencyRow} subtitle={t.emergencyRowSub} chevron onPress={() => navigation.navigate('Emergency')} />
         <ListRow icon={ShieldCheck} title={t.privacySecurity} subtitle={t.privacySecuritySub} chevron onPress={() => navigation.navigate('Privacy')} />
         <ListRow icon={LifeBuoy} title={t.helpTitle} subtitle={t.helpRowSub} chevron onPress={() => navigation.navigate('Help')} />
-        {!isGuest && user?.isAdmin && <ListRow icon={BarChart3} title="Admin dashboard" subtitle="Users, plans, traffic and costs" chevron onPress={() => navigation.navigate('AdminDashboard')} />}
+        {!isGuest && user?.isAdmin && <ListRow icon={BarChart3} title={adminCopy.title} subtitle={adminCopy.entrySub} chevron onPress={() => navigation.navigate('AdminDashboard')} />}
         {!isGuest && <ListRow icon={Crown} title={t.plan} right={<AppText variant="small" color="textMuted">{planName}</AppText>} chevron onPress={() => navigation.navigate('Subscription')} />}
       </ListGroup>
     </View>
