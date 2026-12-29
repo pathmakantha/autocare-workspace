@@ -232,6 +232,17 @@ export function paidUntil(payments: DodoPayment[], subscriptionId: string, custo
   return ends.length ? new Date(Math.max(...ends)) : null;
 }
 
+/** The payment currency is the amount charged to the buyer. Subscription currency can be the base price currency. */
+export function paidCurrency(payments: DodoPayment[], subscriptionId: string, customerId: string): PlanCurrency | null {
+  const periods = payments
+    .filter((p) => p.status === 'succeeded' && p.total_amount > 0 && p.refund_status !== 'full' &&
+      p.customer.customer_id === customerId && (p.currency === 'LKR' || p.currency === 'USD'))
+    .flatMap((p) => p.service_periods.filter((period) => period.subscription_id === subscriptionId)
+      .map((period) => ({ end: Date.parse(period.ends_at), currency: p.currency as PlanCurrency })))
+    .sort((a, b) => b.end - a.end);
+  return periods[0]?.currency ?? null;
+}
+
 const TOLERANCE_SECONDS = 5 * 60;
 
 /** Standard Webhooks (https://www.standardwebhooks.com): HMAC-SHA256 of "id.timestamp.body". */

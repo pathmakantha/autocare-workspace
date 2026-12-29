@@ -6,7 +6,7 @@ import type { Authorize } from '../admin/authority';
 import { recordFailedPayment, recordIntent, untracked } from '../billing/checkoutIntents';
 import {
   CHECKOUT_ID_KEY, createCheckoutSession, createCustomer, dodoConfig, DodoError, dodoProductId, expireCheckoutSession,
-  getCheckoutSession, getPayment, getSubscription, listPayments, paidUntil, PENDING_WINDOW_MS, productMatches,
+  getCheckoutSession, getPayment, getSubscription, listPayments, paidCurrency, paidUntil, PENDING_WINDOW_MS, productMatches,
   stopRenewal, validWebhook, type DodoConfig,
 } from '../billing/dodo';
 import {
@@ -126,6 +126,7 @@ export async function syncSubscription(config: DodoConfig, subscriptionId: strin
     await authorize?.(db, [order.userId]);
 
     const paid = paidUntil(payments, subscriptionId, order.customerId);
+    const currency = paidCurrency(payments, subscriptionId, order.customerId);
     const renewing = RENEWING.includes(subscription.status);
     const rebinding = order.subscriptionId !== subscriptionId;
     // A declined first attempt leaves a dead subscription behind. Leave the checkout open for the next attempt.
@@ -146,12 +147,12 @@ export async function syncSubscription(config: DodoConfig, subscriptionId: strin
     await db.proCheckout.update({ where: { id: order.id }, data: {
       subscriptionId,
       providerStatus: subscription.status,
-      recurringAmount: subscription.recurring_pre_tax_amount,
+      // The subscription may keep the USD base price for an LKR payment. Its amount then says nothing about LKR.
+      ...(currency ? { currency } : {}),
+      recurringAmount: subscription.currency === (currency ?? order.currency) ? subscription.recurring_pre_tax_amount : null,
       nextBillingAt: renews && subscription.next_billing_date ? new Date(subscription.next_billing_date) : null,
       cancelAtPeriodEnd: renewing && subscription.cancel_at_next_billing_date,
       syncedAt: new Date(),
-      // A buyer of unknown country picks it on Dodo's page, which can change the currency.
-      ...(subscription.currency in PLAN_PRICES ? { currency: subscription.currency } : {}),
       status: renews && !other ? 'ACTIVE' : subscription.status === 'pending' ? order.status : 'STOPPED',
       // Without a refund, a shorter list only means that Dodo has not listed a payment yet.
       paidUntil: refunded ? paid : later(order.paidUntil, paid),
