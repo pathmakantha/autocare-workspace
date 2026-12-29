@@ -1,8 +1,8 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { ChevronDown, Info, Siren } from 'lucide-react-native';
+import { ChevronDown, Info, Siren, BookOpen } from 'lucide-react-native';
 import { useTheme } from '@/hooks/useTheme';
 import { useUi } from '@/hooks/useUi';
 import { space } from '@/design/tokens';
@@ -15,6 +15,8 @@ import { ListGroup, ListRow } from '@/components/ui/ListRow';
 import { SectionHeader } from '@/components/ui/SectionHeader';
 import { focusRing, InteractionState, webCursor } from '@/components/ui/interaction';
 import appConfig from '../../app.json';
+import { useAppSelector } from '@/redux/hooks';
+import { apiClient } from '@/api/client';
 
 type Nav = NativeStackNavigationProp<RootStackParamList>;
 
@@ -30,6 +32,18 @@ export default function HelpScreen() {
   const navigation = useNavigation<Nav>();
   const { c } = useTheme();
   const t = useUi();
+  const language = useAppSelector((s) => s.settings.language);
+  const isGuest = useAppSelector((s) => s.auth.isGuest);
+  const [tutorialEnabled, setTutorialEnabled] = useState(false);
+  useEffect(() => {
+    if (isGuest) return;
+    let active = true;
+    apiClient.get<{ onboardingEnabled: boolean }>('/billing/experience')
+      .then(({ data }) => { if (active) setTutorialEnabled(data.onboardingEnabled); }).catch(() => {});
+    return () => { active = false; };
+  }, [isGuest]);
+  const tutorial = language === 'si' ? ['භාවිතය අරඹමු', 'වාහන සටහන් සකසන හැටි බලන්න'] : language === 'ta'
+    ? ['தொடக்க வழிகாட்டி', 'வாகனப் பதிவுகளை அமைப்பது எப்படி'] : ['Getting started tutorial', 'See how to set up your vehicle records'];
   const [openIndex, setOpenIndex] = useState<number | null>(0);
 
   return (
@@ -71,6 +85,7 @@ export default function HelpScreen() {
 
       <View style={{ marginTop: space[6] }}>
         <ListGroup>
+          {tutorialEnabled && <ListRow icon={BookOpen} title={tutorial[0]} subtitle={tutorial[1]} chevron onPress={() => navigation.navigate('Home', { tutorial: true })} />}
           <ListRow icon={Siren} iconTone="danger" title={t.emergencyRow} subtitle={t.emergencyRowSub} chevron onPress={() => navigation.navigate('Emergency')} />
           <ListRow icon={Info} title={t.appVersion} right={<AppText variant="small" color="textMuted">{appConfig.expo.version}</AppText>} />
         </ListGroup>

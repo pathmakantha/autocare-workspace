@@ -12,6 +12,7 @@ import { listDropOffs } from '../controllers/adminDropOffs.controller';
 import { listFeedback } from '../controllers/adminFeedback.controller';
 import { currentSession, listSessions, revokeSession, signIn, signOut } from '../controllers/adminSession.controller';
 import { adminSettings } from '../controllers/adminSettings.controller';
+import { adminExperience, updateAdminExperience } from '../controllers/experience.controller';
 import { adminSignInLimiter, billingLimiter, forgotPasswordLimiter } from '../middleware/rateLimit.middleware';
 
 const router = Router();
@@ -35,6 +36,8 @@ router.patch('/users/:id/plan', requireSuperAdmin, asyncHandler(changeAdminUserP
 router.patch('/users/:id/status', requireSuperAdmin, asyncHandler(changeAdminUserStatus));
 router.post('/users/:id/password-reset', requireSuperAdmin, forgotPasswordLimiter, asyncHandler(adminPasswordReset));
 router.get('/plans', asyncHandler(listAdminPlans));
+router.get('/experience', asyncHandler(adminExperience));
+router.patch('/experience', requireSuperAdmin, asyncHandler(updateAdminExperience));
 router.patch('/plans/:id', requireSuperAdmin, asyncHandler(updateAdminPlan));
 router.get('/billing/summary', asyncHandler(billingSummary));
 router.get('/billing/subscriptions', asyncHandler(listSubscriptions));
