@@ -151,11 +151,8 @@ test('subscription cards contain all features without covering adjacent plans', 
       const tops = await Promise.all(features.map(async (feature) => (await feature.boundingBox()).y));
       return Math.max(...tops) - Math.min(...tops);
     }).toBeLessThanOrEqual(1);
-    const bottoms = await Promise.all((await footers.all()).map(async (footer) => {
-      const box = await footer.boundingBox();
-      return box.y + box.height;
-    }));
-    expect(Math.max(...bottoms) - Math.min(...bottoms)).toBeLessThanOrEqual(1);
+    const tops = await Promise.all((await footers.all()).map(async (footer) => (await footer.boundingBox()).y));
+    expect(Math.max(...tops) - Math.min(...tops)).toBeLessThanOrEqual(1);
   }
   const [free, home, plus] = await Promise.all((await cards.all()).map(card => card.boundingBox()));
   for (const [first, second] of [[free, home], [home, plus]]) {
@@ -165,6 +162,36 @@ test('subscription cards contain all features without covering adjacent plans', 
       expect(first.y + first.height).toBeLessThan(second.y);
     }
   }
+});
+
+test('plan cards follow the billing switch and sell the period that is shown', async ({ page, request }) => {
+  test.skip(staging);
+  await withAccount(request, async ({ token }) => {
+    const plans = [['home', 'month', 590], ['home', 'year', 5900], ['homePlus', 'month', 1290], ['homePlus', 'year', 12900]]
+      .map(([plan, period, amount]) => ({ plan, period, amount }));
+    const status = { available: true, test: true, currency: 'LKR', plans, subscription: null, blocked: null };
+    const cors = { 'access-control-allow-origin': 'http://localhost:19645',
+      'access-control-allow-headers': 'authorization, content-type', 'access-control-allow-methods': 'GET, POST, OPTIONS' };
+    await page.route('**/api/billing/dodo**', route => route.fulfill(route.request().method() === 'OPTIONS'
+      ? { status: 204, headers: cors }
+      : { status: 200, headers: { ...cors, 'content-type': 'application/json' }, body: JSON.stringify(status) }));
+    await session(page, 'en', token);
+    await page.goto('/profile/plan');
+    const [, home, plus] = [0, 1, 2].map(i => page.getByTestId('subscription-plan-card').nth(i));
+    await expect(home).toContainText('LKR 5,900/ year');
+    await expect(home).toContainText('Save LKR 1,180 a year');
+    await expect(plus).toContainText('LKR 12,900/ year');
+    await expect(page.getByRole('radio', { name: 'Yearly' })).toBeChecked();
+    await page.getByRole('radio', { name: 'Monthly' }).click();
+    await expect(home).toContainText('LKR 590/ month');
+    await expect(plus).toContainText('LKR 1,290/ month');
+    const interest = page.waitForRequest(r => r.url().endsWith('/billing/dodo/interest') && r.method() === 'POST');
+    await page.getByRole('button', { name: 'Choose Home Plus monthly' }).click();
+    expect((await interest).postDataJSON()).toEqual({ plan: 'homePlus', period: 'month' });
+    const contact = page.getByRole('dialog', { name: 'Your contact details' });
+    await expect(contact).toContainText('LKR 1,290 per month');
+    await expect(contact).toContainText('Renews automatically until you cancel.');
+  });
 });
 
 test('signed-in wallet loads a private file on demand and opens the saved bytes', async ({ page, request }) => {
