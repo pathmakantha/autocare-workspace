@@ -111,7 +111,18 @@ test('guest can reach vehicle, service, reminders, expenses and plan screens', a
   }
 });
 
+/** The API allows 300 requests a minute, and the whole suite comes from one address. */
+async function roomForRequests(request) {
+  const header = (await request.get(api + '/billing/prices')).headers().ratelimit ?? '';
+  const [remaining, reset] = ['remaining', 'reset'].map((key) => Number(header.match(new RegExp(key + '=(\\d+)'))?.[1]));
+  if (!(remaining < 160)) return;
+  const wait = (reset + 1) * 1000;
+  test.setTimeout(test.info().timeout + wait);
+  await new Promise((resolve) => setTimeout(resolve, wait));
+}
+
 async function withAccount(request, run) {
+  await roomForRequests(request);
   const password = randomUUID() + 'Q!9';
   const email = 'riyalog-qa-' + randomUUID() + '@example.invalid';
   const registration = await request.post(api + '/auth/register', {
