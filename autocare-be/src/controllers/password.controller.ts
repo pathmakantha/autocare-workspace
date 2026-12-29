@@ -3,6 +3,7 @@ import { Request, Response } from 'express';
 import bcrypt from 'bcryptjs';
 import { z } from 'zod';
 import prisma from '../prisma';
+import type { Authorize } from '../admin/authority';
 import { signResetToken, signToken, verifyResetToken } from '../utils/jwt';
 import { buildResetCodeEmail, sendAccountEmail, sendMail } from '../utils/mailer';
 import { toUserDto } from '../utils/userDto';
@@ -50,11 +51,12 @@ export async function forgotPassword(req: Request, res: Response) {
   return res.json(genericResponse);
 }
 
-/** Shared, throttled reset delivery. The code is never returned to the caller. */
-export async function issuePasswordResetCode(userId: string, email: string): Promise<'sent' | 'cooldown' | 'unavailable'> {
+/** Shared, throttled reset delivery. The code is never returned to the caller. `authorize` is for admins. */
+export async function issuePasswordResetCode(userId: string, email: string, authorize?: Authorize): Promise<'sent' | 'cooldown' | 'unavailable'> {
   const code = generateCode();
   const codeHash = await hashPassword(code);
   const issued = await prisma.$transaction(async (db) => {
+    await authorize?.(db, [userId]);
     await db.$queryRaw`SELECT id FROM "User" WHERE id = ${userId} FOR UPDATE`;
     const user = await db.user.findUnique({ where: { id: userId }, select: { suspendedAt: true } });
     if (!user || user.suspendedAt) return false;

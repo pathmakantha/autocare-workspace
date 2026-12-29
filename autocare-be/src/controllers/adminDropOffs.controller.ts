@@ -43,7 +43,7 @@ export async function listDropOffs(req: Request, res: Response) {
     paid: all.filter((p) => p.paid).length,
     total: dropped.length,
     people: dropped.slice(0, LIST_SIZE).map(({ latest }) => ({
-      userId: latest.user.id, name: latest.user.name, email: latest.user.email, phone: latest.user.phone,
+      userId: latest.user.id, name: latest.user.name, email: latest.user.email, phone: req.adminSessionId ? undefined : latest.user.phone,
       plan: latest.plan, period: latest.period, currency: latest.currency, at: latest.updatedAt,
       stoppedAt: latest.failedAt ? 'failed' : latest.checkoutId ? 'payment' : 'contact',
     })),

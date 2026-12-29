@@ -2,6 +2,7 @@ import type { Request, Response } from 'express';
 import { z } from 'zod';
 import prisma from '../prisma';
 import { accessEmail, adminWebConfig } from '../admin/access';
+import { authorizeChange } from '../admin/authority';
 import { clearSessionCookie, createSession, IDLE_MINUTES, openSessions, readSession, sameOrigin, validCsrf } from '../admin/session';
 import { defaultEnvironment } from '../billing/environment';
 import { isAdminEmail, isSuperAdminEmail } from '../utils/admin';
@@ -78,7 +79,9 @@ export async function listSessions(req: Request, res: Response) {
 export async function revokeSession(req: Request, res: Response) {
   const body = z.object({ reason: z.string().trim().min(3).max(500) }).strict().safeParse(req.body);
   if (!body.success) return res.status(400).json({ message: 'A reason is required' });
+  const authorize = authorizeChange(req);
   const done = await prisma.$transaction(async (db) => {
+    await authorize(db, [], [req.params.id]);
     const session = await db.adminSession.findUnique({ where: { id: req.params.id }, select: { userId: true } });
     const { count } = await db.adminSession.updateMany({ where: { id: req.params.id, revokedAt: null }, data: { revokedAt: new Date() } });
     if (!session || !count) return false;
@@ -87,6 +90,6 @@ export async function revokeSession(req: Request, res: Response) {
       before: { sessionId: req.params.id, revoked: false }, after: { sessionId: req.params.id, revoked: true },
     } });
     return true;
-  });
+  }, { timeout: 15_000 }); // It may have to wait for a change that this session is just making.
   return done ? res.json({ ok: true }) : res.status(404).json({ message: 'Session not found or already ended' });
 }

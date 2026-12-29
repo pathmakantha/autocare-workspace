@@ -1,6 +1,7 @@
 import type { Request, Response } from 'express';
 import { z } from 'zod';
 import prisma from '../prisma';
+import type { Authorize } from '../admin/authority';
 import {
   checkoutHash, isProAmount, merchantRequest, paidCoverage, payHereConfig, PRO_AMOUNT, PRO_CURRENCY,
   PRO_RECURRENCE, validNotification, type PayHereConfig,
@@ -40,7 +41,8 @@ function canStart(config: PayHereConfig | null, email: string) {
 
 const pendingSince = () => new Date(Date.now() - checkoutWindow);
 
-export async function reconcile(config: PayHereConfig, orderId: string, subscriptionId: string) {
+/** `authorize` is set when an admin asked for it, and checks them again inside the transaction. */
+export async function reconcile(config: PayHereConfig, orderId: string, subscriptionId: string, authorize?: Authorize) {
   const subscription = subscriptionState.parse(await merchantRequest(config, `/${subscriptionId}`));
   if (subscription.order_id !== orderId || subscription.currency !== PRO_CURRENCY || !isProAmount(subscription.amount) ||
       !/^charged every (?:1 )?month(?:\s|$)/i.test(subscription.recurring)) {
@@ -50,6 +52,7 @@ export async function reconcile(config: PayHereConfig, orderId: string, subscrip
   const until = paidCoverage(orderId, payments);
   await prisma.$transaction(async (db) => {
     const order = await db.proCheckout.findUniqueOrThrow({ where: { id: orderId } });
+    await authorize?.(db, [order.userId]);
     await db.$queryRaw`SELECT id FROM "User" WHERE id = ${order.userId} FOR UPDATE`;
     const current = await db.proCheckout.findUniqueOrThrow({ where: { id: orderId } });
     if (current.subscriptionId && current.subscriptionId !== subscriptionId) throw new Error('Conflicting PayHere subscription');

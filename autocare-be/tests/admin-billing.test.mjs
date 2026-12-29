@@ -6,6 +6,7 @@ import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { createHash, createHmac, randomBytes, randomUUID } from 'node:crypto';
 import { createRequire } from 'node:module';
+import { lockTools } from './helpers/locks.mjs';
 const require = createRequire(import.meta.url);
 
 const databaseUrl = process.env.BILLING_TEST_DATABASE_URL;
@@ -26,7 +27,7 @@ Object.assign(process.env, {
 for (const name of ['VERCEL', 'VERCEL_ENV', 'VERCEL_PROJECT_PRODUCTION_URL']) delete process.env[name];
 
 const DAY = 86_400_000;
-const fake = { subscriptions: new Map(), payments: new Map(), payHere: new Map(), down: false, noDetails: false };
+const fake = { subscriptions: new Map(), payments: new Map(), payHere: new Map(), down: false, noDetails: false, onRead: null };
 /** The list response has no fees, refunds or failure codes; the single-payment one does. */
 const DETAIL_ONLY = ['tax', 'settlement_amount', 'settlement_currency', 'settlement_fee', 'refunds', 'error_code', 'disputes'];
 function dodoApi(method, url, body) {
@@ -50,6 +51,11 @@ function dodoApi(method, url, body) {
 const realFetch = globalThis.fetch;
 globalThis.fetch = async (input, init = {}) => {
   const url = new URL(input);
+  if (fake.onRead && /payhere|dodopayments/.test(url.hostname)) {
+    const action = fake.onRead;
+    fake.onRead = null;
+    await action();
+  }
   if (url.hostname === 'www.payhere.lk') {
     if (fake.down) return new Response('{}', { status: 500 });
     if (url.pathname.endsWith('/token')) return Response.json({ access_token: 't', expires_in: 600 });
@@ -116,6 +122,13 @@ test('admin billing', { skip: databaseUrl ? false : 'BILLING_TEST_DATABASE_URL i
   const ledger = (payment) => prisma.billingPayment.findUnique({ where: { mode_providerPaymentId: { mode: 'dodo_live', providerPaymentId: payment.payment_id } } });
   const event = (id, mode = 'dodo_live') => prisma.billingEvent.findUnique({ where: { mode_id: { mode, id } } });
   const why = { reason: 'Test reason' };
+  const { hold, waiting } = lockTools(prisma);
+  const planChange = async (user, plan = 'home', days = 1) => ({
+    plan, billingPeriod: plan === 'free' ? null : 'custom', expiresAt: plan === 'free' ? null : new Date(Date.now() + days * DAY).toISOString(), limitOverride: null, reason: 'Test reason',
+    expectedUpdatedAt: (await prisma.user.findUnique({ where: { id: user.id } })).updatedAt.toISOString(),
+  });
+  const grant = async (user, ...choice) => call(owner, 'PATCH', `/users/${user.id}/plan`, await planChange(user, ...choice));
+  const accessOf = ({ id }) => prisma.user.findUnique({ where: { id }, select: { proUntil: true, homePlusUntil: true, manualPlanUntil: true } });
 
   await t.test('every endpoint refuses visitors, normal users and, for changes, read-only admins', async () => {
     const user = await newUser();
@@ -269,6 +282,104 @@ test('admin billing', { skip: databaseUrl ? false : 'BILLING_TEST_DATABASE_URL i
     assert.deepEqual([status, data.code], [409, 'billing_active']);
   });
 
+  await t.test('older paid time without a checkout record is never overwritten or shortened', async () => {
+    const until = new Date(Date.now() + 60 * DAY);
+    const earlier = new Date(Date.now() + 10 * DAY);
+    for (const [name, data] of Object.entries({
+      home: { proUntil: until }, 'Home Plus': { proUntil: until, homePlusUntil: until }, 'longer than a grant': { proUntil: until, manualPlanUntil: earlier },
+      'expired grant': { proUntil: until, manualPlanUntil: new Date(Date.now() - DAY) },
+    })) {
+      const user = await newUser(data);
+      const before = await accessOf(user);
+      for (const [plan, days] of [['home', 1], ['homePlus', 1], ['home', 90], ['free']]) {
+        const { status, data: answer } = await grant(user, plan, days);
+        assert.deepEqual([status, answer.code], [409, 'unrecorded_access'], `${name}, ${plan}`);
+      }
+      assert.deepEqual(await accessOf(user), before);
+      assert.equal(await prisma.adminAuditLog.count({ where: { targetId: user.id } }), 0);
+      const { user: shown } = await get(`/users/${user.id}`);
+      assert.deepEqual([shown.billingProtected, shown.unrecordedAccess], [true, true]);
+    }
+    const lapsed = await newUser({ proUntil: new Date(Date.now() - DAY) });
+    assert.equal((await grant(lapsed)).status, 200);
+    assert.equal((await grant(lapsed, 'homePlus', 5)).status, 200, 'a grant can be changed');
+    assert.equal((await grant(lapsed, 'free')).status, 200, 'and taken back');
+  });
+
+  await t.test('a checkout or payment that commits while a grant waits wins', async () => {
+    const until = new Date(Date.now() + 30 * DAY);
+    const lock = (db, id) => db.$queryRaw`SELECT id FROM "User" WHERE id = ${id} FOR UPDATE`;
+    // Raw SQL leaves updatedAt alone, so the 409 comes from the coverage check and not from "stale".
+    const cases = {
+      'checkout started': [(db, id) => db.proCheckout.create({ data: { userId: id, mode: 'dodo_live' } }), 'billing_active'],
+      'payment recorded': [(db, id) => db.proCheckout.create({ data: { userId: id, mode: 'live', status: 'STOPPED', paidUntil: until } }), 'billing_active'],
+      'access extended': [(db, id) => db.$executeRaw`UPDATE "User" SET "proUntil" = ${until} WHERE id = ${id}`, 'unrecorded_access'],
+    };
+    for (const [name, [work, code]] of Object.entries(cases)) {
+      const user = await newUser();
+      const release = await hold(async (db) => { await lock(db, user.id); await work(db, user.id); });
+      const pending = grant(user);
+      await waiting(1);
+      await release();
+      const { status, data } = await pending;
+      assert.deepEqual([status, data.code], [409, code], name);
+      assert.equal((await accessOf(user)).manualPlanUntil, null, name);
+    }
+  });
+
+  await t.test('provider checks and retries do not commit once the admin lost access', async () => {
+    const failed = async (send) => {
+      fake.down = true;
+      await send();
+      fake.down = false;
+      return prisma.billingEvent.findFirst({ orderBy: { receivedAt: 'desc' } });
+    };
+    const cases = {
+      'Dodo sync': async () => {
+        const p = await purchase();
+        await prisma.proCheckout.update({ where: { id: p.order.id }, data: { subscriptionId: p.subscription.subscription_id } });
+        return { ...p, path: `/billing/subscriptions/${p.order.id}/sync` };
+      },
+      'Dodo retry': async () => {
+        const p = await purchase();
+        const eventRow = await failed(() => deliver('payment.succeeded', p.payment));
+        return { ...p, eventRow, path: `/billing/events/dodo_live/${eventRow.id}/retry` };
+      },
+      'PayHere sync': async () => {
+        const user = await newUser();
+        const subscriptionId = `77${Date.now()}`;
+        const order = await prisma.proCheckout.create({ data: { userId: user.id, mode: 'live', subscriptionId } });
+        const date = new Date(Date.now() - DAY + 330 * 60_000).toISOString().slice(0, 19).replace('T', ' ');
+        fake.payHere.set(subscriptionId, {
+          subscription: { order_id: order.id, amount: 590, currency: 'LKR', status: 'ACTIVE', recurring: 'Charged every month' },
+          payments: [{ payment_id: Number(subscriptionId), order_id: order.id, date, status: 'RECEIVED', currency: 'LKR', amount: 590 }],
+        });
+        return { user, order, path: `/billing/subscriptions/${order.id}/sync` };
+      },
+      'closing an unpaid checkout': async () => {
+        const p = await purchase();
+        await prisma.proCheckout.update({ where: { id: p.order.id }, data: { checkoutSessionId: `gone_${run}` } }); // Dodo answers 404.
+        return { ...p, path: `/billing/subscriptions/${p.order.id}/sync`, closes: true };
+      },
+    };
+    for (const [name, make] of Object.entries(cases)) {
+      const { user, order, eventRow, path, closes } = await make();
+      const { tokenVersion } = await prisma.user.findUnique({ where: { id: owner.id } });
+      const state = async () => [await accessOf(user), await prisma.proCheckout.findUnique({ where: { id: order.id } }), await prisma.billingPayment.count()];
+      const before = await state();
+      // The admin loses access while the provider is answering: after every check in front of the change.
+      fake.onRead = () => prisma.user.update({ where: { id: owner.id }, data: { tokenVersion: { increment: 1 } } });
+      assert.equal((await call(owner, 'POST', path, why)).status, 401, name);
+      assert.equal(fake.onRead, null, 'the provider was asked');
+      assert.deepEqual(await state(), before, name);
+      if (eventRow) assert.equal((await event(eventRow.id)).status, 'RECEIVED', 'still open for another admin');
+      await prisma.user.update({ where: { id: owner.id }, data: { tokenVersion } });
+      assert.equal((await call(owner, 'POST', path, why)).status, 200, name);
+      if (closes) assert.equal((await prisma.proCheckout.findUnique({ where: { id: order.id } })).status, 'STOPPED');
+      else assert.ok((await accessOf(user)).proUntil, name);
+    }
+  });
+
   await t.test('manual plan changes keep vehicles and record who made them', async () => {
     const user = await newUser();
     for (const name of ['A', 'B']) await prisma.vehicle.create({ data: { userId: user.id, name, registrationNumber: name, vehicleType: 'CAR', brand: 'b', model: 'm', year: 2020 } });
@@ -347,6 +458,42 @@ test('admin billing', { skip: databaseUrl ? false : 'BILLING_TEST_DATABASE_URL i
     assert.equal(diff((s) => s.users.homePlus), 1);
     assert.equal(after.revenue[0].months.length, 12);
     assert.equal(by('revenue', 'USD')(after).months.at(-1).gross, by('revenue', 'USD')(after).gross);
+  });
+
+  await t.test('only subscriptions that will really renew are counted and estimated', async () => {
+    const paid = new Date(Date.now() + 20 * DAY);
+    const add = async (data) => prisma.proCheckout.create({ data: {
+      userId: (await newUser()).id, mode: 'dodo_live', status: 'ACTIVE', providerStatus: 'active', subscriptionId: `est_${run}_${++count}`, paidUntil: paid, currency: 'LKR', recurringAmount: 59000, ...data,
+    } });
+    const read = async () => {
+      const [summary, stats] = [await get('/billing/summary'), await get('/stats')];
+      const of = (currency) => summary.monthlyRecurring.find((r) => r.currency === currency)?.amount ?? 0;
+      return { renewing: summary.subscriptions.renewing, LKR: of('LKR'), USD: of('USD'), paying: stats.pro.paying, app: stats.pro.monthlyRevenue, appUsd: stats.pro.monthlyRevenueUsd, revenue: JSON.stringify(summary.revenue) };
+    };
+    const before = await read();
+    for (const data of [
+      { providerStatus: 'paused' }, { providerStatus: 'past_due' }, { providerStatus: 'on_hold' }, { providerStatus: 'something_new' }, { cancelAtPeriodEnd: true },
+      { status: 'STOPPED' }, { status: 'PENDING', paidUntil: null, providerStatus: null }, { paidUntil: null }, { paidUntil: new Date(Date.now() - 2 * DAY) },
+    ]) {
+      await add(data);
+      assert.deepEqual(await read(), before, JSON.stringify(data));
+    }
+    await add({ mode: 'dodo_test' });
+    assert.deepEqual(await read(), before, 'test records');
+
+    await add({});
+    await add({ period: 'year', plan: 'homePlus', recurringAmount: 1290000 });
+    await add({ mode: 'live', providerStatus: null, recurringAmount: 99000 }); // An older PayHere subscription.
+    await add({ currency: 'USD', recurringAmount: 299 });
+    await add({ currency: 'USD', period: 'year', recurringAmount: 5990, plan: 'homePlus' });
+    await add({ currency: 'USD', recurringAmount: null }); // Not read back yet: the list price.
+    const after = await read();
+    const diff = Object.fromEntries(['renewing', 'LKR', 'USD', 'paying', 'app'].map((key) => [key, after[key] - before[key]]));
+    assert.ok(Math.abs(diff.LKR - (59000 + 107500 + 99000)) <= 1 && Math.abs(diff.USD - (299 + 499 + 299)) <= 1, JSON.stringify(diff));
+    assert.deepEqual([diff.renewing, diff.paying], [6, 6]);
+    assert.ok(Math.abs(diff.app - (590 + 1075 + 990)) <= 1);
+    assert.ok(Math.abs(after.appUsd - before.appUsd - 10.97) < 0.02);
+    assert.equal(after.revenue, before.revenue, 'an estimate never becomes verified revenue');
   });
 
   await t.test('payment filters: status, day in Sri Lanka time, paging and bad input', async () => {

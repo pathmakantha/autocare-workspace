@@ -6,6 +6,7 @@ import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { createHmac, randomBytes, randomUUID } from 'node:crypto';
 import { createRequire } from 'node:module';
+import { lockTools } from './helpers/locks.mjs';
 const require = createRequire(import.meta.url);
 
 const databaseUrl = process.env.BILLING_TEST_DATABASE_URL;
@@ -535,8 +536,34 @@ test('subscriptions end to end', { skip: databaseUrl ? false : 'BILLING_TEST_DAT
     assert.equal(await prisma.checkoutIntent.findUnique({ where: { id: old.id } }), null);
   });
 
+  const admin = await newUser({ email: process.env.ADMIN_EMAILS });
+
+  await t.test('a manual grant and a checkout at the same moment never both succeed', async () => {
+    const { hold, waiting } = lockTools(prisma);
+    const race = async (order) => {
+      const user = await newUser();
+      const sessions = fake.sessions.size;
+      const expiresAt = new Date(Date.now() + DAY).toISOString();
+      const requests = {
+        grant: () => realFetch(`${base}/../admin/users/${user.id}/plan`, { method: 'PATCH',
+          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${signToken({ userId: admin.id, tokenVersion: 0 })}` },
+          body: JSON.stringify({ plan: 'home', billingPeriod: 'custom', expiresAt, limitOverride: null, reason: 'Race test', expectedUpdatedAt: user.updatedAt.toISOString() }) }).then((r) => r.status),
+        checkout: () => checkout(user).then((r) => r.status),
+      };
+      const release = await hold((db) => db.$queryRaw`SELECT id FROM "User" WHERE id = ${user.id} FOR UPDATE`);
+      const results = {};
+      for (const [i, name] of order.entries()) { results[name] = requests[name](); await waiting(i + 1); }
+      await release();
+      const [grant, buy] = [await results.grant, await results.checkout];
+      const { manualPlanUntil } = await prisma.user.findUnique({ where: { id: user.id } });
+      assert.deepEqual([!!manualPlanUntil, fake.sessions.size - sessions], [grant === 200, buy === 201 ? 1 : 0]);
+      return [grant, buy];
+    };
+    assert.deepEqual(await race(['grant', 'checkout']), [200, 409]);
+    assert.deepEqual(await race(['checkout', 'grant']), [409, 201]);
+  });
+
   await t.test('admins see who left checkout, and where', async () => {
-    const admin = await newUser({ email: process.env.ADMIN_EMAILS });
     const dropOffs = async (user = admin) => (await realFetch(`${base}/../admin/drop-offs`, { headers: { Authorization: `Bearer ${signToken({ userId: user.id, tokenVersion: 0 })}` } }));
     const choose = (user, body = { plan: 'home', period: 'year' }) => api(user, 'POST', '/dodo/interest', body);
     const [looked, left, declined, bought, busy] = await Promise.all([1, 2, 3, 4, 5].map(() => newUser()));

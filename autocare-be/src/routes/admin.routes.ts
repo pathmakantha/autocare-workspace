@@ -1,4 +1,6 @@
-import { RequestHandler, Router } from 'express';
+import { ErrorRequestHandler, RequestHandler, Router } from 'express';
+import { AccessKeysUnavailable } from '../admin/accessKeys';
+import { AdminError } from '../admin/authority';
 import { asyncHandler } from '../middleware/asyncHandler';
 import { requireAdminIdentity, requireSuperAdmin } from '../middleware/admin.middleware';
 import { adminStats } from '../controllers/admin.controller';
@@ -51,4 +53,12 @@ router.post('/billing/subscriptions/search', filtersFromBody, asyncHandler(listS
 router.post('/billing/payments/search', filtersFromBody, asyncHandler(listPayments));
 router.post('/billing/events/search', filtersFromBody, asyncHandler(listEvents));
 router.post('/audit/search', filtersFromBody, asyncHandler(listAudit));
+
+const adminErrors: ErrorRequestHandler = (error, _req, res, next) => {
+  if (res.headersSent) return next(error);
+  if (error instanceof AdminError) return res.status(error.status).json({ code: error.code, message: error.message });
+  if (error instanceof AccessKeysUnavailable) return res.status(503).json({ code: 'access_unavailable', message: 'Cloudflare Access could not be checked. Try again in a moment.' });
+  next(error);
+};
+router.use(adminErrors);
 export default router;

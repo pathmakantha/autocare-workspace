@@ -19,6 +19,16 @@ export const isTestMode = (mode: string) => (ENVIRONMENT_MODES.test as readonly 
 /** Statuses in which the provider could not collect the last renewal. */
 const UNPAID = ['past_due', 'on_hold'];
 
+/**
+ * Subscriptions that count as future income: the provider will charge again and the last period
+ * was paid. Paused, unpaid and ending ones are left out. A day's grace covers a renewal that is
+ * being processed. Listed by what is allowed, so a status added by a provider does not count.
+ */
+export const renewingWhere = (now = new Date()): Prisma.ProCheckoutWhereInput => ({
+  status: 'ACTIVE', cancelAtPeriodEnd: false, paidUntil: { gt: new Date(now.getTime() - 86_400_000) },
+  OR: [{ providerStatus: null }, { providerStatus: 'active' }],
+});
+
 export const SUBSCRIPTION_STATES = ['active', 'past_due', 'paused', 'cancelling', 'ended', 'pending'] as const;
 export type SubscriptionState = (typeof SUBSCRIPTION_STATES)[number];
 

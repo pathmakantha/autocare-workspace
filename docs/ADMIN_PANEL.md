@@ -37,9 +37,11 @@ There are no new variables and no app variables. All keys stay on the API.
 - **Access follows the provider.** Webhooks, retry and "Check with provider" all read the current state from the
   provider API and apply it in one database transaction. A browser redirect never gives access.
 - **Complimentary plans** need a reason and an end date, and are refused while an account has a subscription,
-  an unfinished payment or paid time left. Vehicles and records are never deleted.
+  an unfinished payment or paid time left, also when that time is older than the payment records. Vehicles and records are never deleted.
 - **Test and live** records are stored under separate modes and never added together. Test payments do not
   unlock production accounts.
+- **Estimates** count only subscriptions that are active, paid and set to renew. Paused, unpaid and ending ones are
+  left out. An estimate is never added to verified revenue.
 - **LKR and USD** are never added together. Gross, refunds, fees and payouts are separate figures.
 - **Webhook events** are stored with ID, type, outcome, attempts and a short error code. Payloads, signatures,
   secrets and card details are not stored. Requests with a wrong signature are refused and not stored.
@@ -66,5 +68,5 @@ All are under `/api/admin`, need a signed-in admin and send `Cache-Control: no-s
 
 ## Tests
 
-`yarn test:admin` needs no database. `yarn test:billing` needs an empty Postgres in `BILLING_TEST_DATABASE_URL`
+`yarn test:admin` needs no database. It includes the Cloudflare Access key checks. `yarn test:billing` needs an empty Postgres in `BILLING_TEST_DATABASE_URL`
 and simulates both providers.

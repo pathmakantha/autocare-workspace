@@ -2,9 +2,10 @@ import type { Request, Response } from 'express';
 import { Prisma, type ProCheckout } from '@prisma/client';
 import { z } from 'zod';
 import prisma from '../prisma';
+import { AdminError, authorizeChange } from '../admin/authority';
 import { dodoConfig, dodoProductId, listPayouts } from '../billing/dodo';
 import {
-  defaultEnvironment, environmentSchema, isTestMode, modesOf, providerOf, stateWhere, SUBSCRIPTION_STATES, subscriptionState,
+  defaultEnvironment, environmentSchema, isTestMode, modesOf, providerOf, renewingWhere, stateWhere, SUBSCRIPTION_STATES, subscriptionState,
   type BillingEnvironment,
 } from '../billing/environment';
 import { errorCode, failEvent, beginEvent, finishEvent, needsAttention, type SyncOutcome } from '../billing/events';
@@ -38,8 +39,10 @@ export function subscriptionSummary({ status, mode, ...row }: SubscriptionRow) {
 const canSync = (row: Pick<ProCheckout, 'mode' | 'subscriptionId'>) =>
   providerOf(row.mode) === 'dodo' ? dodoConfig()?.mode === row.mode : !!row.subscriptionId && !!payHereConfig(row.mode);
 
-export const recentSubscriptions = async (userId: string) =>
-  (await prisma.proCheckout.findMany({ where: { userId }, select: subscriptionSelect, orderBy: { createdAt: 'desc' }, take: 25 })).map(subscriptionSummary);
+/** The limit counts within each environment, so test records cannot push live ones out of the list. */
+export const recentSubscriptions = async (userId: string, environments: BillingEnvironment[]) =>
+  (await Promise.all(environments.map((environment) => prisma.proCheckout.findMany({ where: { userId, mode: modesOf(environment) }, select: subscriptionSelect, orderBy: { createdAt: 'desc' }, take: 25 }))))
+    .flat().sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime()).map(subscriptionSummary);
 
 const paymentSelect = {
   id: true, mode: true, providerPaymentId: true, subscriptionId: true, plan: true, period: true, status: true, currency: true, amount: true,
@@ -48,8 +51,9 @@ const paymentSelect = {
 } as const;
 const paymentSummary = ({ mode, ...row }: Prisma.BillingPaymentGetPayload<{ select: typeof paymentSelect }>) =>
   ({ ...row, provider: providerOf(mode), test: isTestMode(mode) });
-export const recentPayments = async (userId: string) =>
-  (await prisma.billingPayment.findMany({ where: { userId }, select: paymentSelect, orderBy: { paidAt: 'desc' }, take: 25 })).map(paymentSummary);
+export const recentPayments = async (userId: string, environments: BillingEnvironment[]) =>
+  (await Promise.all(environments.map((environment) => prisma.billingPayment.findMany({ where: { userId, mode: modesOf(environment) }, select: paymentSelect, orderBy: { paidAt: 'desc' }, take: 25 }))))
+    .flat().sort((a, b) => b.paidAt.getTime() - a.paidAt.getTime()).map(paymentSummary);
 
 // ---- Overview ---------------------------------------------------------------------------
 
@@ -73,14 +77,14 @@ export async function billingSummary(req: Request, res: Response) {
   const now = new Date();
   const since = monthStart(PAST_MONTHS - 1, now);
   const open = { suspendedAt: null };
-  const [total, free, homePlus, paidTier, complimentary, new30, active, states, months, fees, unknownRefunds, failed30, disputes, attention] = await Promise.all([
+  const [total, free, homePlus, paidTier, complimentary, new30, renewing, states, months, fees, unknownRefunds, failed30, disputes, attention] = await Promise.all([
     prisma.user.count(),
     prisma.user.count({ where: { ...open, OR: [{ proUntil: null }, { proUntil: { lte: now } }] } }),
     prisma.user.count({ where: { ...open, proUntil: { gt: now }, homePlusUntil: { gt: now } } }),
     prisma.user.count({ where: { ...open, proUntil: { gt: now } } }),
     prisma.user.count({ where: { ...open, proUntil: { gt: now }, manualPlanUntil: { gt: now } } }),
     prisma.user.count({ where: { createdAt: { gte: new Date(now.getTime() - 30 * DAY) } } }),
-    prisma.proCheckout.groupBy({ by: ['plan', 'period', 'currency', 'recurringAmount'], where: { mode, status: 'ACTIVE' }, _count: { _all: true } }),
+    prisma.proCheckout.groupBy({ by: ['plan', 'period', 'currency', 'recurringAmount'], where: { mode, ...renewingWhere(now) }, _count: { _all: true } }),
     Promise.all((['active', 'past_due', 'paused', 'cancelling'] as const).map(async (state) =>
       [state, await prisma.proCheckout.count({ where: { mode, ...stateWhere(state, now) } })] as const)),
     prisma.$queryRaw<{ month: string; currency: string; gross: bigint | null; refunded: bigint | null; paid: bigint; failed: bigint }[]>`
@@ -100,7 +104,7 @@ export async function billingSummary(req: Request, res: Response) {
   ]);
 
   const recurring = new Map<string, number>();
-  for (const row of active) {
+  for (const row of renewing) {
     // The provider's own amount wins: older PayHere subscriptions renew at the former price.
     const amount = (row.recurringAmount ?? listPrice(row)) / (row.period === 'year' ? 12 : 1);
     recurring.set(row.currency, (recurring.get(row.currency) ?? 0) + amount * row._count._all);
@@ -111,7 +115,7 @@ export async function billingSummary(req: Request, res: Response) {
     environment, generatedAt: now.toISOString(),
     users: { total, new30d: new30, free, home: paidTier - homePlus, homePlus, complimentary },
     subscriptions: {
-      renewing: active.reduce((sum, row) => sum + row._count._all, 0),
+      renewing: renewing.reduce((sum, row) => sum + row._count._all, 0),
       ...Object.fromEntries(states.map(([state, count]) => [state === 'past_due' ? 'pastDue' : state, count])),
     },
     monthlyRecurring: [...recurring].map(([currency, amount]) => ({ currency, amount: Math.round(amount) })),
@@ -323,8 +327,11 @@ export async function listEvents(req: Request, res: Response) {
 
 const eventKey = z.object({ mode: z.enum(['live', 'sandbox', 'dodo_live', 'dodo_test']), id: z.string().min(1).max(200) });
 const withReason = z.object({ reason }).strict();
-const audit = (req: Request, targetId: string, action: string, why: string, before: Prisma.InputJsonObject) =>
-  prisma.adminAuditLog.create({ data: { actorId: req.userId!, actorEmail: req.adminEmail, targetId, action, reason: why, before, after: {} } });
+/** Written before the provider is called, so an attempt that fails is on record too. */
+const audit = (req: Request, targetId: string, action: string, why: string, before: Prisma.InputJsonObject) => prisma.$transaction(async (db) => {
+  await authorizeChange(req)(db);
+  await db.adminAuditLog.create({ data: { actorId: req.userId!, actorEmail: req.adminEmail, targetId, action, reason: why, before, after: {} } });
+});
 const NOT_CONFIGURED = { code: 'provider_not_configured', message: 'This provider is not configured here for this kind of record.' };
 
 /**
@@ -346,14 +353,15 @@ export async function retryEvent(req: Request, res: Response) {
   try {
     await beginEvent(event);
     let outcome: SyncOutcome = 'unmatched';
-    if (dodo) outcome = await processDodoEvent(dodo, event);
+    if (dodo) outcome = await processDodoEvent(dodo, event, authorizeChange(req));
     else if (payHere && event.checkoutId && event.subscriptionId) {
-      await reconcile(payHere, event.checkoutId, event.subscriptionId);
+      await reconcile(payHere, event.checkoutId, event.subscriptionId, authorizeChange(req));
       outcome = 'synced';
     }
     await finishEvent(event, outcome);
     return res.json({ ok: true, outcome });
   } catch (error) {
+    if (error instanceof AdminError) throw error; // Undone. The event stays open for another admin.
     await failEvent(event, error);
     return res.status(502).json({ code: errorCode(error), message: 'The event failed again. Nothing was changed.' });
   }
@@ -364,7 +372,9 @@ export async function reviewEvent(req: Request, res: Response) {
   const key = eventKey.safeParse(req.params);
   const body = withReason.safeParse(req.body);
   if (!key.success || !body.success) return res.status(400).json({ message: 'A reason is required' });
+  const authorize = authorizeChange(req);
   const found = await prisma.$transaction(async (db) => {
+    await authorize(db);
     const { count } = await db.billingEvent.updateMany({ where: { ...key.data, reviewedAt: null }, data: { reviewedAt: new Date() } });
     if (count) {
       await db.adminAuditLog.create({ data: {
@@ -388,13 +398,15 @@ export async function syncCheckout(req: Request, res: Response) {
   });
   try {
     let outcome: SyncOutcome = 'synced';
+    const authorize = authorizeChange(req);
     const dodo = dodoConfig();
-    if (providerOf(order.mode) === 'payhere') await reconcile(payHereConfig(order.mode)!, order.id, order.subscriptionId!);
-    else if (order.subscriptionId) outcome = await syncSubscription(dodo!, order.subscriptionId);
-    else await settlePending(dodo!, order, false);
+    if (providerOf(order.mode) === 'payhere') await reconcile(payHereConfig(order.mode)!, order.id, order.subscriptionId!, authorize);
+    else if (order.subscriptionId) outcome = await syncSubscription(dodo!, order.subscriptionId, {}, authorize);
+    else await settlePending(dodo!, order, false, authorize);
     const row = await prisma.proCheckout.findUniqueOrThrow({ where: { id: order.id }, select: subscriptionSelect });
     return res.json({ outcome, subscription: subscriptionSummary(row) });
   } catch (error) {
+    if (error instanceof AdminError) throw error;
     return res.status(502).json({ code: errorCode(error), message: 'The provider could not be read. Nothing was changed.' });
   }
 }

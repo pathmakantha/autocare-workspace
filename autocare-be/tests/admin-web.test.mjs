@@ -6,6 +6,7 @@ import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { generateKeyPairSync, randomBytes } from 'node:crypto';
 import { createRequire } from 'node:module';
+import { lockTools } from './helpers/locks.mjs';
 const require = createRequire(import.meta.url);
 
 const databaseUrl = process.env.BILLING_TEST_DATABASE_URL;
@@ -66,6 +67,10 @@ test('admin site', { skip: databaseUrl ? false : 'BILLING_TEST_DATABASE_URL is n
     return { token, cookie: r.setCookie.split(';')[0], csrf: r.data.csrf, raw: r };
   };
   const why = { reason: 'Test reason' };
+  const { hold, waiting } = lockTools(prisma);
+  const bearer = (id, tokenVersion = 0) => ({ headers: { Authorization: `Bearer ${signToken({ userId: id, tokenVersion })}` } });
+  const planBody = async (id, days = 1) => ({ plan: 'home', billingPeriod: 'custom', expiresAt: new Date(Date.now() + days * 86_400_000).toISOString(), limitOverride: null, reason: 'Race test',
+    expectedUpdatedAt: (await prisma.user.findUnique({ where: { id } })).updatedAt.toISOString() });
 
   await t.test('only a genuine Access token for this application signs in', async () => {
     const bad = {
@@ -158,6 +163,24 @@ test('admin site', { skip: databaseUrl ? false : 'BILLING_TEST_DATABASE_URL is n
     const detail = await send('GET', `/users/${plain.id}`, s);
     assert.deepEqual([list.data.total, detail.data.user.vehicleCount], [1, 1]);
     assert.doesNotMatch(list.text + detail.text, /94770000001|CAB-1234/);
+
+    const target = await user('private', { phone: '+94770000002' });
+    await prisma.checkoutIntent.create({ data: { userId: target.id, mode: 'dodo_live', plan: 'home', period: 'month', currency: 'LKR', updatedAt: new Date(Date.now() - 3_600_000) } });
+    const app = bearer(owner.id);
+    const dropOffs = await send('GET', '/drop-offs', s);
+    assert.ok(dropOffs.data.people.some((p) => p.userId === target.id));
+    assert.doesNotMatch(dropOffs.text, /94770000002/);
+    assert.match((await send('GET', '/drop-offs', app)).text, /94770000002/);
+    // The same changes answer with the phone number for the app's panel only.
+    for (const [session, expected] of [[s, undefined], [app, '+94770000002']]) {
+      const plan = await send('PATCH', `/users/${target.id}/plan`, { ...session, body: await planBody(target.id) });
+      assert.deepEqual([plan.status, plan.data.user.phone, plan.data.user.plan], [200, expected, 'home']);
+      for (const suspended of [true, false]) {
+        const { updatedAt } = await prisma.user.findUnique({ where: { id: target.id } });
+        const status = await send('PATCH', `/users/${target.id}/status`, { ...session, body: { suspended, reason: 'Test reason', expectedUpdatedAt: updatedAt.toISOString() } });
+        assert.deepEqual([status.status, status.data.user.phone, !!status.data.user.suspendedAt], [200, expected, suspended]);
+      }
+    }
   });
 
   await t.test('a grant is recorded with actor and both states; the log cannot be edited', async () => {
@@ -178,6 +201,113 @@ test('admin site', { skip: databaseUrl ? false : 'BILLING_TEST_DATABASE_URL is n
     await assert.rejects(prisma.$executeRawUnsafe('TRUNCATE "AdminAuditLog"'), /cannot be changed/);
   });
 
+  const changes = async (id) => {
+    const event = `event-${++count}-${run}`;
+    await prisma.billingEvent.create({ data: { mode: 'live', id: event, type: 'x', status: 'FAILED' } });
+    return [
+      ['PATCH', `/users/${id}/plan`, await planBody(id)],
+      ['PATCH', `/users/${id}/status`, { suspended: true, reason: 'Race test', expectedUpdatedAt: (await planBody(id)).expectedUpdatedAt }],
+      ['POST', `/users/${id}/password-reset`, { reason: 'Race test' }],
+      ['PATCH', '/plans/home', { vehicleLimit: 99, manualGrantsEnabled: true, reason: 'Race test' }],
+      ['POST', `/billing/events/live/${event}/review`, { reason: 'Race test' }],
+    ];
+  };
+  /** Everything a refused change could have touched. */
+  const state = async (id) => JSON.stringify([
+    await prisma.user.findUnique({ where: { id } }), await prisma.planConfig.findMany(), await prisma.passwordResetCode.count(),
+    await prisma.billingEvent.findMany({ orderBy: { id: 'asc' } }), await prisma.adminAuditLog.count(),
+  ]);
+
+  await t.test('a change that is under way when its session is revoked does not commit', async () => {
+    const target = await user('race1');
+    const endings = {
+      revoked: (db, id) => db.adminSession.update({ where: { id }, data: { revokedAt: new Date() } }),
+      'idle for too long': (db, id) => db.adminSession.update({ where: { id }, data: { lastSeenAt: new Date(Date.now() - 31 * 60_000) } }),
+      'password changed': (db) => db.user.update({ where: { id: owner.id }, data: { tokenVersion: { increment: 1 } } }),
+    };
+    for (const [name, end] of Object.entries(endings)) for (const [method, path, body] of await changes(target.id)) {
+      const s = await open('owner');
+      const { id } = await prisma.adminSession.findFirst({ where: { userId: owner.id }, orderBy: { createdAt: 'desc' } });
+      const before = await state(target.id);
+      const release = await hold((db) => end(db, id));
+      const pending = send(method, path, { ...s, body }); // Passes the first check: the ending is not committed yet.
+      await waiting(1);
+      await release();
+      const r = await pending;
+      assert.deepEqual([r.status, r.data.code], [401, 'session_expired'], `${name}: ${path}`);
+      assert.equal(await state(target.id), before, `${name}: ${path}`);
+    }
+  });
+
+  await t.test('the app token is checked again in the same way', async () => {
+    const target = await user('race2');
+    for (const [method, path, body] of await changes(target.id)) {
+      const { tokenVersion } = await prisma.user.findUnique({ where: { id: owner.id } });
+      const before = await state(target.id);
+      const release = await hold((db) => db.user.update({ where: { id: owner.id }, data: { tokenVersion: { increment: 1 } } }));
+      const pending = send(method, path, { ...bearer(owner.id, tokenVersion), body });
+      await waiting(1);
+      await release();
+      assert.equal((await pending).status, 401, path);
+      assert.equal(await state(target.id), before, path);
+    }
+  });
+
+  await t.test('a revocation waits for a change that came first, so nothing commits after it', async () => {
+    const target = await user('race3');
+    const worker = await open('owner');
+    const { id } = await prisma.adminSession.findFirst({ where: { userId: owner.id }, orderBy: { createdAt: 'desc' } });
+    const other = await open('owner');
+    const release = await hold((db) => db.$queryRaw`SELECT id FROM "User" WHERE id = ${target.id} FOR UPDATE`);
+    const change = send('PATCH', `/users/${target.id}/plan`, { ...worker, body: await planBody(target.id) });
+    await waiting(1);
+    let revoked = false;
+    const revoke = send('POST', `/sessions/${id}/revoke`, { ...other, body: why }).then((r) => { revoked = true; return r; });
+    await waiting(2);
+    assert.equal(revoked, false);
+    await release();
+    assert.deepEqual([(await change).status, (await revoke).status], [200, 200]);
+    const { revokedAt } = await prisma.adminSession.findUnique({ where: { id } });
+    assert.ok(revokedAt);
+    assert.equal((await send('PATCH', `/users/${target.id}/plan`, { ...worker, body: await planBody(target.id, 2) })).status, 401);
+  });
+
+  await t.test('two sessions that revoke each other at once do not deadlock, and only one succeeds', async () => {
+    for (let i = 0; i < 5; i++) {
+      const pair = [];
+      for (let n = 0; n < 2; n++) pair.push({ ...await open('owner'), id: (await prisma.adminSession.findFirst({ where: { userId: owner.id }, orderBy: { createdAt: 'desc' } })).id });
+      const [a, b] = pair;
+      const release = await hold((db) => db.$queryRaw`SELECT id FROM "AdminSession" WHERE id IN (${a.id}, ${b.id}) ORDER BY id FOR UPDATE`);
+      const both = [send('POST', `/sessions/${b.id}/revoke`, { ...a, body: why }), send('POST', `/sessions/${a.id}/revoke`, { ...b, body: why })];
+      await waiting(2);
+      await release();
+      assert.deepEqual((await Promise.all(both)).map((r) => r.status).sort(), [200, 401]);
+    }
+  });
+
+  await t.test('test records cannot push live ones out of the account history', async () => {
+    const buyer = await user('history');
+    const at = (minutes) => new Date(Date.now() - minutes * 60_000);
+    const checkout = (mode, i, minutes) => ({ userId: buyer.id, mode, subscriptionId: `${mode}_${i}_${run}`, status: 'STOPPED', paidUntil: at(1), createdAt: at(minutes) });
+    const payment = (mode, i, minutes) => ({ userId: buyer.id, mode, providerPaymentId: `${mode}_${i}_${run}`, plan: 'home', period: 'month', status: 'succeeded', currency: 'LKR', amount: 1, paidAt: at(minutes) });
+    const rows = (make) => [...Array.from({ length: 30 }, (_, i) => make('dodo_test', i, i)), ...Array.from({ length: 3 }, (_, i) => make('dodo_live', i, 1000 + i))];
+    await prisma.proCheckout.createMany({ data: rows(checkout) });
+    await prisma.billingPayment.createMany({ data: rows(payment) });
+    const s = await open('owner');
+    const history = async (query, as = s) => {
+      const { status, data } = await send('GET', `/users/${buyer.id}${query}`, as);
+      assert.equal(status, 200);
+      const tests = (list) => [list.filter((r) => !r.test).length, list.filter((r) => r.test).length];
+      return [data.environment, ...tests(data.subscriptions), ...tests(data.payments), data.billing?.length];
+    };
+    assert.deepEqual(await history(''), ['live', 3, 0, 3, 0, undefined]);
+    assert.deepEqual(await history('?environment=live'), ['live', 3, 0, 3, 0, undefined]);
+    assert.deepEqual(await history('?environment=test'), ['test', 0, 25, 0, 25, undefined]);
+    const { tokenVersion } = await prisma.user.findUnique({ where: { id: owner.id } });
+    assert.deepEqual(await history('', bearer(owner.id, tokenVersion)), [undefined, 3, 25, 3, 25, 28], 'the app keeps seeing both');
+    assert.equal((await send('GET', `/users/${buyer.id}?environment=prod`, s)).status, 400);
+  });
+
   await t.test('settings name what is set without showing any secret', async () => {
     const r = await send('GET', '/settings', await open('owner'));
     assert.equal(r.data.integrations.find((i) => i.id === 'email').on, true);
@@ -186,7 +316,8 @@ test('admin site', { skip: databaseUrl ? false : 'BILLING_TEST_DATABASE_URL is n
   });
 
   await t.test('the app token works until ADMIN_REQUIRE_ACCESS closes that door', async () => {
-    const headers = { Authorization: `Bearer ${signToken({ userId: owner.id, tokenVersion: 0 })}` };
+    const { tokenVersion } = await prisma.user.findUnique({ where: { id: owner.id } });
+    const { headers } = bearer(owner.id, tokenVersion);
     assert.equal((await send('GET', '/users', { headers })).status, 200);
     process.env.ADMIN_REQUIRE_ACCESS = 'true';
     assert.equal((await send('GET', '/users', { headers })).status, 401);
@@ -195,20 +326,23 @@ test('admin site', { skip: databaseUrl ? false : 'BILLING_TEST_DATABASE_URL is n
   });
 
   await t.test('incomplete setup and a misplaced development login fail closed', async () => {
-    const attempt = async (values) => {
+    const attempt = async (values, headers = {}) => {
       const saved = { ...process.env };
       Object.assign(process.env, values);
-      const r = await send('POST', '/session', { origin: process.env.ADMIN_WEB_ORIGIN });
+      // X-Forwarded-For is what a proxy adds. Only the last case comes straight from this machine.
+      const r = await realFetch(`${base}/session`, { method: 'POST', headers: { Origin: process.env.ADMIN_WEB_ORIGIN, ...headers } });
       for (const key of Object.keys(values)) if (key in saved) process.env[key] = saved[key]; else delete process.env[key];
       return r.status;
     };
     assert.equal(await attempt({ CF_ACCESS_AUD: '' }), 503);
     assert.equal(await attempt({ CF_ACCESS_TEAM_DOMAIN: 'evil.example.com' }), 503);
     const dev = { ADMIN_DEV_EMAIL: mail('owner') };
-    const local = { ...dev, ADMIN_WEB_ORIGIN: 'http://localhost:5174' };
+    const local = { ...dev, ADMIN_WEB_ORIGIN: 'http://localhost:5174', NODE_ENV: 'development' };
     assert.equal(await attempt(dev), 401, 'ignored for a public origin');
     assert.equal(await attempt({ ...local, VERCEL: '1' }), 401);
     assert.equal(await attempt({ ...local, NODE_ENV: 'production' }), 401);
+    assert.equal(await attempt({ ...local, NODE_ENV: '' }), 401);
+    assert.equal(await attempt(local, { 'X-Forwarded-For': '203.0.113.9' }), 401, 'a tunnel or reverse proxy');
     assert.equal(await attempt(local), 201);
   });
 });
