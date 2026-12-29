@@ -47,6 +47,12 @@ jobs:
       - run: npm run typecheck --prefix autocare-landing
 
       - run: npm ci --prefix qa
+      - name: Verify Clarity deployment flags
+        run: node --test autocare-landing/tests/clarity.test.mjs
+      - name: Verify opt-in with a mocked Clarity collector
+        run: |
+          NEXT_PUBLIC_CLARITY_PROJECT_ID=mockstage1 npm run build --prefix autocare-landing
+          node autocare-landing/tests/clarity-browser.mjs
       - run: npm test --prefix qa
       - name: Test Chrome against an isolated API and PostgreSQL
         run: npm run browser --prefix qa

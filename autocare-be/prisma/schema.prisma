@@ -421,7 +421,7 @@ model ExperienceConfig {
   id String @id @default("main")
   onboardingEnabled Boolean @default(true)
   checklistEnabled Boolean @default(true)
-  trialEnabled Boolean @default(true)
+  trialEnabled Boolean @default(false)
   trialDays Int @default(30)
   updatedAt DateTime @updatedAt
 }

@@ -4,7 +4,7 @@ import prisma from '../prisma';
 import { authorizeChange } from '../admin/authority';
 import { isSuperAdminEmail } from '../utils/admin';
 
-const defaults = { onboardingEnabled: true, checklistEnabled: true, trialEnabled: true, trialDays: 30 };
+const defaults = { onboardingEnabled: true, checklistEnabled: true, trialEnabled: false, trialDays: 30 };
 const settings = z.object({
   onboardingEnabled: z.boolean(), checklistEnabled: z.boolean(), trialEnabled: z.boolean(),
   trialDays: z.number().int().min(1).max(90), reason: z.string().trim().min(3).max(500),
