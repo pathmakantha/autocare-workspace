@@ -85,7 +85,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             }}
           >
             <Plus size={22} color={c.onPrimary} strokeWidth={2.4} />
-            <AppText variant="bodyStrong" color={c.onPrimary}>
+            <AppText variant="bodyStrong" color={c.onPrimary} maxFontSizeMultiplier={1.2}>
               {t.addRecord}
             </AppText>
           </Pressable>

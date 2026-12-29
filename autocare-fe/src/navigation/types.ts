@@ -38,6 +38,7 @@ export type RootStackParamList = {
   Emergency: undefined;
   Notifications: undefined;
   Help: undefined;
+  Feedback: undefined;
   Privacy: undefined;
   /** Owner-only dashboard; the API refuses everyone not in ADMIN_EMAILS. */
   AdminDashboard: undefined;
@@ -68,6 +69,7 @@ export const TAB_FOR_ROUTE: Partial<Record<keyof RootStackParamList, TabRoute>> 
   Subscription: 'Profile',
   Emergency: 'Profile',
   Help: 'Profile',
+  Feedback: 'Profile',
   Privacy: 'Profile',
   AdminDashboard: 'Profile',
 };
@@ -81,4 +83,5 @@ export const FORM_ROUTES: (keyof RootStackParamList)[] = [
   'ExpenseForm',
   'AddDocument',
   'EditProfile',
+  'Feedback',
 ];

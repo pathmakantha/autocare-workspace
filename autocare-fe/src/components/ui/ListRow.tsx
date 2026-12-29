@@ -16,11 +16,24 @@ export interface ListRowProps {
   title: string;
   subtitle?: string;
   right?: React.ReactNode;
+  /** Status or amount. Sits beside the title when both fit, otherwise on its own line, so the subtitle keeps the full width. */
+  trailing?: React.ReactNode;
   chevron?: boolean;
   onPress?: () => void;
   onLongPress?: () => void;
   divider?: boolean;
   accessibilityHint?: string;
+}
+
+/** A title with a status or amount that drops below it when the two don't fit side by side. */
+export function TitleRow({ children, trailing }: { children: React.ReactNode; trailing?: React.ReactNode }) {
+  if (!trailing) return <>{children}</>;
+  return (
+    <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', columnGap: space[2], rowGap: space[1], marginBottom: space[1] }}>
+      <View style={{ flexShrink: 1, maxWidth: '100%' }}>{children}</View>
+      {trailing}
+    </View>
+  );
 }
 
 /** One row of a grouped list: icon tile, title + subtitle, trailing badge/amount/chevron. */
@@ -30,6 +43,7 @@ export function ListRow({
   title,
   subtitle,
   right,
+  trailing,
   chevron,
   onPress,
   onLongPress,
@@ -41,11 +55,13 @@ export function ListRow({
     <>
       {icon && <IconTile icon={icon} tone={iconTone} />}
       <View style={{ flex: 1, minWidth: 0 }}>
-        <AppText variant="bodyStrong" numberOfLines={2}>
-          {title}
-        </AppText>
+        <TitleRow trailing={trailing}>
+          <AppText variant="bodyStrong">
+            {title}
+          </AppText>
+        </TitleRow>
         {!!subtitle && (
-          <AppText variant="small" color="textMuted" numberOfLines={3}>
+          <AppText variant="small" color="textMuted">
             {subtitle}
           </AppText>
         )}

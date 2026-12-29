@@ -61,9 +61,12 @@ export function BottomBar() {
               variant="caption"
               color={color}
               weight={active ? 'semibold' : 'medium'}
-              numberOfLines={1}
               style={{ fontSize: 12 }}
               maxFontSizeMultiplier={1.2}
+              // A tab is one fifth of the width: shrink a long label, never break the word.
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              minimumFontScale={0.75}
             >
               {(item.shortLabel ?? item.label)(t)}
             </AppText>
