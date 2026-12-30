@@ -199,6 +199,8 @@ test('signed-in wallet loads a private file on demand and opens the saved bytes'
     await pick(page, limit === 1 ? pdf : [image, pdf], limit > 1);
     await expect(text(page, 'PDF')).toBeVisible();
     await text(page, 'Upload document').click();
+    // The list shows a moment before the address changes, and a reload in between reopens the form.
+    await expect(page).not.toHaveURL(/documents\/new/);
     await expect(text(page, pdfName)).toBeVisible();
     await page.reload();
     await expect(text(page, pdfName)).toBeVisible();
