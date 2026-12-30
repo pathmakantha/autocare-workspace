@@ -3,7 +3,7 @@ import { fmt } from '@/i18n/ui';
 import { useAttachmentAllowance } from '@/hooks/useAttachmentAllowance';
 import { useVehicles } from '@/hooks/useVehicles';
 import React, { useMemo, useRef, useState } from 'react';
-import { View } from 'react-native';
+import { Platform, View } from 'react-native';
 import { useNavigation, useRoute, RouteProp } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { CarFront, Upload } from 'lucide-react-native';
@@ -27,6 +27,8 @@ import { EmptyState } from '@/components/ui/Feedback';
 import { useToast } from '@/components/ui/Toast';
 
 type Nav = NativeStackNavigationProp<RootStackParamList>;
+// The web picker can return PDFs; the native image library cannot yet.
+const ALLOW_PDF = Platform.OS === 'web';
 
 export default function AddDocumentScreen() {
   const navigation = useNavigation<Nav>();
@@ -54,6 +56,8 @@ export default function AddDocumentScreen() {
   const [saving, setSaving] = useState(false);
   const [picking, setPicking] = useState(false);
 
+  const formats = ALLOW_PDF ? t.documentFormats : t.receiptFormats;
+
   const vehicleOptions = useMemo(
     () => vehicles.map((v) => ({ value: v.id, label: vehicleDisplayName(v), description: v.registrationNumber })),
     [vehicles]
@@ -66,11 +70,11 @@ export default function AddDocumentScreen() {
     setFileError(null);
     setPicking(true);
     try {
-      const results = await pickImages(available);
+      const results = await pickImages(available, { allowPdf: ALLOW_PDF });
       const picked = results.filter((r): r is PickedFile => typeof r === 'object');
       if (results.includes('permission')) setFileError(t.photoPermission);
       else if (results.includes('count')) setFileError(fmt(t.receiptSelectionLimit, { count: available }));
-      else if (results.includes('type') || results.includes('size')) setFileError(t.receiptFormats);
+      else if (results.includes('type') || results.includes('size')) setFileError(formats);
       if (picked.length) setFiles((prior) => replaceAt === undefined ? [...prior, ...picked]
         : prior.map((file, index) => index === replaceAt ? picked[0] : file));
     } finally {
@@ -150,13 +154,13 @@ export default function AddDocumentScreen() {
           {!!savedCount && <AppText variant="caption" color="textMuted">{fmt(t.receiptAttachedCount, { count: savedCount })}</AppText>}
           {files.map((file, index) => (
             <UploadField key={index} label={fmt(t.receiptPhotoNumber, { count: savedCount + index + 1 })}
-              hint={t.receiptFormats} file={file} onPick={() => pick(index)}
+              hint={formats} file={file} onPick={() => pick(index)}
               onRemove={() => setFiles((prior) => prior.filter((_, i) => index !== i))}
               progress={index === 0 ? progress : null} busy={picking || saving} />
           ))}
           {slots > 0 && (
             <UploadField label={limit > 1 ? t.addDocumentPhotos : documentTypeLabel(type, t)}
-              hint={t.receiptFormats} file={null} onPick={() => pick()} onRemove={() => {}} busy={picking || saving} />
+              hint={formats} file={null} onPick={() => pick()} onRemove={() => {}} busy={picking || saving} />
           )}
         </FieldShell>
         <DateField label={t.expiryDate} value={expiry} onChange={setExpiry} optionalLabel={t.optional} />

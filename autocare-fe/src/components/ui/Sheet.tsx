@@ -3,7 +3,7 @@ import React from 'react';
 import { Modal, Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { X } from 'lucide-react-native';
-import { useTheme } from '@/hooks/useTheme';
+import { OnDarkPanel, useTheme } from '@/hooks/useTheme';
 import { useBreakpoint } from '@/hooks/useBreakpoint';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
 import { elevation, radius, space } from '@/design/tokens';
@@ -28,7 +28,12 @@ export interface SheetProps {
  * Bottom sheet on phones, centred dialog on tablet/desktop. Escape and the backdrop
  * close it; react-native-web's Modal traps focus inside while it is open.
  */
-export function Sheet({ visible, onClose, title, subtitle, children, footer, width = 520, compact = false }: SheetProps) {
+export function Sheet(props: SheetProps) {
+  // A sheet opened from a dark panel still follows the app's theme.
+  return <OnDarkPanel.Provider value={false}><SheetContent {...props} /></OnDarkPanel.Provider>;
+}
+
+function SheetContent({ visible, onClose, title, subtitle, children, footer, width = 520, compact = false }: SheetProps) {
   const { c, dark } = useTheme();
   const { isMobile } = useBreakpoint();
   const reduced = useReducedMotion();

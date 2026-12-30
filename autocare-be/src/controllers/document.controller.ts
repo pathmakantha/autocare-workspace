@@ -2,7 +2,6 @@ import { Request, Response } from 'express';
 import { z } from 'zod';
 import prisma from '../prisma';
 import { attachmentEntitlements, attachmentPolicy } from '../utils/attachmentPolicy';
-import { extractDocumentFields, DocumentType } from '../utils/ocr';
 import {
   documentMimeSchema,
   optionalIsoDate,
@@ -124,12 +123,9 @@ export async function createDocument(req: Request, res: Response) {
     return res.status(400).json({ message: 'File type does not match the declared mimeType' });
   }
 
-  // Run the (currently stubbed) OCR step, then let anything the user already typed on the
-  // review screen take priority over what it comes back with.
-  const extracted = await extractDocumentFields(d.fileData, d.type as DocumentType);
-  const finalExpiry = d.expiry ?? extracted.expiry ?? null;
-  const finalIssuer = d.issuer ?? extracted.issuer ?? null;
-  const finalReference = d.referenceNumber ?? extracted.referenceNumber ?? null;
+  const finalExpiry = d.expiry ?? null;
+  const finalIssuer = d.issuer ?? null;
+  const finalReference = d.referenceNumber ?? null;
 
   if (d.recordId && d.attachmentGroupId) {
     return res.status(400).json({ message: 'A file cannot belong to a service and a separate document group' });

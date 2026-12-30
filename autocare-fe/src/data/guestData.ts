@@ -1,6 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import type { AppDispatch } from '@/redux/store';
-import { GUEST_DATA_STORAGE_KEY } from '@/redux/store';
+import { guestStorage } from '@/redux/store';
 import { continueAsGuest, updateProfileLocal } from '@/redux/slices/authSlice';
 import { setVehicles } from '@/redux/slices/vehicleSlice';
 import { setRecords } from '@/redux/slices/maintenanceSlice';
@@ -16,7 +16,7 @@ import { setExpenses } from '@/redux/slices/expensesSlice';
 export async function enterGuestMode(dispatch: AppDispatch, { onlyIfSaved = false } = {}): Promise<boolean> {
   let saved: any = null;
   try {
-    const raw = await AsyncStorage.getItem(GUEST_DATA_STORAGE_KEY);
+    const raw = await guestStorage.read();
     saved = raw ? JSON.parse(raw) : null;
   } catch {
     saved = null; // corrupt cache: start fresh

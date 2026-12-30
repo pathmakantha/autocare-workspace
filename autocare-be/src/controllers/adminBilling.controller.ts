@@ -26,7 +26,7 @@ const matchesUser = (value: string) => ({ user: { is: { OR: [{ name: contains(va
 
 const subscriptionSelect = {
   id: true, mode: true, status: true, plan: true, period: true, currency: true, subscriptionId: true, providerStatus: true, paidUntil: true,
-  recurringAmount: true, nextBillingAt: true, cancelAtPeriodEnd: true, syncedAt: true, createdAt: true, user: person,
+  recurringAmount: true, nextBillingAt: true, cancelAtPeriodEnd: true, trialEndsAt: true, syncedAt: true, createdAt: true, user: person,
 } as const;
 type SubscriptionRow = Prisma.ProCheckoutGetPayload<{ select: typeof subscriptionSelect }>;
 

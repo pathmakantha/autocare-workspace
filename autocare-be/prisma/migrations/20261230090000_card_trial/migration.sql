@@ -1,0 +1,2 @@
+ALTER TABLE "ProCheckout" ADD COLUMN "trialDays" INTEGER;
+ALTER TABLE "ProCheckout" ADD COLUMN "trialEndsAt" TIMESTAMP(3);

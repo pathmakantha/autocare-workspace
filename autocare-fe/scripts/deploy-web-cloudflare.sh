@@ -17,18 +17,26 @@ fi
 # The measurement ID is public (it ships in every page), so the default lives here.
 GA_ID="${GA_ID:-G-Y7VH3QPYKF}"
 [ "$GA_ID" = off ] && GA_ID=
-# Microsoft Clarity project ID, also public. CLARITY_PROJECT_ID=off disables recordings.
-CLARITY_ID="${CLARITY_PROJECT_ID:-zywu5tfhms}"
+# Microsoft Clarity recordings are off unless a project ID is given. The IDs are public, but
+# staging must use its own project, so test visits never mix with real ones.
+CLARITY_ID="${CLARITY_PROJECT_ID:-}"
 [ "$CLARITY_ID" = off ] && CLARITY_ID=
+STAGING_CLARITY_ID="${STAGING_CLARITY_PROJECT_ID:-}"
 case "${1:-}" in
   --staging)
     export NEXT_PUBLIC_SITE_URL=https://stag.riyalog.com
+    export EXPO_PUBLIC_LITE_SANDBOX=1
     export EXPO_PUBLIC_CAR_STUDIO=1
+    export NEXT_PUBLIC_TERMS_PREVIEW=1
     export NEXT_PUBLIC_PLANS_PREVIEW=1
     export EXPO_PUBLIC_PLANS_PREVIEW=1
     export NEXT_PUBLIC_GA_MEASUREMENT_ID=
     export EXPO_PUBLIC_GA_MEASUREMENT_ID=
-    export NEXT_PUBLIC_CLARITY_PROJECT_ID=
+    if [ -n "$STAGING_CLARITY_ID" ] && { [ "$STAGING_CLARITY_ID" = "$CLARITY_ID" ] || [ "$STAGING_CLARITY_ID" = zywu5tfhms ]; }; then
+      echo "Staging requires its own Clarity project." >&2
+      exit 1
+    fi
+    export NEXT_PUBLIC_CLARITY_PROJECT_ID="$STAGING_CLARITY_ID"
     export EXPO_PUBLIC_CLARITY_PROJECT_ID=
     export NEXT_PUBLIC_CONTACT_API_URL="${STAGING_CONTACT_API_URL:-https://stag.riyalog.com/api}"
     export EXPO_PUBLIC_API_URL="${STAGING_API_URL:-https://stag.riyalog.com/api}"
@@ -39,13 +47,14 @@ case "${1:-}" in
     ;;
   --preview|--build-only|"")
     export EXPO_PUBLIC_CAR_STUDIO=0
-    # Production shows the same plans as staging (Home Plus, Business, annual pricing, Terms).
+    # Pricing previews remain; the draft Terms link appears only on staging.
+    export NEXT_PUBLIC_TERMS_PREVIEW=0
     export NEXT_PUBLIC_PLANS_PREVIEW=1
     export EXPO_PUBLIC_PLANS_PREVIEW=1
     export NEXT_PUBLIC_GA_MEASUREMENT_ID="$GA_ID"
     export EXPO_PUBLIC_GA_MEASUREMENT_ID="$GA_ID"
     export NEXT_PUBLIC_CLARITY_PROJECT_ID="$CLARITY_ID"
-    export EXPO_PUBLIC_CLARITY_PROJECT_ID="$CLARITY_ID"
+    export EXPO_PUBLIC_CLARITY_PROJECT_ID=
     if [ -n "$GA_ID" ]; then echo "Google Analytics: $GA_ID"; else echo "Google Analytics: off (no measurement ID)"; fi
     ;;
   *) echo "Unknown deploy option: $1" >&2; exit 1 ;;

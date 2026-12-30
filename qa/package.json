@@ -1,0 +1,13 @@
+{
+  "name": "riyalog-qa",
+  "private": true,
+  "scripts": {
+    "test": "node --experimental-strip-types --test ../autocare-fe/tests/*.test.mjs ../autocare-be/tests/*.test.mjs *.test.mjs",
+    "browser": "playwright test",
+    "staging": "node staging-pages.mjs && RIYALOG_STAGING=1 QA_CHROME=chrome playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.66.0",
+    "pdf-lib": "1.17.1"
+  }
+}

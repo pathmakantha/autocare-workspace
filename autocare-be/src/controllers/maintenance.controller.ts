@@ -19,7 +19,7 @@ export const SERVICE_CATEGORIES = [
 // Bounded on every axis: free text has a ceiling, and the numbers have to be finite
 // and in a plausible range before they reach the database or the cost analytics that
 // sum them up.
-const recordSchema = z.object({
+export const recordSchema = z.object({
   serviceType: boundedString(60),
   serviceDate: isoDateSchema,
   mileage: z.number().int().nonnegative().max(10_000_000),

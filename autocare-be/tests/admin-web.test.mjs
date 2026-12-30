@@ -38,7 +38,7 @@ const access = (email, { key = good.privateKey, kid = 'k1', ...options } = {}) =
   jwt.sign(email ? { email } : { common_name: 'service' }, key, { algorithm: 'RS256', keyid: kid, issuer: ISSUER, audience: [AUD], expiresIn: '5m', ...options });
 
 test('admin site', { skip: databaseUrl ? false : 'BILLING_TEST_DATABASE_URL is not set' }, async (t) => {
-  execFileSync('npx', ['prisma', 'migrate', 'deploy'], { stdio: 'pipe', env: process.env });
+  execFileSync(process.execPath, [require.resolve('prisma/build/index.js'), 'migrate', 'deploy'], { cwd: new URL('../', import.meta.url), stdio: 'pipe', env: process.env });
   const prisma = require('../dist/prisma.js').default;
   const { signToken } = require('../dist/utils/jwt.js');
   const server = require('../dist/app.js').createApp().listen(0, '127.0.0.1');
@@ -238,8 +238,8 @@ test('admin site', { skip: databaseUrl ? false : 'BILLING_TEST_DATABASE_URL is n
   };
   /** Everything a refused change could have touched. */
   const state = async (id) => JSON.stringify([
-    await prisma.user.findUnique({ where: { id } }), await prisma.planConfig.findMany(), await prisma.passwordResetCode.count(),
-    await prisma.billingEvent.findMany({ orderBy: { id: 'asc' } }), await prisma.adminAuditLog.count(),
+    await prisma.user.findUnique({ where: { id } }), await prisma.planConfig.findMany({ orderBy: { id: 'asc' } }), await prisma.passwordResetCode.count(),
+    await prisma.billingEvent.findMany({ orderBy: [{ mode: 'asc' }, { id: 'asc' }] }), await prisma.adminAuditLog.count(),
   ]);
 
   await t.test('a change that is under way when its session is revoked does not commit', async () => {

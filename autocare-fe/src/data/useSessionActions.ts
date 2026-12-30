@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import apiClient from '@/api/client';
 import { useAppDispatch } from '@/redux/hooks';
-import { GUEST_DATA_STORAGE_KEY } from '@/redux/store';
+import { guestStorage } from '@/redux/store';
 import { logout } from '@/redux/slices/authSlice';
 import { clearVehicles } from '@/redux/slices/vehicleSlice';
 import { clearRecords } from '@/redux/slices/maintenanceSlice';
@@ -51,7 +51,7 @@ export function useSessionActions() {
       },
       async resetGuest() {
         clearLocal();
-        await AsyncStorage.removeItem(GUEST_DATA_STORAGE_KEY);
+        await guestStorage.remove();
       },
     };
   }, [dispatch]);
