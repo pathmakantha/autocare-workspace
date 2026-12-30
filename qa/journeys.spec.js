@@ -121,12 +121,15 @@ async function roomForRequests(request) {
   await new Promise((resolve) => setTimeout(resolve, wait));
 }
 
+let accounts = 0;
 async function withAccount(request, run) {
   await roomForRequests(request);
   const password = randomUUID() + 'Q!9';
   const email = 'riyalog-qa-' + randomUUID() + '@example.invalid';
   const registration = await request.post(api + '/auth/register', {
     data: { name: 'QA Disposable', email, password }, maxRedirects: 0,
+    // Sign-ups are limited per address. The disposable local API sees each account from its own one.
+    headers: staging ? {} : { 'X-Forwarded-For': '10.0.0.' + ++accounts },
   });
   expect(registration.status()).toBe(201);
   const { token, user } = await registration.json();
