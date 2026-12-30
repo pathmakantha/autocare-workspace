@@ -1050,6 +1050,7 @@ html[lang='ta'] .chapter-title {
   display: grid;
   grid-template-columns: minmax(0, 1.05fr) repeat(3, minmax(0, 1fr));
   grid-template-areas:
+    'intro scan scan scan'
     'intro service service reminders'
     'intro documents fuel expenses';
   gap: 18px;
@@ -1106,8 +1107,14 @@ html[lang='ta'] .chapter-title {
   color: #fff;
   box-shadow: none;
 }
+.bento-scan {
+  grid-area: scan;
+}
 .bento-service {
   grid-area: service;
+}
+.bento-scan,
+.bento-service {
   grid-template-columns: minmax(0, 1fr) auto;
   grid-template-rows: none;
   gap: 24px;
@@ -1138,6 +1145,7 @@ html[lang='ta'] .chapter-title {
 .is-dark .bento-text p {
   color: #c4d6ee;
 }
+.bento-scan .bento-text,
 .bento-service .bento-text {
   align-self: center;
 }
@@ -1145,6 +1153,10 @@ html[lang='ta'] .chapter-title {
   align-self: end;
   justify-self: center;
   margin: 20px 0 -46%;
+}
+.bento-scan .bento-shot {
+  display: flex;
+  gap: 18px;
 }
 .bento-shot .phone {
   --pw: clamp(180px, 14vw, 220px);
@@ -1380,6 +1392,7 @@ html[lang='ta'] .chapter-title {
     grid-area: auto;
   }
   .bento-intro,
+  .bento-scan,
   .bento-service {
     grid-column: 1 / -1;
   }
@@ -1422,8 +1435,13 @@ html[lang='ta'] .chapter-title {
   .bento {
     grid-template-columns: minmax(0, 1fr);
   }
+  .bento-scan,
   .bento-service {
     grid-template-columns: minmax(0, 1fr);
+  }
+  /* One phone fits a narrow card. */
+  .bento-scan .phone + .phone {
+    display: none;
   }
 }
 
