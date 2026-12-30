@@ -34,7 +34,7 @@ function displayReading(gray, w, h) {
   const digits = {1110111:'0', '0010010':'1', '1011101':'2', '1011011':'3', '0111010':'4',
     '1101011':'5', '1101111':'6', '1010010':'7', '1111111':'8', '1111011':'9'};
   const answers = new Map();
-  for (const slope of [-.75,-.5,-.25,0,.25,.5,.75]) for(const lean of [-.3,-.15,0,.15,.3]) {
+  for (const slope of [-.75,-.625,-.5,-.375,-.25,-.125,0,.125,.25,.375,.5,.625,.75]) for(const lean of [-.3,-.15,0,.15,.3]) {
     const found=[];
     for(const g of glyphs) {
       const pts=Array.from(g.pixels,p=>{const x=p%w,y=Math.floor(p/w),v=y-slope*x;return [x-lean*v,v]});

@@ -84,3 +84,59 @@ test('guest effects stay separate and reject conflicting data', () => {
   assert.throws(() => guestResult(v, { ...meta, kind: 'meter', mileage: 112, expectedMileage: 90 }, []), /conflict/);
   assert.equal(v.mileage, 100);
 });
+
+test('digital display digits are read at in-between tilts', () => {
+  const vm = require('node:vm');
+  const source = require('node:fs').readFileSync(require('node:path').join(__dirname, '../scripts/display-reader.js'), 'utf8');
+  const context = vm.createContext({});
+  vm.runInContext(source, context);
+  const [w, h] = [400, 300];
+  const sevenSegments = { 2: 'abged', 3: 'abgcd', 5: 'afgcd' };
+  // Segment ends in a 20 x 40 digit box, trimmed so neighbouring segments stay apart.
+  const ends = { a: [2, 0, 18, 0], b: [20, 2, 20, 18], c: [20, 22, 20, 38], d: [2, 40, 18, 40], e: [0, 22, 0, 38], f: [0, 2, 0, 18], g: [2, 20, 18, 20] };
+  for (const degrees of [-20, 0, 20]) {
+    const gray = new Uint8Array(w * h).fill(170);
+    const angle = (degrees * Math.PI) / 180;
+    [...'3523'].forEach((digit, i) => {
+      for (const s of sevenSegments[digit]) {
+        const [x1, y1, x2, y2] = ends[s];
+        for (let t = 0; t <= 1; t += 0.02) {
+          const x = x1 + (x2 - x1) * t + i * 34 - 61, y = y1 + (y2 - y1) * t - 20;
+          const px = Math.round(w / 2 + x * Math.cos(angle) - y * Math.sin(angle));
+          const py = Math.round(h / 2 + x * Math.sin(angle) + y * Math.cos(angle));
+          for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) gray[(py + dy) * w + px + dx] = 30;
+        }
+      }
+    });
+    const hit = context.displayReading(gray, w, h);
+    assert.equal(hit?.value, '3523', degrees + ' degrees');
+  }
+});
+
+test('the printed expiry month checks and orders revenue licence dates', () => {
+  const licence = (...lines) => parse('Vehicle Revenue Licence', ...lines);
+  assert.equal(licence('MAR 2028', 'Validity Period:', '15-03-2027 To 14:03 2028').date, '2028-03-14');
+  assert.equal(licence('MAR 2028', 'BLN To 1403 2028 -').date, '2028-03-14');
+  assert.equal(licence('MAR 2028', 'To 1404 2028').date, '');
+  assert.equal(licence('To 1403 2028').date, '');
+  assert.equal(licence('A12 APR 2027', 'Valid to 03/04/2027').date, '2027-04-03');
+  assert.equal(licence('MAR 2028', 'To 14-03-2022').date, '');
+  assert.equal(licence('MAR 2028', 'Signature & Date', '02-03-2027').date, '');
+  assert.equal(licence('To 14:03 2028').plate, '');
+  assert.equal(parse('Validity Period: VET Number:', 'Unladen/Gross Weight: 900 kg').kind, 'licence');
+});
+
+test('a workshop invoice and an insurance certificate are not misread', () => {
+  const bill = (...lines) => parse('INVOICE', 'Lubricant service', 'Oil filter 2,150.00', ...lines);
+  assert.equal(bill('GRAND TOTAL 7,300').cost, '');
+  assert.equal(bill('GRAND TOTAL 17,300.50').cost, '17300.50');
+  assert.equal(parse('Service invoice', 'Grand total 7,300').cost, '7300');
+  assert.equal(bill('Reg WPABC-1234').plate, 'WP ABC-1234');
+  assert.deepEqual(bill('MODEL MILEAGE / HOURS', '4711 COROLLA XYZ22-B').readings, []);
+  assert.equal(bill('MODEL MILEAGE / HOURS', '4711 COROLLA 91250 km').mileage, '91250');
+  assert.equal(bill('Reg SPC-1234').plate, 'SPC-1234');
+  assert.equal(
+    parse('Certificate of Insurance', 'Period of Cover 01-02-2027 to 31-01-2028', 'holder of a driving license').kind,
+    undefined
+  );
+});

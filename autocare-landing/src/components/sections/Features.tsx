@@ -6,8 +6,9 @@ import { LOCALES, LOCALE_NAMES, type Dict, type Locale } from '@/i18n';
 import { RevealText } from '../RevealText';
 import { Phone, type Screen } from '../Phone';
 
-/** One card per feature (the fifth item is the languages, shown as the switcher). */
-const CARDS: { area: string; screen: Screen; dark?: boolean }[] = [
+/** One card per feature (the last item is the languages, shown as the switcher). */
+const CARDS: { area: string; screen: Screen; second?: Screen; dark?: boolean }[] = [
+  { area: 'scan', screen: 'scan', second: 'scan-details' },
   { area: 'service', screen: 'vehicle', dark: true },
   { area: 'reminders', screen: 'reminders' },
   { area: 'documents', screen: 'documents' },
@@ -16,7 +17,7 @@ const CARDS: { area: string; screen: Screen; dark?: boolean }[] = [
 ];
 
 /**
- * Features as a bento: the heading and a working language switcher on the left, five
+ * Features as a bento: the heading and a working language switcher on the left, six
  * cards on the right, each with its real screen rising out of the bottom. The cards
  * arrive in order; on desktop each screen slides up within its card as it scrolls past.
  */
@@ -74,6 +75,7 @@ export function Features({ t, lang }: { t: Dict; lang: Locale }) {
             </div>
             <div className="bento-shot">
               <Phone t={t} lang={lang} screen={c.screen} sizes="(max-width: 1023px) 60vw, 260px" />
+              {c.second && <Phone t={t} lang={lang} screen={c.second} sizes="(max-width: 1023px) 60vw, 260px" />}
             </div>
           </article>
         ))}

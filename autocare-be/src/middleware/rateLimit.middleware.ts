@@ -21,10 +21,10 @@ function limiter(windowMs: number, max: number, keyByEmail = false) {
     skipSuccessfulRequests: false,
     keyGenerator: keyByEmail
       ? (req: Request) => {
-          // Bucket per (IP, email) so one attacker cycling addresses can't lock out a
-          // shared NAT, while repeated attempts on a single account are still capped.
-          const email = typeof req.body?.email === 'string' ? req.body.email.toLowerCase() : '';
-          return `${ipKeyGenerator(req.ip ?? '')}:${email}`;
+          // A separate account bucket stops guesses spread over many IPs. A
+          // second, IP-wide limiter stops one IP cycling through many accounts.
+          const email = typeof req.body?.email === 'string' ? req.body.email.trim().toLowerCase() : '';
+          return email ? `email:${email}` : `ip:${ipKeyGenerator(req.ip ?? '')}`;
         }
       : (req: Request) => ipKeyGenerator(req.ip ?? ''),
   });
@@ -34,12 +34,13 @@ function limiter(windowMs: number, max: number, keyByEmail = false) {
 export const globalLimiter = limiter(60_000, 300);
 
 /** Credential endpoints: the ones worth brute-forcing. */
-export const loginLimiter = limiter(15 * 60_000, 10, true);
+export const loginLimiter = [limiter(15 * 60_000, 30), limiter(15 * 60_000, 10, true)];
+export const credentialIpLimiter = limiter(15 * 60_000, 30);
 export const registerLimiter = limiter(60 * 60_000, 5);
 
 /** Reset code request + verification. The 6-digit code space is only a million wide. */
-export const forgotPasswordLimiter = limiter(60 * 60_000, 5, true);
-export const verifyCodeLimiter = limiter(15 * 60_000, 10, true);
+export const forgotPasswordLimiter = [limiter(60 * 60_000, 20), limiter(60 * 60_000, 5, true)];
+export const verifyCodeLimiter = [limiter(15 * 60_000, 30), limiter(15 * 60_000, 10, true)];
 export const resetPasswordLimiter = limiter(60 * 60_000, 10);
 
 /** Document upload: each request can carry several megabytes. */
@@ -58,6 +59,15 @@ export const adminSignInLimiter = limiter(15 * 60_000, 30);
 
 /** Starting, refreshing or cancelling a subscription: each one calls the payment provider. */
 export const billingLimiter = limiter(15 * 60_000, 40);
+/** A signed-in account cannot evade its provider-call budget by changing IPs. */
+export const billingAccountLimiter = rateLimit({
+  windowMs: 15 * 60_000,
+  limit: 20,
+  standardHeaders: 'draft-7',
+  legacyHeaders: false,
+  message: tooMany,
+  keyGenerator: (req: Request) => req.userId ?? `ip:${ipKeyGenerator(req.ip ?? '')}`,
+});
 
 /** App feedback is open to guests, so cap how much one address can store. */
 export const feedbackLimiter = limiter(60 * 60_000, 10);

@@ -211,7 +211,8 @@ export function Header({ t, lang, localeLinks }: { t: Dict; lang: Locale; locale
               </a>
             </div>
             <ul className="mega-grid">
-              {t.features.items.map((f, i) => (
+              {/* The last item is the languages, already in the header's own switcher. */}
+              {t.features.items.slice(0, -1).map((f, i) => (
                 <motion.li
                   key={f.title}
                   initial={{ opacity: 0, y: 10 }}

@@ -29,7 +29,7 @@ function dateOptions(text: string) {
     const day = [y, ...[m, d].map((n) => String(n).padStart(2, '0'))].join('-');
     if (validDay(day)) days.push(day);
   }
-  for (const m of text.matchAll(/\b(\d{4}|\d{1,2})[./ -]([a-z]{3,9}|\d{1,2})[./ ,\-]+(\d{4}|\d{1,2})\b/gi)) {
+  for (const m of text.matchAll(/\b(\d{4}|\d{1,2})[./: -]{1,2}([a-z]{3,9}|\d{1,2})[./: ,\-]+(\d{4}|\d{1,2})\b/gi)) {
     const a = Number(m[1]),
       b = Number(m[2]) || months.indexOf(m[2].slice(0, 3).toLowerCase()) + 1,
       c = Number(m[3]);
@@ -56,7 +56,10 @@ const priceLabel =
 export function recognize(lines: Line[], forced?: ScanKind) {
   const text = lines.map((l) => l.text).join('\n');
   const personal = /driv(?:ing|er'?s?)\s+licen[sc]e|රියදුරු\s+බලපත්‍?ර|சாரதி அனுமதி|ஓட்டுநர் உரிமம்/i.test(text);
-  const revenue = /(?:revenue|motor (?:car|vehicle))\s+licen[sc]e|ආදායම්?\s+බලපත්‍?ර|வருமான (?:அனுமதி|வரி)/i.test(text);
+  const revenue =
+    /(?:revenue|motor (?:car|vehicle))\s+licen[sc]e|ආදායම්?\s+බලපත්‍?ර|வருமான (?:அனுமதி|வரி)/i.test(text) ||
+    // The other printed labels identify a Sri Lankan licence whose title was misread.
+    (/validity period/i.test(text) && /unladen|number of seats|vehicle owner/i.test(text));
   const categories = (Object.keys(labels) as ServiceCategory[]).filter((k) => labels[k]!.test(text));
   const bill =
     /service (invoice|bill|date|receipt|record)|job (card|sheet)|සේවා බිල|சேவை ரசீது/i.test(text) ||
@@ -65,8 +68,10 @@ export function recognize(lines: Line[], forced?: ScanKind) {
   const bareDisplay = /^\s*\d{4,7}\s*$/.test(text);
   const isOther = /insurance|emission|certificate of registration|රක්ෂණ|காப்பீடு/i.test(text);
   const candidates: ScanKind[] = [];
-  if (personal) candidates.push('driver');
-  if (revenue) candidates.push('licence');
+  // Insurance certificates mention driving licences in their conditions.
+  const policy = /certificate of insurance|period of cover|policy (?:number|no\b|holder)/i.test(text);
+  if (personal && !policy) candidates.push('driver');
+  if (revenue && !policy) candidates.push('licence');
   if (bill) candidates.push('service');
   if (!candidates.length && !isOther && (bareDisplay || odo.test(text) || /\d\s*(km|mi)\b(?!\s*\/)/i.test(text)))
     candidates.push('meter');
@@ -79,6 +84,7 @@ export function recognize(lines: Line[], forced?: ScanKind) {
     nextKm = '',
     currency = '';
   const isLicence = kind === 'licence' || kind === 'driver';
+  const cents = /\d,\d{3}\.\d\d\b/.test(text);
   for (const [i, line] of lines.entries()) {
     const s = line.text;
     const previous = lines[i - 1]?.text ?? '';
@@ -105,7 +111,8 @@ export function recognize(lines: Line[], forced?: ScanKind) {
     ) {
       const after = s.slice(s.search(priceLabel)).match(money);
       const price = after?.[after.length - 1]?.replace(/,/g, '');
-      if (price && +price <= 100_000_000) {
+      // A total without cents on a bill that prints them has lost digits.
+      if (price && +price <= 100_000_000 && (price.includes('.') || !cents)) {
         prices.push(price);
         currency = s.match(/\b(?:LKR|EUR|USD|INR|GBP|AUD|CAD|AED)\b|[$€£]/i)?.[0].toUpperCase() ?? '';
         sources.cost = line;
@@ -113,7 +120,8 @@ export function recognize(lines: Line[], forced?: ScanKind) {
     }
     if (kind !== 'meter' && kind !== 'service') continue;
     const marker = odo.exec(s);
-    const labelledAbove = odo.test(previous) && !/\d{2}/.test(previous);
+    // A heading above a whole table row does not say which number is the reading.
+    const labelledAbove = odo.test(previous) && !/\d{2}/.test(previous) && s.match(/\d[\d,]*/g)?.length === 1;
     const segment = marker ? s.slice(marker.index + marker[0].length).split(/trip|range|next service|fuel/i)[0] : s;
     const isNext =
       (next.test(s) && (!marker || next.test(s.slice(0, marker.index)))) ||
@@ -141,6 +149,23 @@ export function recognize(lines: Line[], forced?: ScanKind) {
       sources.mileage = bareDisplay ? { ...line, confidence: 0 } : line;
     }
   }
+  // Revenue licences print the expiry month in large type. It settles day and month
+  // order, and a date that disagrees with it was misread.
+  const heading = kind === 'licence' && text.match(/^\W*(?:\S+\s+)?(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s+(20\d\d)\b/im);
+  if (heading) {
+    // Faint separators are often lost, as in "To 1403 2028".
+    if (!dates.length) {
+      const joined = lines.find((l) => /\bto\s+\d{4}\W{0,3}20\d\d\b/i.test(l.text));
+      const [, d, m, y] = joined?.text.match(/\bto\s+(\d\d)(\d\d)\W{0,3}(20\d\d)\b/i) ?? [];
+      if (joined && validDay([y, m, d].join('-'))) {
+        dates.push([y, m, d].join('-'));
+        sources.date = joined;
+      }
+    }
+    const month = heading[2] + '-' + String(months.indexOf(heading[1].toLowerCase()) + 1).padStart(2, '0');
+    dates.splice(0, dates.length, ...dates.filter((d) => d.startsWith(month)));
+    if (!dates.length) delete sources.date;
+  }
   // A date such as 31-12-2027 can look like an older numeric registration.
   const plateText = lines
     .filter((l) => !dateOptions(l.text).length && !odo.test(l.text) && !priceLabel.test(l.text))
@@ -151,10 +176,12 @@ export function recognize(lines: Line[], forced?: ScanKind) {
     kind === 'driver' || kind === 'meter'
       ? ''
       : (plateText
-          .match(/\b(?:(?:WP|CP|SP|NP|EP|NW|NC|UP|SG)[ -]+)?[A-Z]{2,3}[ -]?\d{4}\b|\b\d{2,3}[- ](?:ශ්‍රී )?\d{4}\b/g)
+          .match(/\b(?:(?:WP|CP|SP|NP|EP|NW|NC|UP|SG)[ -]*)?[A-Z]{2,3}[ -]?\d{4}\b|\b\d{2,3}[- ](?:ශ්‍රී )?\d{4}\b/g)
           ?.find(
-            (v) => !/^(?:JAN|FEB|MAR|APR|MAY|JUN|JUL|AUG|SEP|OCT|NOV|DEC|LKR|ODO|KM|INV|NO|RS|EXP|TO)[ -]?\d/i.test(v)
-          ) ?? '');
+            (v) => !/^(?:JAN|FEB|MAR|APR|MAY|JUN|JUL|AUG|SEP|OCT|NOV|DEC|LKR|ODO|KM|INV|NO|RS|EXP|TO|OF)[ -]?\d/i.test(v)
+          )
+          // Workshop systems often print the province without a space.
+          ?.replace(/^(WP|CP|SP|NP|EP|NW|NC|UP|SG)(?=[A-Z]{2,3}[ -]?\d)/, '$1 ') ?? '');
   const garage = lines.find((l) =>
     /garage|motors|workshop|auto (service|care)|service (centre|center)|ගරාජ|கராஜ்/i.test(l.text)
   )?.text;

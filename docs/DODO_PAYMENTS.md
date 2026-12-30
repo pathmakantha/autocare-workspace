@@ -138,6 +138,15 @@ and charges the Home monthly price when the trial ends, then every month until t
   at any time.
 - Trials are not counted in monthly recurring income.
 
+The one-trial rule is per account, not per person or card. Registration does not verify
+email ownership; a new address or a deleted and recreated account can request another
+trial. The API limits provider-facing actions by both IP and account, but the in-process
+counters are not a cross-instance fraud barrier. Monitor repeated trial creation,
+cancellations and failed renewals in test mode before enabling live trials. Add verified
+email and a privacy-reviewed repeat-identity control before claiming a one-per-person
+rule. Do not enable a provider option that turns repeat trials into immediate paid
+purchases while our confirmation page promises LKR 0 today.
+
 Migration `20261230090000_card_trial` adds two empty columns to `ProCheckout`. Apply it before the API.
 
 ## How access is decided
