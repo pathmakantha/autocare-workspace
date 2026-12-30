@@ -238,8 +238,8 @@ test('admin site', { skip: databaseUrl ? false : 'BILLING_TEST_DATABASE_URL is n
   };
   /** Everything a refused change could have touched. */
   const state = async (id) => JSON.stringify([
-    await prisma.user.findUnique({ where: { id } }), await prisma.planConfig.findMany(), await prisma.passwordResetCode.count(),
-    await prisma.billingEvent.findMany({ orderBy: { id: 'asc' } }), await prisma.adminAuditLog.count(),
+    await prisma.user.findUnique({ where: { id } }), await prisma.planConfig.findMany({ orderBy: { id: 'asc' } }), await prisma.passwordResetCode.count(),
+    await prisma.billingEvent.findMany({ orderBy: [{ mode: 'asc' }, { id: 'asc' }] }), await prisma.adminAuditLog.count(),
   ]);
 
   await t.test('a change that is under way when its session is revoked does not commit', async () => {
