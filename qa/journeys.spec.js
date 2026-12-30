@@ -308,6 +308,7 @@ test('a free trial takes a card first, renews by itself and can move to a paid p
     status = trialing;
     await page.goto('/profile/plan?payment=returned');
     await expect(page.getByText(/^Free trial until .* Then LKR 590 per month, renewed automatically/)).toBeVisible();
+    await text(page, 'Yearly').click();
     await expect(page.getByRole('button', { name: 'Start Home (Yearly) now' })).toBeVisible();
     await page.getByRole('button', { name: 'Start Home Plus (Yearly) now' }).click();
     const confirmation = page.getByRole('dialog', { name: 'Start Home Plus (Yearly) now' });
@@ -320,6 +321,7 @@ test('a free trial takes a card first, renews by itself and can move to a paid p
     status = { ...trialing, blocked: null, subscription: { ...trialing.subscription, renews: false } };
     await page.goto('/profile/plan');
     await expect(page.getByText(/It will not renew and you will not be charged/)).toBeVisible();
+    await text(page, 'Yearly').click();
     for (const name of ['Resume renewal', 'Choose Home yearly', 'Choose Home Plus yearly']) {
       await expect(page.getByRole('button', { name })).toBeVisible();
     }
@@ -327,6 +329,7 @@ test('a free trial takes a card first, renews by itself and can move to a paid p
     status = { ...free, trialOffer: null, trialUntil: until, accessUntil: until };
     await page.reload();
     await expect(page.getByText(/You can move to a paid plan now/)).toBeVisible();
+    await text(page, 'Yearly').click();
     await expect(page.getByRole('button', { name: 'Choose Home yearly' })).toBeVisible();
   });
 });
