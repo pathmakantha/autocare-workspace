@@ -1,0 +1,38 @@
+name: PR promotion order
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, edited, ready_for_review]
+permissions:
+  contents: read
+jobs:
+  promotion-order:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check source and target branches
+        env:
+          HEAD_BRANCH: ${{ github.event.pull_request.head.ref }}
+          BASE_BRANCH: ${{ github.event.pull_request.base.ref }}
+          HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+          BASE_REPO: ${{ github.repository }}
+        run: |
+          case "$BASE_BRANCH" in
+            dev)
+              case "$HEAD_BRANCH" in
+                dev|staging|prod|main)
+                  echo "::error::Use a feature branch for a PR into dev."
+                  exit 1 ;;
+              esac ;;
+            staging)
+              if [[ "$HEAD_BRANCH" != dev || "$HEAD_REPO" != "$BASE_REPO" ]]; then
+                echo "::error::Only dev may be merged into staging."
+                exit 1
+              fi ;;
+            prod)
+              if [[ "$HEAD_BRANCH" != staging || "$HEAD_REPO" != "$BASE_REPO" ]]; then
+                echo "::error::Only staging may be merged into prod."
+                exit 1
+              fi ;;
+            *)
+              echo "::error::PR targets must follow feature -> dev -> staging -> prod."
+              exit 1 ;;
+          esac
