@@ -2,6 +2,8 @@ import * as Picker from 'expo-image-picker';
 import * as Files from 'expo-file-system';
 import { manipulateAsync, SaveFormat, type Action } from 'expo-image-manipulator';
 import { Platform } from 'react-native';
+import { isHeicSelection } from '../components/ui/pickImage.types';
+import { decodable } from './decodable';
 
 export type Photo = { uri: string; base64: string; width: number; height: number };
 export type Crop = { originX: number; originY: number; width: number; height: number };
@@ -37,7 +39,7 @@ async function chooseWeb(camera: boolean): Promise<Photo | null> {
   const file = await new Promise<File | undefined>((resolve) => {
     const input = document.createElement('input');
     input.type = 'file';
-    input.accept = 'image/jpeg,image/png,image/webp,image/heic,image/heif';
+    input.accept = 'image/jpeg,image/png,image/webp,image/heic,image/heif,.heic,.heif';
     if (camera) input.setAttribute('capture', 'environment');
     input.hidden = true;
     document.body.appendChild(input);
@@ -60,8 +62,9 @@ async function chooseWeb(camera: boolean): Promise<Photo | null> {
     }
   });
   if (!file) return null;
-  if (file.size > 16 * 1024 * 1024 || !/^image\/(?:jpeg|png|webp|hei[cf])$/i.test(file.type)) throw Error('size');
-  const uri = URL.createObjectURL(file);
+  const readable = /^image\/(?:jpeg|png|webp)$/i.test(file.type) || isHeicSelection(file.type.toLowerCase(), file.name);
+  if (file.size > 16 * 1024 * 1024 || !readable) throw Error('size');
+  const uri = URL.createObjectURL(await decodable(file));
   try {
     const img = new Image();
     img.src = uri;

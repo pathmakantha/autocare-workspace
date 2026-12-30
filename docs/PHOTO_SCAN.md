@@ -19,7 +19,7 @@ Open **Add record** from Home, the floating button or the sidebar. Choose one im
 
 ## Verification
 
-Run `yarn typecheck` and `yarn test` in each project. Frontend tests read six synthetic JPEGs through the packaged engine, including bilingual licence headings. The backend database test is opt-in. With both projects installed and the backend built, point the following command at a migrated disposable local PostgreSQL database, with no production data.
+Run `yarn typecheck` and `yarn test:scan` in each project. Frontend tests read six synthetic JPEGs through the packaged engine, including bilingual licence headings. The backend database test is opt-in. With both projects installed and the backend built, point the following command at a migrated disposable local PostgreSQL database, with no production data.
 
 ```sh
 DATABASE_URL="$LOCAL_TEST_URL" DATABASE_URL_UNPOOLED="$LOCAL_TEST_URL" SCAN_TEST_DATABASE_URL="$LOCAL_TEST_URL" \
