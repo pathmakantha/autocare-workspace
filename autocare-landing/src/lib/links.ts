@@ -2,6 +2,7 @@ import { APP_URL } from './media';
 
 /** Links into the AutoCare web app (same address by default). The app reads ?start= to open sign-up or sign-in. */
 export const appLinks = {
+  open: (lang: string) => `${APP_URL}/app?lang=${lang}`,
   /** The app opens in the language of the page the visitor came from (first visit only). */
   signUp: (lang: string) => `${APP_URL}/sign-in?start=signup&lang=${lang}`,
   plan: (lang: string) => `${APP_URL}/profile/plan?lang=${lang}`,

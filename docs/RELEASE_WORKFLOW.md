@@ -21,6 +21,11 @@ the relevant Cloudflare account. The initial deployment also requires permission
 to create the Worker and bind its custom domain. Configure the Firebase and
 Google build variables listed in the workflow for production.
 
+`NEXT_PUBLIC_CHECKOUT_ENABLED` is an optional variable on each GitHub environment. Set it to `1` only
+after the live payment setup in [DODO_PAYMENTS.md](DODO_PAYMENTS.md) is finished; otherwise the website
+shows the prices as "Upcoming pricing". Pull requests build the website with the production settings
+and check the plans and prices.
+
 Staging uses a separate Worker and disallows indexing. Without
 `STAGING_API_URL`, the landing site and guest app can be tested, and account
 features have no backend. For account testing, set `STAGING_API_URL` to a

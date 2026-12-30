@@ -53,7 +53,7 @@ export class DodoError extends Error {
   }
 }
 
-async function request(config: DodoConfig, method: 'GET' | 'POST' | 'PATCH', path: string, body?: object): Promise<unknown> {
+async function request(config: DodoConfig, method: 'GET' | 'POST' | 'PATCH' | 'DELETE', path: string, body?: object): Promise<unknown> {
   const response = await fetch(config.host + path, {
     method,
     headers: { Authorization: `Bearer ${config.apiKey}`, ...(body ? { 'Content-Type': 'application/json' } : {}) },
@@ -78,6 +78,8 @@ const subscriptionSchema = z.object({
   cancel_at_next_billing_date: z.boolean(),
   next_billing_date: z.string().datetime({ offset: true }).nullish(),
   recurring_pre_tax_amount: z.number().int().nullish(),
+  trial_period_days: z.number().int().nullish(),
+  has_payment_method: z.boolean().nullish(),
   customer,
   metadata,
 });
@@ -105,6 +107,7 @@ const paymentSchema = z.object({
   disputes: z.array(z.object({ dispute_status: z.string() })).nullish(),
 });
 export type DodoPayment = z.infer<typeof paymentSchema>;
+export type DodoSubscription = z.infer<typeof subscriptionSchema>;
 
 export async function getSubscription(config: DodoConfig, id: string) {
   return subscriptionSchema.parse(await request(config, 'GET', `/subscriptions/${segment(id)}`));
@@ -151,6 +154,8 @@ export function isDodoCheckoutUrl(value: string) {
 
 export async function createCheckoutSession(config: DodoConfig, input: {
   checkoutId: string; productId: string; customerId: string; country: string | null; currency: PlanCurrency; returnUrl: string; cancelUrl: string;
+  /** Free days before the first charge. Dodo still asks for a card. */
+  trialDays?: number | null;
 }) {
   const session = z.object({ session_id: z.string().min(1), checkout_url: z.string().refine(isDodoCheckoutUrl) })
     .parse(await request(config, 'POST', '/checkouts', {
@@ -164,12 +169,30 @@ export async function createCheckoutSession(config: DodoConfig, input: {
         ...(input.country ? { allow_customer_editing_country: false } : {}),
         allow_currency_selection: false, allow_discount_code: false, allow_customer_editing_email: false,
       },
+      ...(input.trialDays ? { subscription_data: { trial_period_days: input.trialDays } } : {}),
       metadata: { [CHECKOUT_ID_KEY]: input.checkoutId },
       return_url: input.returnUrl,
       cancel_url: input.cancelUrl,
       session_expires_in_minutes: SESSION_MINUTES,
     }));
   return { sessionId: session.session_id, url: session.checkout_url };
+}
+
+/**
+ * `upgrade` keeps the billing date and collects the prorated difference. `endTrial` ends a free
+ * trial: the full price is due now and the billing period starts now. `downgrade` waits for the
+ * next billing date.
+ */
+export async function changeSubscriptionPlan(config: DodoConfig, id: string, productId: string, kind: 'upgrade' | 'endTrial' | 'downgrade', returnUrl: string) {
+  const now = kind !== 'downgrade';
+  return z.object({ payment_id: z.string().nullish(), payment_link: z.string().nullish(), expires_on: z.string().datetime({ offset: true }).nullish() })
+    .parse(await request(config, 'POST', `/subscriptions/${segment(id)}/change-plan`, {
+      product_id: productId, quantity: 1,
+      proration_billing_mode: kind === 'upgrade' ? 'prorated_immediately_keep_cycle' : 'full_immediately',
+      effective_at: now ? 'immediately' : 'next_billing_date',
+      on_payment_failure: 'prevent_change',
+      ...(now ? { collect_via_payment_link: true, cancel_older_payment_link: true, return_url: returnUrl } : {}),
+    }));
 }
 
 export async function getCheckoutSession(config: DodoConfig, id: string) {
@@ -180,6 +203,14 @@ export async function getCheckoutSession(config: DodoConfig, id: string) {
 /** Rejected by Dodo (409) once the customer has started paying. */
 export async function expireCheckoutSession(config: DodoConfig, id: string) {
   await request(config, 'POST', `/checkouts/${segment(id)}/expire`);
+}
+
+export async function cancelScheduledPlan(config: DodoConfig, id: string) {
+  await request(config, 'DELETE', `/subscriptions/${segment(id)}/change-plan/scheduled`);
+}
+
+export async function resumeRenewal(config: DodoConfig, id: string) {
+  await request(config, 'PATCH', `/subscriptions/${segment(id)}`, { cancel_at_next_billing_date: false });
 }
 
 /**
@@ -208,6 +239,8 @@ export async function productMatches(config: DodoConfig, productId: string, plan
       payment_frequency_count: z.number().optional(),
       payment_frequency_interval: z.string().optional(),
       trial_period_days: z.number().nullish(),
+      trial_amount: z.number().nullish(),
+      trial_payment_method_optional: z.boolean().nullish(),
       discount: z.number().nullish(),
       discount_bps: z.number().nullish(),
       purchasing_power_parity: z.boolean().nullish(),
@@ -217,7 +250,8 @@ export async function productMatches(config: DodoConfig, productId: string, plan
   return price.type === 'recurring_price' && price.currency === 'USD' &&
     price.price === minorUnits(planPrice('USD', plan, period)) && price.payment_frequency_count === 1 &&
     price.payment_frequency_interval?.toLowerCase() === period &&
-    !price.trial_period_days && !price.discount && !price.discount_bps && !price.purchasing_power_parity &&
+    // The free trial is asked for per checkout. It must cost nothing and must not start without a card.
+    !price.trial_period_days && !price.trial_amount && !price.trial_payment_method_optional && !price.discount && !price.discount_bps && !price.purchasing_power_parity &&
     mode === 'by_country' && items.some((item) => item.country_code === LOCAL_COUNTRY && item.currency === 'LKR' &&
       item.amount === minorUnits(planPrice('LKR', plan, period)));
 }
@@ -230,6 +264,21 @@ export function paidUntil(payments: DodoPayment[], subscriptionId: string, custo
     .filter((period) => period.subscription_id === subscriptionId)
     .map((period) => Date.parse(period.ends_at));
   return ends.length ? new Date(Math.max(...ends)) : null;
+}
+
+/** Whether the customer has paid anything, even if it was refunded later. */
+export const wasCharged = (payments: DodoPayment[], subscriptionId: string, customerId: string) => payments.some((p) =>
+  p.status === 'succeeded' && p.total_amount > 0 && p.subscription_id === subscriptionId && p.customer.customer_id === customerId);
+
+/**
+ * End of the free trial that Dodo confirms for a checkout that asked for one: the subscription runs,
+ * a card is on file and nothing was charged yet. Never longer than the days asked for, plus a day
+ * for the time spent on the payment page, so a later billing date cannot pass for a longer trial.
+ */
+export function freeTrialUntil(order: { trialDays: number | null; createdAt: Date }, subscription: DodoSubscription, charged: boolean) {
+  if (!order.trialDays || charged || subscription.status !== 'active' || !subscription.has_payment_method ||
+      subscription.trial_period_days !== order.trialDays || !subscription.next_billing_date) return null;
+  return new Date(Math.min(Date.parse(subscription.next_billing_date), order.createdAt.getTime() + (order.trialDays + 1) * 86_400_000));
 }
 
 /** The payment currency is the amount charged to the buyer. Subscription currency can be the base price currency. */

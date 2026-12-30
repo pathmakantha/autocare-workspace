@@ -291,6 +291,15 @@ model ProCheckout {
   checkoutSessionId String?
   /// Last subscription status reported by Dodo Payments (active, on_hold, ...).
   providerStatus    String?
+  /// A requested Dodo plan change, never an entitlement by itself.
+  changeProductId   String?
+  changePlan        String?
+  changePeriod      String?
+  changePaymentId   String?
+  changeEffectiveAt DateTime?
+  changeExpiresAt   DateTime?
+  upgradePaymentId  String?
+  upgradeBaseUntil  DateTime?
   /// What the provider says it charges per period, in cents. Null until first read back.
   recurringAmount   Int?
   /// Next charge announced by the provider. Null when unknown or when it will not renew.
@@ -299,6 +308,10 @@ model ProCheckout {
   cancelAtPeriodEnd Boolean   @default(false)
   /// Last time the provider's state was read back successfully.
   syncedAt          DateTime?
+  /// Free days asked for at checkout. Null for a checkout that charges right away.
+  trialDays         Int?
+  /// End of a free trial that Dodo confirmed. Null again once the first charge is paid.
+  trialEndsAt       DateTime?
   createdAt       DateTime  @default(now())
   user            User      @relation(fields: [userId], references: [id], onDelete: Cascade)
 
@@ -454,6 +467,22 @@ model AdminAuditLog {
   @@index([createdAt])
 }
 
+// Only result IDs and a request fingerprint survive a scan. No raw OCR or extra image.
+model ScanConfirmation {
+  userId     String
+  requestId  String
+  vehicleId  String
+  vehicle    Vehicle  @relation(fields: [vehicleId], references: [id], onDelete: Cascade)
+  digest     String
+  recordId   String?
+  documentId String?
+  reminderId String?
+  createdAt  DateTime @default(now())
+
+  @@id([userId, requestId])
+  @@index([vehicleId])
+}
+
 // Private feedback about the app itself. Only the admin panel returns these rows. userId is null
 // for guests. The id is chosen by the client, so a retried submission is stored once.
 model AppFeedback {
@@ -469,20 +498,4 @@ model AppFeedback {
 
   @@index([createdAt])
   @@index([userId])
-}
-
-// Only result IDs and a request fingerprint survive a scan. No raw OCR or extra image.
-model ScanConfirmation {
-  userId     String
-  requestId  String
-  vehicleId  String
-  vehicle    Vehicle  @relation(fields: [vehicleId], references: [id], onDelete: Cascade)
-  digest     String
-  recordId   String?
-  documentId String?
-  reminderId String?
-  createdAt  DateTime @default(now())
-
-  @@id([userId, requestId])
-  @@index([vehicleId])
 }

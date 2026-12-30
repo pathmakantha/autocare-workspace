@@ -1,5 +1,5 @@
-import { reviewEn, reviewSi, reviewTa } from './review';
 import { scanEn, scanSi, scanTa } from './scan';
+import { reviewEn, reviewSi, reviewTa } from './review';
 /**
  * Strings for the redesigned screens (English, Sinhala, Tamil).
  *
@@ -12,8 +12,8 @@ import { scanEn, scanSi, scanTa } from './scan';
  */
 
 const en = {
-  review: reviewEn,
   scan: scanEn,
+  review: reviewEn,
   appName: 'RiyaLog',
   // Greeting & shell
   goodMorning: 'Good morning',
@@ -205,6 +205,9 @@ const en = {
   receiptSelectionLimit: 'Select no more than {count} photo(s).',
   receiptSomeFailed: 'Service saved. Some photos could not be uploaded. Press Save to retry the remaining photos.',
   receiptFormats: 'JPG, PNG, WEBP, HEIC or HEIF · up to 8 MB',
+  documentFormats: 'PDF, JPG, PNG, WEBP, HEIC or HEIF · up to 8 MB',
+  openFile: 'Open file',
+  pdfFile: 'PDF document',
   noteFormatting: 'Note formatting',
   noteBold: 'Bold',
   noteItalic: 'Italic',
@@ -545,8 +548,8 @@ const en = {
 export type UiStrings = typeof en;
 
 const si: UiStrings = {
-  review: reviewSi,
   scan: scanSi,
+  review: reviewSi,
   appName: 'RiyaLog',
   goodMorning: 'සුබ උදෑසනක්',
   goodAfternoon: 'සුබ දහවලක්',
@@ -733,6 +736,9 @@ const si: UiStrings = {
   receiptSelectionLimit: 'ඡායාරූප {count}කට වඩා තෝරන්න එපා.',
   receiptSomeFailed: 'සේවා වාර්තාව සුරැකුණා. සමහර ඡායාරූප එක් කළ නොහැකි වුණා. ඉතිරි ඒවා නැවත යැවීමට Save ඔබන්න.',
   receiptFormats: 'JPG, PNG, WEBP, HEIC හෝ HEIF · 8 MB දක්වා',
+  documentFormats: 'PDF, JPG, PNG, WEBP, HEIC හෝ HEIF · 8 MB දක්වා',
+  openFile: 'ගොනුව විවෘත කරන්න',
+  pdfFile: 'PDF ලේඛනය',
   noteFormatting: 'සටහන් හැඩතල',
   noteBold: 'තද අකුරු',
   noteItalic: 'ඇල අකුරු',
@@ -1066,8 +1072,8 @@ const si: UiStrings = {
 };
 
 const ta: UiStrings = {
-  review: reviewTa,
   scan: scanTa,
+  review: reviewTa,
   appName: 'RiyaLog',
   goodMorning: 'காலை வணக்கம்',
   goodAfternoon: 'மதிய வணக்கம்',
@@ -1254,6 +1260,9 @@ const ta: UiStrings = {
   receiptSelectionLimit: '{count} புகைப்படங்களுக்கு மேல் தேர்வு செய்ய வேண்டாம்.',
   receiptSomeFailed: 'சேவைப் பதிவு சேமிக்கப்பட்டது. சில புகைப்படங்களைப் பதிவேற்ற முடியவில்லை. மீதமுள்ளவற்றை மீண்டும் பதிவேற்ற சேமி என்பதை அழுத்தவும்.',
   receiptFormats: 'JPG, PNG, WEBP, HEIC அல்லது HEIF · 8 MB வரை',
+  documentFormats: 'PDF, JPG, PNG, WEBP, HEIC அல்லது HEIF · 8 MB வரை',
+  openFile: 'கோப்பைத் திற',
+  pdfFile: 'PDF ஆவணம்',
   noteFormatting: 'குறிப்பு வடிவமைப்பு',
   noteBold: 'தடித்த எழுத்து',
   noteItalic: 'சாய்வெழுத்து',

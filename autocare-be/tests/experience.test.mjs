@@ -14,70 +14,10 @@ const run = randomBytes(4).toString('hex');
 const mail = (name) => `${name}-${run}@example.test`;
 process.env.ADMIN_EMAILS = [mail('trial-admin'), mail('owner'), mail('reader')].join();
 process.env.SUPER_ADMIN_EMAILS = [mail('trial-admin'), mail('owner')].join();
-
-test('a free account can claim one Home trial, including concurrent requests', { skip: !databaseUrl }, async () => {
-  process.env.DATABASE_URL = databaseUrl;
-  process.env.DATABASE_URL_UNPOOLED = databaseUrl;
-  process.env.JWT_SECRET = randomBytes(48).toString('hex');
-  process.env.NODE_ENV = 'test';
-  const adminEmail = mail('trial-admin');
-  const prisma = require('../dist/prisma').default;
-  const { claimTrial, experience, updateAdminExperience } = require('../dist/controllers/experience.controller');
-  const { vehiclePlan } = require('../dist/utils/vehiclePlan');
-  const email = `trial-${randomUUID()}@example.test`;
-  const user = await prisma.user.create({ data: { name: 'Trial test', email } });
-  const admin = await prisma.user.create({ data: { name: 'Trial admin', email: adminEmail } });
-  const another = await prisma.user.create({ data: { name: 'Second trial test', email: `trial-${randomUUID()}@example.test` } });
-  const response = () => ({ statusCode: 200, body: null, status(code) { this.statusCode = code; return this; },
-    set() { return this; }, json(body) { this.body = body; return this; } });
-  const call = async (handler) => {
-    const res = response();
-    await handler({ userId: user.id }, res);
-    return res;
-  };
-  try {
-    const before = await call(experience);
-    assert.equal(before.body.trialAvailable, true);
-    assert.equal(before.body.trialDays, 30);
-    const [first, second] = await Promise.all([call(claimTrial), call(claimTrial)]);
-    assert.deepEqual([first.statusCode, second.statusCode].sort(), [200, 409]);
-    const current = await prisma.user.findUniqueOrThrow({ where: { id: user.id } });
-    assert.ok(current.trialClaimedAt);
-    assert.equal(current.proUntil.toISOString(), current.trialEndsAt.toISOString());
-    assert.equal(current.manualPlanUntil.toISOString(), current.trialEndsAt.toISOString());
-    assert.equal((await vehiclePlan(user.id)).tier, 'home');
-    const after = await call(experience);
-    assert.equal(after.body.trialAvailable, false);
-    assert.equal(new Date(after.body.trialUntil).toISOString(), current.trialEndsAt.toISOString());
-    assert.equal((await call(claimTrial)).statusCode, 409);
-    await prisma.user.update({ where: { id: user.id }, data: { proUntil: new Date(Date.now() - 1000) } });
-    assert.equal((await vehiclePlan(user.id)).tier, 'free');
-    const expired = await call(experience);
-    assert.equal(expired.body.trialAvailable, false);
-    assert.equal(expired.body.trialUntil, null);
-    const change = async (trialEnabled, trialDays) => {
-      const res = response();
-      await updateAdminExperience({ userId: admin.id, adminEmail, tokenVersion: 0, body: {
-        onboardingEnabled: true, checklistEnabled: true, trialEnabled, trialDays, reason: 'Trial test setting',
-      } }, res);
-      assert.equal(res.statusCode, 200);
-    };
-    await change(false, 14);
-    const blocked = response();
-    await claimTrial({ userId: another.id }, blocked);
-    assert.equal(blocked.statusCode, 409);
-    await change(true, 14);
-    const allowed = response();
-    await claimTrial({ userId: another.id }, allowed);
-    assert.equal(allowed.statusCode, 200);
-    const days = (new Date(allowed.body.trialUntil).getTime() - Date.now()) / 86_400_000;
-    assert.ok(days > 13.99 && days <= 14);
-    assert.equal(await prisma.adminAuditLog.count({ where: { actorId: admin.id, action: 'EXPERIENCE_CONFIG' } }), 2);
-  } finally {
-    await prisma.experienceConfig.deleteMany({ where: { id: 'main' } });
-    await prisma.user.deleteMany({ where: { id: { in: [user.id, another.id, admin.id] } } });
-    await prisma.$disconnect();
-  }
+Object.assign(process.env, {
+  DATABASE_URL: databaseUrl, DATABASE_URL_UNPOOLED: databaseUrl, JWT_SECRET: randomBytes(48).toString('hex'), NODE_ENV: 'test',
+  DODO_PAYMENTS_ENVIRONMENT: 'test_mode', DODO_PAYMENTS_API_KEY: 'key', DODO_PAYMENTS_WEBHOOK_KEY: 'whsec_a2V5',
+  DODO_PAYMENTS_PRODUCT_ID_HOME_MONTHLY: 'pdt_home_m',
 });
 
 test('trial eligibility and admin permissions over HTTP', { skip: !databaseUrl }, async () => {
@@ -101,7 +41,8 @@ test('trial eligibility and admin permissions over HTTP', { skip: !databaseUrl }
   const settings = { onboardingEnabled: true, checklistEnabled: true, trialEnabled: true, trialDays: 7, reason: 'Route test' };
   try {
     assert.equal((await call('/billing/experience')).status, 401);
-    assert.equal((await call('/billing/trial', undefined, 'POST')).status, 401);
+    // Trials start at checkout, with a card.
+    assert.equal((await call('/billing/trial', (await account('direct')).token, 'POST')).status, 404);
 
     const checkout = (status, extra = {}) => ({ proCheckouts: { create: { mode: 'dodo_test', status, ...extra } } });
     for (const [name, data, eligible] of [
@@ -116,17 +57,27 @@ test('trial eligibility and admin permissions over HTTP', { skip: !databaseUrl }
       ['already-used', { trialClaimedAt: new Date(Date.now() - 90 * day), trialEndsAt: new Date(Date.now() - 60 * day) }, false],
     ]) {
       const { id, token } = await account(name, data);
-      const before = await prisma.user.findUniqueOrThrow({ where: { id } });
       assert.equal((await call('/billing/experience', token)).body.trialAvailable, eligible, name);
-      assert.equal((await call('/billing/trial', token, 'POST')).status, eligible ? 200 : 409, name);
-      assert.equal((await call('/billing/trial', token, 'POST')).status, 409, `${name} again`);
-      const after = await prisma.user.findUniqueOrThrow({ where: { id } });
-      if (!eligible) assert.deepEqual(after, before, `${name} is unchanged`);
+    }
+
+    const fresh = await account('fresh');
+    const offer = (await call('/billing/experience', fresh.token)).body;
+    assert.deepEqual([offer.trialDays, offer.trialPrice, offer.trialRenews], [30, { currency: 'LKR', amount: 590 }, false]);
+    delete process.env.DODO_PAYMENTS_PRODUCT_ID_HOME_MONTHLY;
+    assert.equal((await call('/billing/experience', fresh.token)).body.trialAvailable, false, 'no trial where checkout is not set up');
+    process.env.DODO_PAYMENTS_PRODUCT_ID_HOME_MONTHLY = 'pdt_home_m';
+
+    const until = new Date(Date.now() + 9 * day);
+    const running = { trialClaimedAt: new Date(), trialEndsAt: until, proUntil: until };
+    const renewing = await account('renewing', { ...running, ...checkout('ACTIVE', { trialEndsAt: until, paidUntil: until }) });
+    const old = await account('old-trial', { ...running, manualPlanUntil: until });
+    for (const [who, renews] of [[renewing, true], [old, false]]) {
+      const { trialUntil, trialRenews } = (await call('/billing/experience', who.token)).body;
+      assert.deepEqual([trialUntil, trialRenews], [until.toISOString(), renews]);
     }
 
     // Other access granted by an admin replaces the trial notice.
-    const upgraded = await account('upgraded');
-    await call('/billing/trial', upgraded.token, 'POST');
+    const upgraded = await account('upgraded', running);
     assert.ok((await call('/billing/experience', upgraded.token)).body.trialUntil);
     const longer = new Date(Date.now() + 200 * day);
     await prisma.user.update({ where: { id: upgraded.id }, data: { proUntil: longer, manualPlanUntil: longer } });
@@ -146,6 +97,9 @@ test('trial eligibility and admin permissions over HTTP', { skip: !databaseUrl }
     const saved = (await call('/admin/experience', owner.token)).body;
     assert.equal(saved.canManage, true);
     assert.equal(saved.trialDays, 7);
+    assert.equal((await call('/billing/experience', fresh.token)).body.trialDays, 7);
+    assert.equal((await call('/admin/experience', owner.token, 'PATCH', { ...settings, trialEnabled: false })).status, 200);
+    assert.equal((await call('/billing/experience', fresh.token)).body.trialAvailable, false);
   } finally {
     server.close();
     await prisma.experienceConfig.deleteMany({ where: { id: 'main' } });

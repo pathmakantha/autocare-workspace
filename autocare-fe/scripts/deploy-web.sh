@@ -37,7 +37,7 @@ fi
 # The app's page moves aside (vercel.json sends every app address to /app, which cleanUrls serves from app.html) so the website
 # can take the root.
 # The shared Expo shell serves auth and account screens. Keep those URLs out of search.
-sed 's#</head>#<meta name="robots" content="noindex, follow"></head>#' "$OUT/index.html" > "$OUT/app.html"
+sed 's#</head>#<link rel="manifest" href="/riyalog.webmanifest"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><meta name="apple-mobile-web-app-title" content="RiyaLog"><meta name="robots" content="noindex, follow"></head>#' "$OUT/index.html" > "$OUT/app.html"
 rm "$OUT/index.html"
 
 # Serve marketing and app routes together on the RiyaLog domain.

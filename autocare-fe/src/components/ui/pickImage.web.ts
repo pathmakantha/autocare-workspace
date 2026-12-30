@@ -1,14 +1,17 @@
-import { ALLOWED_IMAGE_TYPES, isHeicSelection, MAX_UPLOAD_BYTES, PickedFile, PickError } from './pickImage.types';
+import {
+  ALLOWED_IMAGE_TYPES, hasPdfSignature, isHeicSelection, isPdfSelection, MAX_UPLOAD_BYTES, PDF_MIME_TYPE,
+  PickedFile, PickError, PickOptions,
+} from './pickImage.types';
 
 // Expo's web picker decodes via HTMLImageElement before yielding the file data.
 // Start with the actual File so HEIC works in browsers without a native decoder.
-function chooseFiles(limit: number): Promise<File[]> {
+function chooseFiles(limit: number, allowPdf: boolean): Promise<File[]> {
   if (typeof document === 'undefined') return Promise.resolve([]);
   return new Promise((resolve) => {
     const input = document.createElement('input');
     input.type = 'file';
     input.multiple = limit > 1;
-    input.accept = [...ALLOWED_IMAGE_TYPES, 'image/heif', '.heic', '.heif'].join(',');
+    input.accept = [...ALLOWED_IMAGE_TYPES, 'image/heif', '.heic', '.heif', ...(allowPdf ? [PDF_MIME_TYPE, '.pdf'] : [])].join(',');
     input.style.display = 'none';
     const finish = (files: File[]) => {
       input.remove();
@@ -36,10 +39,16 @@ export async function heicToJpeg(file: File) {
   return heicTo({ blob: file, type: 'image/jpeg', quality: 0.75 });
 }
 
-async function normalize(file: File): Promise<PickedFile | PickError> {
+async function normalize(file: File, allowPdf: boolean): Promise<PickedFile | PickError> {
   try {
     if (!file.size) return 'type';
     if (file.size > MAX_UPLOAD_BYTES) return 'size';
+    if (allowPdf && isPdfSelection(file.type, file.name)) {
+      const dataUrl = await readDataUrl(file);
+      const base64 = dataUrl.slice(dataUrl.indexOf(',') + 1);
+      if (!hasPdfSignature(base64)) return 'type';
+      return { uri: `data:${PDF_MIME_TYPE};base64,${base64}`, base64, mimeType: PDF_MIME_TYPE, fileName: file.name.slice(0, 255) };
+    }
 
     let blob: Blob = file;
     let mimeType = file.type.toLowerCase();
@@ -57,12 +66,12 @@ async function normalize(file: File): Promise<PickedFile | PickError> {
   }
 }
 
-export async function pickImages(limit: number): Promise<(PickedFile | PickError)[]> {
+export async function pickImages(limit: number, { allowPdf = false }: PickOptions = {}): Promise<(PickedFile | PickError)[]> {
   try {
-    const files = await chooseFiles(limit);
+    const files = await chooseFiles(limit, allowPdf);
     if (files.length > limit) return ['count'];
     const picked: (PickedFile | PickError)[] = [];
-    for (const file of files) picked.push(await normalize(file));
+    for (const file of files) picked.push(await normalize(file, allowPdf));
     return picked;
   } catch {
     return ['type'];

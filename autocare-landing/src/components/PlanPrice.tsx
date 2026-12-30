@@ -29,25 +29,32 @@ function useCurrency() {
   return currency;
 }
 
-export function PlanPrice({ plan, annual, copy }: {
+export type BillingPeriod = 'month' | 'year';
+
+/** Both prices are in the page; the one for the other billing period is hidden. */
+export function PlanPrice({ plan, period, copy }: {
   plan: 'free' | 'home' | 'homePlus';
-  annual: boolean;
-  copy: { monthly: string; yearly: string; savingsAmount: string };
+  period: BillingPeriod;
+  copy: { perMonth: string; perYear: string; savingsAmount: string; freeForever: string };
 }) {
   const currency = useCurrency();
   const monthly = plan === 'free' ? 0 : PLAN_PRICES[currency][plan];
+  const price = (amount: number, unit: string) => (
+    <p className="pricing-amount">
+      <strong>{currency} {amount ? formatAmount(currency, amount) : 0}</strong> <small>/ {unit}</small>
+    </p>
+  );
+  const savings = fmt(copy.savingsAmount, { amount: `${currency} ${formatAmount(currency, monthly * (12 - annualBilledMonths))}` });
   return (
     <div className="pricing-cost">
-      <p className="pricing-amount">
-        <span>{currency} <strong>{monthly ? formatAmount(currency, monthly) : 0}</strong></span>
-        <small>{copy.monthly}</small>
-      </p>
-      {annual && monthly > 0 && (
-        <p className="pricing-annual">
-          <strong>{currency} {formatAmount(currency, monthly * annualBilledMonths)}</strong> {copy.yearly}
-          <span className="pricing-savings">{fmt(copy.savingsAmount, { amount: `${currency} ${formatAmount(currency, monthly * (12 - annualBilledMonths))}` })}</span>
-        </p>
-      )}
+      <div hidden={period !== 'month'}>
+        {price(monthly, copy.perMonth)}
+        {plan === 'free' && <p className="pricing-forever">{copy.freeForever}</p>}
+      </div>
+      <div hidden={period !== 'year'}>
+        {price(monthly * annualBilledMonths, copy.perYear)}
+        {plan === 'free' ? <p className="pricing-forever">{copy.freeForever}</p> : <p className="pricing-savings">{savings}</p>}
+      </div>
     </div>
   );
 }

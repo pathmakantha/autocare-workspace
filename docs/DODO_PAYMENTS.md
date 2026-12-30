@@ -42,7 +42,8 @@ the base price, choose localized pricing **by country**, and add an LKR price fo
 | RiyaLog Home Plus (monthly) | USD 5.99 | LKR 1,290.00 | 1 month |
 | RiyaLog Home Plus (yearly) | USD 59.90 | LKR 12,900.00 | 1 year |
 
-- No trial, no discount, and purchasing power parity off.
+- No trial, no discount, and purchasing power parity off. The app asks for its free trial per checkout,
+  so leave the product's trial at 0 days and **Start the trial without a card** unticked.
 - Subscription period **20 years**. This is the total length, not the billing cycle. If it is set to
   one month, the subscription ends after one month.
 - Turn on **tax inclusive** if customers should pay exactly the listed price. Otherwise Dodo adds any
@@ -89,8 +90,13 @@ and ignored.
 
 | Flag | Where | Effect |
 | --- | --- | --- |
-| `NEXT_PUBLIC_CHECKOUT_ENABLED=1` | GitHub environment variable (`staging`, `prod`) | Website shows "Choose plan" instead of "Upcoming pricing" |
+| `NEXT_PUBLIC_CHECKOUT_ENABLED=1` | GitHub environment variable (set separately on `staging` and `prod`) | Website shows "Choose plan" instead of "Upcoming pricing" |
 | `EXPO_PUBLIC_NATIVE_CHECKOUT_ENABLED=1` | Native app build | iOS and Android builds sell plans too |
+
+The website always shows all plans and prices. The release workflow reads `NEXT_PUBLIC_CHECKOUT_ENABLED`
+from the GitHub environment it deploys (`staging` or `prod`). Only the exact value `1` turns checkout on;
+if it is missing or anything else, the paid plans stay "Upcoming pricing". Releasing `prod` does not turn
+it on. Do not set it as a repository variable, because both environments would then inherit it.
 
 The web app needs no flag: it shows the plans as soon as the API reports them on sale. Native builds
 open Dodo's page in the system browser and return through `autocare://profile/plan`. The native flag
@@ -109,15 +115,36 @@ cancel their plan in the native app.
    change, cancelling keeps access until the end date, and Dodo's webhook log shows `200`.
 4. Publish the Terms and refund policy, and name Dodo Payments in the privacy policy.
 5. Repeat steps 1 and 2 for production with live-mode values. Make one real purchase, then refund it.
-6. Set `NEXT_PUBLIC_CHECKOUT_ENABLED=1` and release the website.
+6. Set `NEXT_PUBLIC_CHECKOUT_ENABLED=1` on the GitHub `prod` environment and release the website. To go
+   back to "Upcoming pricing", set it to `0` and release again.
 
 Nothing in the repository deploys the API or runs migrations automatically.
+
+## Free trial
+
+An account can start Home monthly with a free trial once. The checkout session carries
+`subscription_data.trial_period_days` from the admin setting (30 by default). Dodo takes a card, charges 0,
+and charges the Home monthly price when the trial ends, then every month until the customer cancels.
+
+- The API gives trial access only when Dodo reports an active subscription for that checkout with a card on file,
+  the same number of trial days and no charge yet. It ends on Dodo's next billing date, and never more than a day
+  after the days asked for. Extending a trial in the Dodo dashboard therefore does not extend access.
+- The trial counts as used when Dodo confirms it. Opening the payment page and leaving does not use it up.
+- Cancelling keeps Home until the trial ends, and nothing is charged. A failed first charge gives no extra time.
+- During a trial the customer can pay for Home yearly or Home Plus. That ends the trial: the full price is charged
+  at once through a Dodo payment link and the billing period starts that day. This needs **Collect Plan Change
+  Payments by Payment Link**, as other upgrades do. After cancelling a trial, any plan can be bought at checkout.
+- Trials started before a card was needed keep their end date and do not renew. Those customers can buy any plan
+  at any time.
+- Trials are not counted in monthly recurring income.
+
+Migration `20261230090000_card_trial` adds two empty columns to `ProCheckout`. Apply it before the API.
 
 ## How access is decided
 
 - A webhook must have a valid Standard Webhooks signature that is less than five minutes old. It is then only a
   signal: the API reads the subscription and its payments back from Dodo.
-- Access is given for a succeeded, non-zero payment whose customer, subscription, product and
+- Paid access is given for a succeeded, non-zero payment whose customer, subscription, product and
   checkout all match. It ends at the latest `service_periods[].ends_at` that was paid for.
 - Repeated, late and out-of-order events lead to the same result. If something fails, the API answers
   `503` and Dodo sends the event again.
@@ -139,15 +166,18 @@ where they stopped: contact details, payment page or a failed payment. People ar
 minutes without progress, and records older than 180 days are deleted. Visitors who are not signed in
 are not listed, because there is no account to name.
 
-**Microsoft Clarity** shows recordings of how people use the website and the plan page. The project ID
-(public) is in `autocare-fe/scripts/deploy-web-cloudflare.sh` and is used for production builds only. To
-turn recordings off, set the GitHub environment variable `CLARITY_PROJECT_ID=off` on `prod` and release.
+**Microsoft Clarity** can show recordings of selected public website pages after explicit user opt-in.
+It is **off by default** everywhere. To configure, set an approved GitHub environment variable and
+release: `CLARITY_PROJECT_ID` on `prod`, or `STAGING_CLARITY_PROJECT_ID` on `staging`. Use a separate
+Clarity project for staging; the known production project is rejected in staging.
 
-- In the web app it runs on the Subscription screen only, with everything outside the plan cards masked.
-  The native apps do not include it.
-- It is told not to use cookies, so each page counts as a separate visit: a recording does not continue
-  from the website into the app.
-- Browsers that send Global Privacy Control or Do Not Track are skipped.
+- No script loads before opt-in or on excluded paths, contact, URLs with query/fragment, or any app
+  (web or native), account, payment, or admin page.
+- The public page is fully masked, analytics storage requires consent and advertising storage remains
+  denied. Users can decline or revoke, and GPC/DNT block tracking.
+- Verify with the mock-only browser test `node autocare-landing/tests/clarity-browser.mjs` after a
+  synthetic `NEXT_PUBLIC_CLARITY_PROJECT_ID=mockstage1` build. It intercepts every external request.
+  Actual dashboard receipt needs authorized access and a separate staging project.
 
 ## Business price requests
 
@@ -157,6 +187,15 @@ the API's existing email settings (`RESEND_API_KEY` or SMTP, and `MAIL_FROM`). O
 opens the contact page.
 
 ## Tests
+
+The website check builds the site with the production release flags, with checkout off and on, and checks
+the plans, prices and buttons. GitHub runs it on every pull request:
+
+```sh
+npm ci --prefix autocare-landing && npm test --prefix autocare-landing
+```
+
+The API tests:
 
 ```sh
 cd autocare-be
@@ -170,3 +209,21 @@ References: [localized pricing](https://docs.dodopayments.com/features/localized
 [checkout sessions](https://docs.dodopayments.com/developer-resources/checkout-session),
 [subscriptions](https://docs.dodopayments.com/developer-resources/subscription-integration-guide),
 [webhooks](https://docs.dodopayments.com/developer-resources/webhooks).
+
+
+## Dodo plan changes
+
+For an active renewing Dodo subscription, Home to Home Plus uses a hosted
+payment link for the prorated difference, keeping the renewal date. Access
+changes only after the matching payment and subscription are verified.
+Home Plus to Home is scheduled for the next billing date. Free uses cancellation
+at period end. A cancelled but still paid subscription must explicitly resume
+renewal before a plan change. PayHere and manual grants retain their existing
+behavior.
+
+In the Dodo test dashboard, enable **Settings → Subscriptions → Collect Plan
+Change Payments by Payment Link** before testing upgrades. Verify the setting
+and the test-mode payment link with a test card. The database migration
+20261227100000_dodo_plan_changes adds nullable columns to ProCheckout. Back up
+the staging database and apply the migration before deploying the new API.
+Obtain approval for each staging action under RELEASE_WORKFLOW.md.

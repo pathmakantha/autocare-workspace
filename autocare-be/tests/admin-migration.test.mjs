@@ -18,7 +18,7 @@ if (databaseUrl && !['localhost', '127.0.0.1'].includes(new URL(databaseUrl).hos
 const NAME = '20261226180000_admin_web';
 const client = (url) => new PrismaClient({ datasources: { db: { url } }, log: [] });
 const prismaCli = (url, ...args) => new Promise((resolve) => {
-  execFile('npx', ['prisma', ...args], { env: { ...process.env, DATABASE_URL: url, DATABASE_URL_UNPOOLED: url } }, (error, stdout, stderr) => resolve({ ok: !error, text: stdout + stderr }));
+  execFile(process.execPath, [require.resolve('prisma/build/index.js'), ...args], { cwd: new URL('../', import.meta.url), env: { ...process.env, DATABASE_URL: url, DATABASE_URL_UNPOOLED: url } }, (error, stdout, stderr) => resolve({ ok: !error, text: stdout + stderr }));
 });
 
 test('admin site migration', { skip: databaseUrl ? false : 'BILLING_TEST_DATABASE_URL is not set' }, async (t) => {
@@ -39,7 +39,7 @@ test('admin site migration', { skip: databaseUrl ? false : 'BILLING_TEST_DATABAS
   const sessionTable = async () => (await db.$queryRaw`SELECT to_regclass('"AdminSession"')::text AS name`)[0].name;
 
   // The database as the previous release left it.
-  cpSync('prisma', folder, { recursive: true });
+  cpSync(new URL('../prisma', import.meta.url), folder, { recursive: true });
   rmSync(join(folder, 'migrations', NAME), { recursive: true });
   const old = await prismaCli(url, 'migrate', 'deploy', '--schema', join(folder, 'schema.prisma'));
   assert.ok(old.ok, old.text);
@@ -71,7 +71,7 @@ test('admin site migration', { skip: databaseUrl ? false : 'BILLING_TEST_DATABAS
   });
 
   await t.test('the documented rollback keeps the audit log and the migration can run again', async () => {
-    const [sql] = readFileSync('../docs/ADMIN_WEB.md', 'utf8').match(/(?<=```sql\n)BEGIN;[\s\S]*?COMMIT;(?=\n```)/);
+    const [sql] = readFileSync(new URL('../../docs/ADMIN_WEB.md', import.meta.url), 'utf8').match(/(?<=```sql\n)BEGIN;[\s\S]*?COMMIT;(?=\n```)/);
     const statements = sql.split(';').map((s) => s.replace(/^\s*--.*$/gm, '').trim()).filter((s) => s && s !== 'BEGIN' && s !== 'COMMIT');
     await db.$transaction(statements.map((s) => db.$executeRawUnsafe(s)));
     assert.equal(await sessionTable(), null);

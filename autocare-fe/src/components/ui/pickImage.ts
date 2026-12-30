@@ -1,6 +1,6 @@
 import * as ImagePicker from 'expo-image-picker';
 import { manipulateAsync, SaveFormat } from 'expo-image-manipulator';
-import { ALLOWED_IMAGE_TYPES, byteLength, isHeicSelection, MAX_UPLOAD_BYTES, PickedFile, PickError } from './pickImage.types';
+import { ALLOWED_IMAGE_TYPES, byteLength, isHeicSelection, MAX_UPLOAD_BYTES, PickedFile, PickError, PickOptions } from './pickImage.types';
 
 async function normalize(asset: ImagePicker.ImagePickerAsset): Promise<PickedFile | PickError> {
   try {
@@ -28,7 +28,8 @@ async function normalize(asset: ImagePicker.ImagePickerAsset): Promise<PickedFil
   }
 }
 
-export async function pickImages(limit: number): Promise<(PickedFile | PickError)[]> {
+// The native image library cannot return PDFs; `allowPdf` is accepted for API parity.
+export async function pickImages(limit: number, _options: PickOptions = {}): Promise<(PickedFile | PickError)[]> {
   try {
     const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
     if (!perm.granted) return ['permission'];

@@ -24,6 +24,7 @@ const en: PrivacyText = {
   intro:
     'RiyaLog keeps your vehicle records: services, documents, reminders and costs. This page explains what we store, why, who else handles it, and how you can see or delete it. RiyaLog is run by {operator}.',
   sections: [
+    { h: 'Vehicle sharing', body: ['We store the invited email address, access level and invitation status. After acceptance, we link the recipient account to the vehicle and show the owner’s name, vehicle photo, registration, mileage, specifications and renewal dates. Documents, service history, expenses, fuel logs and Fuel Pass stay private.', 'If the owner’s Home plan expires, sharing pauses. If the recipient’s plan expires, access becomes view only. Renewal restores any permissions still granted.'] },
     {
       h: 'Using RiyaLog without an account',
       body: ['In guest mode your vehicles and records stay on your device and are not sent to us. The only exception is app feedback you choose to send: we store the rating, any note you write, the app version, language and type of device, without your name or vehicle details. Clearing the app’s data, or "Delete data on this device" in Privacy & security, removes what is on your device, but not feedback you have already sent.'],
@@ -43,7 +44,7 @@ const en: PrivacyText = {
         ],
         'We do not use advertising tools and we do not collect your location.',
         'On the website and the web app, Google Analytics counts visits: which pages are opened, roughly where from (country or city), and the type of device and browser. It does not receive your records, your email or your account details, and we have turned off Google signals and ad personalisation. If your browser sends a Do Not Track or Global Privacy Control signal, analytics is not loaded. The phone apps do not use it.',
-        'On the website and the plan page of the web app we may also use Microsoft Clarity, which records clicks, scrolling and page layout so we can see where people get stuck. What you type is always hidden, it sets no cookies, and it does not run on pages with your vehicles, documents or records. The same browser signals turn it off.',
+        'Only with your permission, we use Microsoft Clarity on selected public website pages to understand clicks, scrolling and page layout. Content is masked; advertising storage stays off. You can decline or turn analytics off. Clarity does not run in the app, on contact pages or URLs with query parameters or fragments. Do Not Track and Global Privacy Control also prevent recording.',
       ],
     },
     {
@@ -67,7 +68,7 @@ const en: PrivacyText = {
           'Neon: hosts the database your account data is kept in.',
           'Google Firebase: only if you sign in with Google.',
           'Google Analytics: visit statistics for the website and web app, as described above.',
-          'Microsoft Clarity: recordings of the website and plan page, as described above.',
+          'Microsoft Clarity: optional analytics on selected public website pages, as described above.',
           'Dodo Payments: takes payments for paid plans. We send your name, email and country, and it collects your card details itself.',
         ],
         'Fuel prices come from the Ceylon Petroleum Corporation. That request does not include any of your data.',
@@ -79,7 +80,7 @@ const en: PrivacyText = {
         [
           'All traffic between the app and our servers is encrypted (HTTPS).',
           'Passwords and reset codes are stored only as hashes.',
-          'Each request is checked against your account, so nobody can open another person’s vehicles or documents.',
+          'We check the account and sharing permissions on each request. Free recipients have view-only access. Editing requires active Home plans for both accounts and permission from the owner, who can revoke access at any time.',
           'On phones, your sign-in is kept in the system’s secure storage (Keychain or Keystore).',
           'You can sign out of every device at once from Privacy & security.',
         ],
@@ -124,6 +125,7 @@ const si: PrivacyText = {
   intro:
     'RiyaLog ඔබගේ වාහන වාර්තා තබා ගනී: සේවා, ලේඛන, සිහිකැඳවීම් සහ වියදම්. අප ගබඩා කරන්නේ කුමක්ද, ඇයි, වෙනත් කවුරුන් එය හසුරුවන්නේද, සහ ඔබට එය බැලීමට හෝ මකා දැමීමට හැක්කේ කෙසේද යන්න මෙම පිටුව පැහැදිලි කරයි. RiyaLog පවත්වාගෙන යන්නේ {operator}.',
   sections: [
+    { h: 'වාහන බෙදාගැනීම', body: ['අපි ආරාධිත ඊමේල් ලිපිනය, අවසර මට්ටම සහ ආරාධනාවේ තත්ත්වය ගබඩා කරමු. ආරාධනාව පිළිගත් පසු ලබන්නාගේ ගිණුම වාහනයට සම්බන්ධ කර හිමිකරුගේ නම, වාහනයේ ඡායාරූපය, ලියාපදිංචි අංකය, ධාවන දුර, වාහන විස්තර සහ අලුත් කිරීමේ දින පෙන්වමු. ලේඛන, සේවා ඉතිහාසය, වියදම්, ඉන්ධන සටහන් සහ Fuel Pass පෞද්ගලිකව පවතී.', 'හිමිකරුගේ Home සැලසුම අවසන් වූ විට බෙදාගැනීම අත්හිටුවයි. ලබන්නාගේ සැලසුම අවසන් වූ විට බැලීමට පමණක් හැකියි. සැලසුම අලුත් කළ විට තවමත් ලබා දී ඇති අවසර නැවත ක්‍රියාත්මක වේ.'] },
     {
       h: 'ගිණුමක් නොමැතිව RiyaLog භාවිතය',
       body: ['අමුත්තා ආකාරයේදී ඔබගේ වාහන සහ වාර්තා ඔබගේ උපාංගයේ පමණක් රැඳෙන අතර අප වෙත නොඑවේ. එකම ව්‍යතිරේකය ඔබ කැමැත්තෙන් එවන යෙදුම් ප්‍රතිචාරයයි: ඔබගේ නම හෝ වාහන විස්තර නොමැතිව, ඇගයීම, ඔබ ලියන සටහන, යෙදුම් අනුවාදය, භාෂාව සහ උපාංග වර්ගය අපි ගබඩා කරමු. යෙදුමේ දත්ත මැකීමෙන් හෝ රහස්‍යතාව සහ ආරක්ෂාව තුළ "මෙම උපාංගයේ දත්ත මකන්න" මගින් උපාංගයේ ඇති දේ ඉවත් වේ. ඔබ දැනටමත් එවූ ප්‍රතිචාර එයින් මැකෙන්නේ නැත.'],
@@ -143,7 +145,7 @@ const si: PrivacyText = {
         ],
         'අපි දැන්වීම් මෙවලම් භාවිත නොකරන අතර ඔබගේ ස්ථානය එකතු නොකරමු.',
         'වෙබ් අඩවියේ සහ වෙබ් යෙදුමේ, Google Analytics මඟින් පැමිණීම් ගණන් කරයි: විවෘත කරන පිටු, දළ වශයෙන් කොහි සිටද (රට හෝ නගරය), සහ උපාංගයේ හා බ්‍රවුසරයේ වර්ගය. එයට ඔබගේ වාර්තා, ඊමේල් හෝ ගිණුම් තොරතුරු ලැබෙන්නේ නැත, තවද අපි Google signals සහ දැන්වීම් පුද්ගලීකරණය අක්‍රිය කර ඇත. ඔබගේ බ්‍රවුසරය Do Not Track හෝ Global Privacy Control සංඥාවක් යවන්නේ නම්, විශ්ලේෂණ පූරණය නොවේ. දුරකථන යෙදුම් එය භාවිත නොකරයි.',
-        'වෙබ් අඩවියේ සහ වෙබ් යෙදුමේ සැලසුම් පිටුවේ අප Microsoft Clarity ද භාවිත කළ හැක. එය ක්ලික් කිරීම්, අනුචලනය සහ පිටු සැකැස්ම පටිගත කරන අතර, මිනිසුන්ට අපහසු වන්නේ කොතැනදැයි දැකීමට එය උපකාරී වේ. ඔබ ටයිප් කරන දේ සැමවිටම සඟවා ඇත, එය කුකීස් භාවිත නොකරයි, ඔබගේ වාහන, ලේඛන හෝ වාර්තා ඇති පිටුවල එය ක්‍රියා නොකරයි. ඉහත බ්‍රවුසර සංඥාම එය ද අක්‍රිය කරයි.',
+        'ඔබගේ අවසරයෙන් පමණක් පොදු වෙබ් පිටු කිහිපයක ක්ලික් කිරීම්, අනුචලනය සහ පිටු සැකැස්ම අවබෝධ කර ගැනීමට Microsoft Clarity භාවිත කරමු. අන්තර්ගතය සඟවා ඇති අතර දැන්වීම් ගබඩාව අක්‍රිය කර ඇත. ඔබට එය ප්‍රතික්ෂේප කිරීමට හෝ අක්‍රිය කිරීමට හැකිය. යෙදුමේ, සම්බන්ධතා පිටුවල හෝ URL පරාමිති ඇති පිටුවල එය ක්‍රියා නොකරයි. Do Not Track සහ Global Privacy Control ද පටිගත කිරීම වළක්වයි.',
       ],
     },
     {
@@ -167,7 +169,7 @@ const si: PrivacyText = {
           'Neon: ඔබගේ ගිණුම් දත්ත තබා ඇති දත්ත ගබඩාවේ සත්කාරකත්වය.',
           'Google Firebase: ඔබ Google සමඟ පිවිසෙන්නේ නම් පමණි.',
           'Google Analytics: ඉහත විස්තර කළ පරිදි වෙබ් අඩවියේ සහ වෙබ් යෙදුමේ පැමිණීම් සංඛ්‍යාලේඛන.',
-          'Microsoft Clarity: ඉහත විස්තර කළ පරිදි වෙබ් අඩවියේ සහ සැලසුම් පිටුවේ පටිගත කිරීම්.',
+          'Microsoft Clarity: ඉහත විස්තර කළ පරිදි තෝරාගත් පොදු වෙබ් පිටුවල විකල්ප විශ්ලේෂණ.',
           'Dodo Payments: ගෙවන සැලසුම් සඳහා ගෙවීම් ලබා ගනී. අප ඔබගේ නම, ඊමේල් සහ රට යවන අතර, කාඩ්පත් විස්තර ලබා ගන්නේ එම සමාගමයි.',
         ],
         'ඉන්ධන මිල ලංකා ඛනිජ තෙල් නීතිගත සංස්ථාවෙන් ලැබේ. එම ඉල්ලීමට ඔබගේ කිසිදු දත්තයක් ඇතුළත් නොවේ.',
@@ -179,7 +181,7 @@ const si: PrivacyText = {
         [
           'යෙදුම සහ අපගේ සේවාදායක අතර සියලු සන්නිවේදනය සංකේතනය කර ඇත (HTTPS).',
           'මුරපද සහ යළි සැකසීමේ කේත හෑෂ් ලෙස පමණක් ගබඩා කෙරේ.',
-          'සෑම ඉල්ලීමක්ම ඔබගේ ගිණුමට එරෙහිව පරීක්ෂා කෙරේ, එබැවින් කිසිවෙකුට වෙනත් අයෙකුගේ වාහන හෝ ලේඛන විවෘත කළ නොහැක.',
+          'සෑම ඉල්ලීමකදීම ගිණුම සහ අවසර පරීක්ෂා කරමු. Free ගිණුම්වලට බැලීමට පමණයි. සංස්කරණයට දෙපාර්ශ්වයටම සක්‍රිය Home සැලසුම් සහ හිමිකරුගේ අවසරය අවශ්‍යයි. හිමිකරුට ඕනෑම විටක අවසර ඉවත් කළ හැකියි.',
           'දුරකථනවල, ඔබගේ පිවිසුම පද්ධතියේ ආරක්ෂිත ගබඩාවේ (Keychain හෝ Keystore) තබා ඇත.',
           'රහස්‍යතාව සහ ආරක්ෂාව තුළින් ඔබට එකවර සියලු උපාංගවලින් පිටවිය හැක.',
         ],
@@ -224,6 +226,7 @@ const ta: PrivacyText = {
   intro:
     'RiyaLog உங்கள் வாகனப் பதிவுகளை வைத்திருக்கிறது: சேவைகள், ஆவணங்கள், நினைவூட்டல்கள் மற்றும் செலவுகள். நாங்கள் எதைச் சேமிக்கிறோம், ஏன், வேறு யார் அதைக் கையாளுகிறார்கள், அதை நீங்கள் எப்படிப் பார்க்கலாம் அல்லது நீக்கலாம் என்பதை இந்தப் பக்கம் விளக்குகிறது. RiyaLog-ஐ நடத்துவது {operator}.',
   sections: [
+    { h: 'வாகனப் பகிர்வு', body: ['அழைக்கப்பட்ட மின்னஞ்சல் முகவரி, அனுமதி மற்றும் அழைப்பின் நிலையைச் சேமிக்கிறோம். அழைப்பை ஏற்றதும் பெறுநரின் கணக்கை வாகனத்துடன் இணைக்கிறோம். உரிமையாளரின் பெயர், வாகனப் படம், பதிவு எண், பயணத் தூரம், வாகன விவரங்கள் மற்றும் புதுப்பிப்பு தேதிகள் பெறுநருக்குத் தெரியும். ஆவணங்கள், சேவை வரலாறு, செலவுகள், எரிபொருள் பதிவுகள் மற்றும் Fuel Pass தனிப்பட்டவையாக இருக்கும்.', 'உரிமையாளரின் Home திட்டம் முடிந்தால் பகிர்வு நிறுத்தப்படும். பெறுநரின் திட்டம் முடிந்தால் பார்க்க மட்டுமே முடியும். புதுப்பித்ததும் இன்னும் வழங்கப்பட்டுள்ள அனுமதிகள் மீண்டும் செயல்படும்.'] },
     {
       h: 'கணக்கு இல்லாமல் RiyaLog-ஐப் பயன்படுத்துதல்',
       body: ['விருந்தினர் முறையில் உங்கள் வாகனங்களும் பதிவுகளும் உங்கள் சாதனத்திலேயே இருக்கும், எங்களுக்கு அனுப்பப்படாது. நீங்கள் விரும்பி அனுப்பும் செயலிக் கருத்து மட்டுமே விதிவிலக்கு: உங்கள் பெயர் அல்லது வாகன விவரங்கள் இல்லாமல், மதிப்பீடு, நீங்கள் எழுதும் குறிப்பு, செயலிப் பதிப்பு, மொழி மற்றும் சாதன வகையைச் சேமிக்கிறோம். செயலியின் தரவை அழிப்பது, அல்லது தனியுரிமை & பாதுகாப்பில் "இந்தச் சாதனத்தின் தரவை நீக்கு" சாதனத்தில் உள்ளதை நீக்கும். நீங்கள் ஏற்கெனவே அனுப்பிய கருத்தை அது நீக்காது.'],
@@ -243,7 +246,7 @@ const ta: PrivacyText = {
         ],
         'நாங்கள் விளம்பரக் கருவிகளைப் பயன்படுத்துவதில்லை, உங்கள் இருப்பிடத்தைச் சேகரிப்பதில்லை.',
         'இணையதளத்திலும் வலைச் செயலியிலும், Google Analytics வருகைகளைக் கணக்கிடுகிறது: திறக்கப்படும் பக்கங்கள், தோராயமாக எங்கிருந்து (நாடு அல்லது நகரம்), சாதனம் மற்றும் உலாவியின் வகை. உங்கள் பதிவுகள், மின்னஞ்சல் அல்லது கணக்கு விவரங்கள் அதற்குச் செல்வதில்லை, Google signals மற்றும் விளம்பரத் தனிப்பயனாக்கத்தை நாங்கள் முடக்கியுள்ளோம். உங்கள் உலாவி Do Not Track அல்லது Global Privacy Control சமிக்ஞையை அனுப்பினால், பகுப்பாய்வு ஏற்றப்படாது. தொலைபேசிச் செயலிகள் அதைப் பயன்படுத்துவதில்லை.',
-        'இணையதளத்திலும் வலைச் செயலியின் திட்டப் பக்கத்திலும் Microsoft Clarity-ஐயும் நாங்கள் பயன்படுத்தலாம். மக்கள் எங்கே சிரமப்படுகிறார்கள் என்பதை அறிய, அது கிளிக்குகள், உருட்டல் மற்றும் பக்க அமைப்பைப் பதிவு செய்கிறது. நீங்கள் தட்டச்சு செய்வது எப்போதும் மறைக்கப்படும், அது குக்கீகளைப் பயன்படுத்தாது, உங்கள் வாகனங்கள், ஆவணங்கள் அல்லது பதிவுகள் உள்ள பக்கங்களில் இயங்காது. மேலே உள்ள அதே உலாவி சமிக்ஞைகள் அதையும் முடக்கும்.',
+        'உங்கள் அனுமதியுடன் மட்டுமே தேர்ந்தெடுக்கப்பட்ட பொது இணையப் பக்கங்களில் கிளிக்குகள், உருட்டல் மற்றும் பக்க அமைப்பைப் புரிந்துகொள்ள Microsoft Clarity-ஐப் பயன்படுத்துகிறோம். உள்ளடக்கம் மறைக்கப்படும்; விளம்பரச் சேமிப்பு முடக்கப்பட்டுள்ளது. நீங்கள் மறுக்கலாம் அல்லது பகுப்பாய்வை நிறுத்தலாம். செயலி, தொடர்புப் பக்கங்கள் அல்லது URL அளவுருக்கள் உள்ள பக்கங்களில் இது இயங்காது. Do Not Track மற்றும் Global Privacy Control பதிவைத் தடுக்கின்றன.',
       ],
     },
     {
@@ -267,7 +270,7 @@ const ta: PrivacyText = {
           'Neon: உங்கள் கணக்குத் தரவு வைக்கப்படும் தரவுத்தளத்தை வழங்குகிறது.',
           'Google Firebase: நீங்கள் Google மூலம் உள்நுழைந்தால் மட்டும்.',
           'Google Analytics: மேலே விவரிக்கப்பட்டபடி இணையதளம் மற்றும் வலைச் செயலிக்கான வருகைப் புள்ளிவிவரங்கள்.',
-          'Microsoft Clarity: மேலே விவரிக்கப்பட்டபடி இணையதளம் மற்றும் திட்டப் பக்கத்தின் பதிவுகள்.',
+          'Microsoft Clarity: மேலே விவரிக்கப்பட்டபடி தேர்ந்தெடுக்கப்பட்ட பொது இணையப் பக்கங்களின் விருப்ப பகுப்பாய்வு.',
           'Dodo Payments: கட்டணத் திட்டங்களுக்கான கட்டணங்களைப் பெறுகிறது. உங்கள் பெயர், மின்னஞ்சல் மற்றும் நாட்டை நாங்கள் அனுப்புகிறோம், அட்டை விவரங்களை அதுவே பெறுகிறது.',
         ],
         'எரிபொருள் விலைகள் இலங்கை பெற்றோலியக் கூட்டுத்தாபனத்திடமிருந்து வருகின்றன. அந்தக் கோரிக்கையில் உங்கள் தரவு எதுவும் இல்லை.',
@@ -279,7 +282,7 @@ const ta: PrivacyText = {
         [
           'செயலிக்கும் எங்கள் சேவையகங்களுக்கும் இடையிலான அனைத்துப் போக்குவரத்தும் மறையாக்கப்பட்டுள்ளது (HTTPS).',
           'கடவுச்சொற்களும் மீட்டமைப்புக் குறியீடுகளும் ஹாஷாக மட்டுமே சேமிக்கப்படுகின்றன.',
-          'ஒவ்வொரு கோரிக்கையும் உங்கள் கணக்குடன் சரிபார்க்கப்படுகிறது, எனவே யாரும் மற்றொருவரின் வாகனங்களையோ ஆவணங்களையோ திறக்க முடியாது.',
+          'ஒவ்வொரு கோரிக்கையிலும் கணக்கையும் அனுமதிகளையும் சரிபார்க்கிறோம். Free கணக்குகள் பார்க்க மட்டுமே முடியும். திருத்த இருவருக்கும் செயலில் உள்ள Home திட்டமும் உரிமையாளரின் அனுமதியும் தேவை. உரிமையாளர் எப்போது வேண்டுமானாலும் அணுகலை நீக்கலாம்.',
           'தொலைபேசிகளில், உங்கள் உள்நுழைவு கணினியின் பாதுகாப்பான சேமிப்பகத்தில் (Keychain அல்லது Keystore) வைக்கப்படுகிறது.',
           'தனியுரிமை & பாதுகாப்பிலிருந்து எல்லா சாதனங்களிலிருந்தும் ஒரே நேரத்தில் வெளியேறலாம்.',
         ],
