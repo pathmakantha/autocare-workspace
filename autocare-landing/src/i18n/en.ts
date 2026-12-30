@@ -136,6 +136,7 @@ const en = {
     eyebrow: 'Features',
     title: 'Everything for your vehicle, in one place',
     items: [
+      { title: 'Add records from a photo', body: 'Take a photo of a service bill, your odometer or a licence. RiyaLog fills in the details it can read, and you check them before saving. The photo is read on your own device.' },
       { title: 'Service history', body: 'Every service, repair and part, with the mileage and the garage, in order.' },
       { title: 'Renewal reminders', body: 'Revenue licence, insurance, emission test and your next service, each reminded before it’s due.' },
       { title: 'Documents wallet', body: 'Photos of your licence, insurance and registration, kept with each vehicle.' },
@@ -151,6 +152,8 @@ const en = {
       vehicle: 'A vehicle’s page: the current mileage and the next service, 4,250 km away.',
       reminders: 'The reminders list: the revenue licence due in 14 days, then the emission test, services and insurance.',
       expenses: 'Expenses for December, with a month-by-month spending chart.',
+      scan: 'Reviewing a scanned service bill: the photo at the top, with the record type, vehicle and plate filled in below.',
+      'scan-details': 'The rest of the scanned bill: the service date, mileage and cost, ready to check and save.',
       'service-new': 'The form for adding a service record, with the date, mileage and work done.',
       'fuel-pass': 'The Fuel Pass screen, ready to import the official QR.',
       documents: 'The documents wallet: revenue licence, emission certificate, insurance policy and registration.',
