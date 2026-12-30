@@ -1,5 +1,6 @@
 'use client';
 import { useRef } from 'react';
+import Image from 'next/image';
 import { gsap, useGSAP } from '@/lib/motion';
 import { MQ_CONDITIONS } from '@/lib/media';
 import { LOCALES, LOCALE_NAMES, type Dict, type Locale } from '@/i18n';
@@ -7,8 +8,8 @@ import { RevealText } from '../RevealText';
 import { Phone, type Screen } from '../Phone';
 
 /** One card per feature (the last item is the languages, shown as the switcher). */
-const CARDS: { area: string; screen: Screen; second?: Screen; dark?: boolean }[] = [
-  { area: 'scan', screen: 'scan', second: 'scan-details' },
+const CARDS: { area: string; screen: Screen; dark?: boolean }[] = [
+  { area: 'scan', screen: 'scan' },
   { area: 'service', screen: 'vehicle', dark: true },
   { area: 'reminders', screen: 'reminders' },
   { area: 'documents', screen: 'documents' },
@@ -74,8 +75,12 @@ export function Features({ t, lang }: { t: Dict; lang: Locale }) {
               <p>{items[i].body}</p>
             </div>
             <div className="bento-shot">
-              <Phone t={t} lang={lang} screen={c.screen} sizes="(max-width: 1023px) 60vw, 260px" />
-              {c.second && <Phone t={t} lang={lang} screen={c.second} sizes="(max-width: 1023px) 60vw, 260px" />}
+              {c.area === 'scan' ? (
+                <Image src="/img/features/photo-scan.webp" alt={t.screens.alt.scan}
+                  width={1536} height={1024} sizes="(max-width: 640px) 85vw, (max-width: 1023px) 45vw, 360px" />
+              ) : (
+                <Phone t={t} lang={lang} screen={c.screen} sizes="(max-width: 1023px) 60vw, 260px" />
+              )}
             </div>
           </article>
         ))}
