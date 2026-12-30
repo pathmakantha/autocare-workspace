@@ -29,7 +29,7 @@ function dateOptions(text: string) {
     const day = [y, ...[m, d].map((n) => String(n).padStart(2, '0'))].join('-');
     if (validDay(day)) days.push(day);
   }
-  for (const m of text.matchAll(/\b(\d{4}|\d{1,2})[./ -]([a-z]{3,9}|\d{1,2})[./ ,\-]+(\d{4}|\d{1,2})\b/gi)) {
+  for (const m of text.matchAll(/\b(\d{4}|\d{1,2})[./: -]{1,2}([a-z]{3,9}|\d{1,2})[./: ,\-]+(\d{4}|\d{1,2})\b/gi)) {
     const a = Number(m[1]),
       b = Number(m[2]) || months.indexOf(m[2].slice(0, 3).toLowerCase()) + 1,
       c = Number(m[3]);
@@ -56,7 +56,10 @@ const priceLabel =
 export function recognize(lines: Line[], forced?: ScanKind) {
   const text = lines.map((l) => l.text).join('\n');
   const personal = /driv(?:ing|er'?s?)\s+licen[sc]e|රියදුරු\s+බලපත්‍?ර|சாரதி அனுமதி|ஓட்டுநர் உரிமம்/i.test(text);
-  const revenue = /(?:revenue|motor (?:car|vehicle))\s+licen[sc]e|ආදායම්?\s+බලපත්‍?ර|வருமான (?:அனுமதி|வரி)/i.test(text);
+  const revenue =
+    /(?:revenue|motor (?:car|vehicle))\s+licen[sc]e|ආදායම්?\s+බලපත්‍?ර|வருமான (?:அனுமதி|வரி)/i.test(text) ||
+    // The other printed labels identify a Sri Lankan licence whose title was misread.
+    (/validity period/i.test(text) && /unladen|number of seats|vehicle owner/i.test(text));
   const categories = (Object.keys(labels) as ServiceCategory[]).filter((k) => labels[k]!.test(text));
   const bill =
     /service (invoice|bill|date|receipt|record)|job (card|sheet)|සේවා බිල|சேவை ரசீது/i.test(text) ||
@@ -140,6 +143,23 @@ export function recognize(lines: Line[], forced?: ScanKind) {
       miles ||= mi;
       sources.mileage = bareDisplay ? { ...line, confidence: 0 } : line;
     }
+  }
+  // Revenue licences print the expiry month in large type. It settles day and month
+  // order, and a date that disagrees with it was misread.
+  const heading = kind === 'licence' && text.match(/^\W*(?:\S+\s+)?(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s+(20\d\d)\b/im);
+  if (heading) {
+    // Faint separators are often lost, as in "To 1403 2028".
+    if (!dates.length) {
+      const joined = lines.find((l) => /\bto\s+\d{4}\W{0,3}20\d\d\b/i.test(l.text));
+      const [, d, m, y] = joined?.text.match(/\bto\s+(\d\d)(\d\d)\W{0,3}(20\d\d)\b/i) ?? [];
+      if (joined && validDay([y, m, d].join('-'))) {
+        dates.push([y, m, d].join('-'));
+        sources.date = joined;
+      }
+    }
+    const month = heading[2] + '-' + String(months.indexOf(heading[1].toLowerCase()) + 1).padStart(2, '0');
+    dates.splice(0, dates.length, ...dates.filter((d) => d.startsWith(month)));
+    if (!dates.length) delete sources.date;
   }
   // A date such as 31-12-2027 can look like an older numeric registration.
   const plateText = lines
