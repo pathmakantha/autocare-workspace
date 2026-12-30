@@ -15,5 +15,6 @@ npm run typecheck --prefix autocare-landing
 node --test autocare-landing/tests/clarity.test.mjs
 NEXT_PUBLIC_CLARITY_PROJECT_ID=mockstage1 npm run build --prefix autocare-landing
 node autocare-landing/tests/clarity-browser.mjs
-npm test --prefix qa
+# The billing tests ran above, one file at a time. Here the files run side by side, so they get no database to share.
+env -u BILLING_TEST_DATABASE_URL npm test --prefix qa
 npm run browser --prefix qa
