@@ -2,12 +2,19 @@
 // Both the browser worker and the native WebView run this exact offline program.
 const fs = require('node:fs');
 const path = require('node:path');
+const zlib = require('node:zlib');
 const dir = path.join(__dirname, '../assets/ocr');
 const read = (name) => fs.readFileSync(path.join(__dirname, '../node_modules', name));
 const models = {};
 for (const lang of ['eng', 'sin', 'tam']) {
   models[lang] = read(`@tesseract.js-data/${lang}/4.0.0_best_int/${lang}.traineddata.gz`).toString('base64');
 }
+// The SIMD build reads several times faster. Older phones without it use the plain one.
+// Each script is only evaluated when chosen.
+const engine = (name, file) =>
+  `${name}: { load() { ${read('tesseract.js-core/' + file + '.js')}\n return TesseractCore; }, wasm: ` +
+  JSON.stringify(zlib.gzipSync(read('tesseract.js-core/' + file + '.wasm'), { level: 9 }).toString('base64')) +
+  ' },\n';
 const source = [
   '/*! Tesseract.js core · Apache 2.0\n' +
     read('tesseract.js-core/LICENSE') +
@@ -16,8 +23,7 @@ const source = [
     read('fflate/LICENSE') +
     '\n*/',
   read('fflate/umd/index.js'),
-  read('tesseract.js-core/tesseract-core-lstm.js'),
-  'const binary = ' + JSON.stringify(read('tesseract.js-core/tesseract-core-lstm.wasm').toString('base64')),
+  'const engines = {' + engine('simd', 'tesseract-core-simd-lstm') + engine('plain', 'tesseract-core-lstm') + '}',
   'const models = ' + JSON.stringify(models),
   fs.readFileSync(path.join(__dirname, 'display-reader.js')),
   fs.readFileSync(path.join(__dirname, 'ocr-runtime.js')),

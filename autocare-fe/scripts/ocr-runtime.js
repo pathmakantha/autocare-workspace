@@ -60,8 +60,16 @@ function straighten(gray, w, h) {
   return { file, restore };
 }
 
+// A tiny module that only compiles where WebAssembly SIMD works.
+const SIMD = new Uint8Array([0, 97, 115, 109, 1, 0, 0, 0, 1, 5, 1, 96, 0, 1, 123, 3, 2, 1, 0, 10, 10, 1, 8, 0, 65, 0, 253, 15, 253, 98, 11]);
+async function loadEngine() {
+  const start = ({ load, wasm }) =>
+    load()({ wasmBinary: fflate.gunzipSync(bytes(wasm)), TesseractProgress() {}, print() {}, printErr() {} });
+  return start(WebAssembly.validate(SIMD) ? engines.simd : engines.plain);
+}
+
 async function readPhoto(base64) {
-  const core = await TesseractCore({ wasmBinary: bytes(binary), TesseractProgress() {}, print() {}, printErr() {} });
+  const core = await loadEngine();
   for (const lang of Object.keys(models)) {
     core.FS.writeFile('/' + lang + '.traineddata', fflate.gunzipSync(bytes(models[lang])));
   }
