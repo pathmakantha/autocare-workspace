@@ -186,7 +186,7 @@ globalThis.fetch = async (input, init = {}) => {
 };
 
 test('subscriptions end to end', { skip: databaseUrl ? false : 'BILLING_TEST_DATABASE_URL is not set' }, async (t) => {
-  execFileSync('npx', ['prisma', 'migrate', 'deploy'], { stdio: 'pipe', env: process.env });
+  execFileSync(process.execPath, [require.resolve('prisma/build/index.js'), 'migrate', 'deploy'], { cwd: new URL('../', import.meta.url), stdio: 'pipe', env: process.env });
   const prisma = require('../dist/prisma.js').default;
   const { signToken } = require('../dist/utils/jwt.js');
   const errors = t.mock.method(console, 'error', () => {});
