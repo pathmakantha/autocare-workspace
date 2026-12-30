@@ -110,7 +110,7 @@ export default function SubscriptionScreen() {
   const trialOpened = useCallback(() => navigation.setParams({ trial: undefined }), [navigation]);
   useFocusEffect(useCallback(() => recordPlanScreen(), []));
   const preview = usePlanPrices(showPlanPreview);
-  const [chosenPeriod, setChosenPeriod] = useState<BillingPeriod>('year');
+  const [chosenPeriod, setChosenPeriod] = useState<BillingPeriod>('month');
   const homeOnSale = billing.sells('home');
   const plusOnSale = billing.sells('homePlus');
   const lite = !isGuest && Platform.OS === 'web' && process.env.EXPO_PUBLIC_LITE_SANDBOX === '1';
