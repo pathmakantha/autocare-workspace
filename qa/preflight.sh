@@ -5,11 +5,19 @@ cd "$(dirname "$0")/.."
 : "${BILLING_TEST_DATABASE_URL:?Set BILLING_TEST_DATABASE_URL to a disposable loopback database}"
 yarn --cwd autocare-fe typecheck
 yarn --cwd autocare-fe test:review
+yarn --cwd autocare-fe test:scan
 yarn --cwd autocare-be typecheck
 yarn --cwd autocare-be test:invitations
 yarn --cwd autocare-be test:admin
 yarn --cwd autocare-be test:feedback
 yarn --cwd autocare-be test:billing
+# Photo scan saves reviewed values to a migrated database and removes its account afterwards.
+(
+  export DATABASE_URL="$QA_DATABASE_URL" DATABASE_URL_UNPOOLED="$QA_DATABASE_URL" SCAN_TEST_DATABASE_URL="$QA_DATABASE_URL"
+  cd autocare-be
+  node_modules/.bin/prisma migrate deploy
+  yarn test:scan
+)
 npm test --prefix autocare-landing
 npm run typecheck --prefix autocare-landing
 node --test autocare-landing/tests/clarity.test.mjs
