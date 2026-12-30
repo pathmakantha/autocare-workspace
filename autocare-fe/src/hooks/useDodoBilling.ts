@@ -19,16 +19,24 @@ type Status = {
   test?: boolean;
   currency: string;
   plans: PlanOffer[];
-  subscription: PlanOffer & { currency: string; renews: boolean; paidUntil: string | null; paymentFailed: boolean; change?: { plan: PaidPlan; effectiveAt: string | null } | null } | null;
+  subscription: PlanOffer & { currency: string; renews: boolean; paidUntil: string | null; paymentFailed: boolean;
+    /** Set while the free trial of this subscription runs. */
+    trialEndsAt?: string | null;
+    /** A payment link for another plan is open and not confirmed yet. */
+    changing?: boolean; change?: { plan: PaidPlan; effectiveAt: string | null } | null } | null;
   pending?: boolean;
   blocked: 'subscribed' | 'payhere' | 'complimentary' | 'covered' | null;
   accessUntil?: string | null;
+  /** End of a trial that is all the access this account has. Any plan can be bought meanwhile. */
+  trialUntil?: string | null;
+  /** The free trial this account can still start. */
+  trialOffer?: { days: number } | null;
 };
 
 const RETURN_URL = 'autocare://profile/plan';
 // App Store and Google Play restrict outside checkout for digital plans, so store builds do
 // not sell plans unless this is switched on for a build where it is allowed.
-const canBuyHere = Platform.OS === 'web' || process.env.EXPO_PUBLIC_NATIVE_CHECKOUT_ENABLED === '1';
+export const canBuyHere = Platform.OS === 'web' || process.env.EXPO_PUBLIC_NATIVE_CHECKOUT_ENABLED === '1';
 // These calls wait for the payment provider, which takes longer than a normal request.
 const slow = { timeout: 45_000 };
 const POLL_MS = 5000;
@@ -74,7 +82,9 @@ export function useDodoBilling(payment: string | undefined) {
     setPhase('confirming');
     for (let i = 0; i < POLLS && mounted.current; i++) {
       const result = await sync().catch(() => null);
-      if (result?.subscription?.paidUntil && (!upgrade || result.subscription.plan === 'homePlus')) {
+      const now = result?.subscription;
+      // What is left of a cancelled trial is not the new purchase.
+      if (now?.paidUntil && (upgrade ? !now.changing && !now.trialEndsAt : now.renews || !now.trialEndsAt)) {
         await refresh();
         if (mounted.current) setPhase(null);
         return;
@@ -99,13 +109,13 @@ export function useDodoBilling(payment: string | undefined) {
     apiClient.post('/billing/dodo/interest', { plan, period }).catch(() => { /* Never in the way of paying. */ });
   };
 
-  const start = async (plan: PaidPlan, period: BillingPeriod, phone: string) => {
+  const start = async (plan: PaidPlan, period: BillingPeriod, phone: string, trial = false) => {
     setBusy(`${plan}/${period}`);
     setError('');
     setPhase(null);
     try {
       const { data } = await apiClient.post<{ checkoutUrl: string }>('/billing/dodo/checkout',
-        { plan, period, phone: phone.trim(), platform: Platform.OS === 'web' ? 'web' : 'native' }, slow);
+        { plan, period, phone: phone.trim(), platform: Platform.OS === 'web' ? 'web' : 'native', ...(trial ? { trial } : {}) }, slow);
       if (!isCheckoutUrl(data.checkoutUrl)) throw new Error('Unexpected checkout destination');
       clarityEvent('checkout_opened');
       if (Platform.OS === 'web') {
@@ -115,7 +125,7 @@ export function useDodoBilling(payment: string | undefined) {
       const result = await WebBrowser.openAuthSessionAsync(data.checkoutUrl, RETURN_URL);
       if (result.type === 'success' && result.url.includes('payment=returned')) void confirmPayment();
       // Closing the browser is not proof that nothing was paid, so ask the API once.
-      else if (!(await sync()).subscription) setPhase('cancelled');
+      else if (!(await sync()).subscription?.renews) setPhase('cancelled');
       else await refresh();
     } catch (e) {
       if (mounted.current) setError(errorMessage(e, ui.errorBody));
@@ -124,12 +134,12 @@ export function useDodoBilling(payment: string | undefined) {
     }
   };
 
-  const change = async (plan: PaidPlan) => {
+  const change = async (plan: PaidPlan, period?: BillingPeriod) => {
     setBusy('change');
     setError('');
     try {
       const { data } = await apiClient.post<{ checkoutUrl?: string } & Partial<Status>>('/billing/dodo/change-plan',
-        { plan, platform: Platform.OS === 'web' ? 'web' : 'native' }, slow);
+        { plan, ...(period ? { period } : {}), platform: Platform.OS === 'web' ? 'web' : 'native' }, slow);
       if (data.checkoutUrl) {
         if (!isCheckoutUrl(data.checkoutUrl)) throw new Error('Unexpected checkout destination');
         if (Platform.OS === 'web') { window.location.assign(data.checkoutUrl); return; }

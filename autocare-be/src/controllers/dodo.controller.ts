@@ -6,14 +6,17 @@ import type { Authorize } from '../admin/authority';
 import { recordFailedPayment, recordIntent, untracked } from '../billing/checkoutIntents';
 import {
   CHECKOUT_ID_KEY, changeSubscriptionPlan, createCheckoutSession, createCustomer, dodoConfig, DodoError, dodoProductId, expireCheckoutSession,
-  getCheckoutSession, getPayment, getSubscription, isDodoCheckoutUrl, listPayments, paidCurrency, paidUntil, PENDING_WINDOW_MS, productMatches,
-  stopRenewal, resumeRenewal, cancelScheduledPlan, validWebhook, type DodoConfig,
+  getCheckoutSession, getPayment, freeTrialUntil, getSubscription, isDodoCheckoutUrl, listPayments, paidCurrency, paidUntil, PENDING_WINDOW_MS, productMatches,
+  stopRenewal, resumeRenewal, cancelScheduledPlan, validWebhook, wasCharged, type DodoConfig,
 } from '../billing/dodo';
 import {
   BILLING_PERIODS, buyerCountry, currencyFor, PAID_PLANS, PLAN_PRICES, planPrice, type BillingPeriod, type PaidPlan, type PlanCurrency,
 } from '../billing/plans';
 import { alreadyHandled, beginEvent, failEvent, finishEvent, type BillingEventRef, type SyncOutcome } from '../billing/events';
 import { recordDodoPayments } from '../billing/ledger';
+import {
+  canStartTrial, experienceSettings, lockTrialSettings, TRIAL_PERIOD, TRIAL_PLAN, trialAccessUntil, trialOnSale, trialUserFields,
+} from '../billing/trial';
 import { phoneSchema } from '../utils/phone';
 import { webOrigin } from '../utils/webOrigin';
 
@@ -98,7 +101,7 @@ export async function syncSubscription(config: DodoConfig, subscriptionId: strin
     // A changed product is accepted only for a change requested by this account,
     // and only after the provider proves payment for the change.
     const changeMatches = !!order.changeProductId && subscription.product_id === order.changeProductId;
-    const changePaid = changeMatches && (order.changePlan === 'homePlus'
+    const changePaid = changeMatches && (order.changePlan === 'homePlus' || order.changePaymentId
       ? payments.some(p => p.payment_id === order.changePaymentId && p.subscription_id === subscriptionId &&
           p.customer.customer_id === order.customerId && p.status === 'succeeded' && p.total_amount > 0 && p.refund_status !== 'full')
       : !!order.changeEffectiveAt && !!paidUntil(payments, subscriptionId, order.customerId ?? '') &&
@@ -135,6 +138,10 @@ export async function syncSubscription(config: DodoConfig, subscriptionId: strin
 
     const paid = paidUntil(payments, subscriptionId, order.customerId);
     const currency = paidCurrency(payments, subscriptionId, order.customerId);
+    const charged = wasCharged(payments, subscriptionId, order.customerId);
+    const trialEnd = freeTrialUntil(order, subscription, charged);
+    // The first charge replaces what is left of the trial.
+    const trialOver = !!order.trialEndsAt && charged;
     const renewing = RENEWING.includes(subscription.status);
     const rebinding = order.subscriptionId !== subscriptionId;
     // A declined first attempt leaves a dead subscription behind. Leave the checkout open for the next attempt.
@@ -145,7 +152,7 @@ export async function syncSubscription(config: DodoConfig, subscriptionId: strin
     }
 
     await db.$queryRaw`SELECT id FROM "User" WHERE id = ${order.userId} FOR UPDATE`;
-    const user = await db.user.findUniqueOrThrow({ where: { id: order.userId }, select: { proUntil: true, homePlusUntil: true } });
+    const user = await db.user.findUniqueOrThrow({ where: { id: order.userId }, select: { proUntil: true, homePlusUntil: true, trialClaimedAt: true, trialEndsAt: true } });
     const before = await coverage(db, order.userId, config.mode);
     const refunded = payments.some((p) => p.refund_status === 'full');
     const renews = renewing && !subscription.cancel_at_next_billing_date;
@@ -165,7 +172,7 @@ export async function syncSubscription(config: DodoConfig, subscriptionId: strin
     await db.proCheckout.update({ where: { id: order.id }, data: {
       ...(appliedChange ? {
         plan: order.changePlan!, period: order.changePeriod!, productId: order.changeProductId,
-        ...(order.changePlan === 'homePlus' ? { upgradePaymentId: order.changePaymentId, upgradeBaseUntil: order.paidUntil }
+        ...(order.changePlan === 'homePlus' || order.changePaymentId ? { upgradePaymentId: order.changePaymentId, upgradeBaseUntil: order.paidUntil }
           : { upgradePaymentId: null, upgradeBaseUntil: null }),
         changeProductId: null, changePlan: null, changePeriod: null, changePaymentId: null, changeEffectiveAt: null, changeExpiresAt: null,
       } : {}),
@@ -181,14 +188,19 @@ export async function syncSubscription(config: DodoConfig, subscriptionId: strin
       syncedAt: new Date(),
       status: renews && !other && !refundedUpgrade ? 'ACTIVE' : subscription.status === 'pending' ? order.status : 'STOPPED',
       // Without a refund, a shorter list only means that Dodo has not listed a payment yet.
-      paidUntil: refundedUpgrade ? otherPaid : refunded ? paid : later(order.paidUntil, paid),
+      paidUntil: refundedUpgrade ? otherPaid : refunded ? paid : trialOver ? paid ?? order.paidUntil : later(order.paidUntil, later(paid, trialEnd)),
+      trialEndsAt: charged ? null : trialEnd ?? order.trialEndsAt,
     } });
     const after = await coverage(db, order.userId, config.mode);
     const proUntil = nextAccess(user.proUntil, before.any, after.any);
     const homePlusUntil = later(nextAccess(user.homePlusUntil, before.plus, after.plus),
-      appliedChange && order.changePlan === 'home' ? order.changeEffectiveAt : null);
-    if (proUntil?.getTime() !== user.proUntil?.getTime() || homePlusUntil?.getTime() !== user.homePlusUntil?.getTime()) {
-      await db.user.update({ where: { id: order.userId }, data: { proUntil, homePlusUntil } });
+      appliedChange && order.changePlan === 'home' && !order.changePaymentId ? order.changeEffectiveAt : null);
+    const now = new Date();
+    // A trial is used up once Dodo confirms it. Paying for any plan ends one that is still running.
+    const trial = trialEnd ? { trialClaimedAt: user.trialClaimedAt ?? now, ...(proUntil?.getTime() === trialEnd.getTime() ? { trialEndsAt: trialEnd } : {}) }
+      : charged && user.trialEndsAt && user.trialEndsAt > now ? { trialEndsAt: now } : {};
+    if (proUntil?.getTime() !== user.proUntil?.getTime() || homePlusUntil?.getTime() !== user.homePlusUntil?.getTime() || Object.keys(trial).length) {
+      await db.user.update({ where: { id: order.userId }, data: { proUntil, homePlusUntil, ...trial } });
     }
     return other
       ? { outcome: 'duplicate_subscription', duplicate: { orderId: order.id, status: subscription.status } }
@@ -271,8 +283,9 @@ async function sendStatus(req: Request, res: Response) {
   const currency = currencyFor(buyerCountry(req));
   if (!config) return res.json({ available: false, currency, plans: [], subscription: null, blocked: null });
   const now = new Date();
-  const [user, legacy, orders] = await Promise.all([
-    prisma.user.findUniqueOrThrow({ where: { id: req.userId }, select: { proUntil: true, manualPlanUntil: true } }),
+  const [user, settings, legacy, orders] = await Promise.all([
+    prisma.user.findUniqueOrThrow({ where: { id: req.userId }, select: trialUserFields }),
+    experienceSettings(),
     prisma.proCheckout.findFirst({ where: { userId: req.userId, mode: { in: ['live', 'sandbox'] }, status: 'ACTIVE' }, select: { id: true } }),
     prisma.proCheckout.findMany({
       where: { userId: req.userId, mode: config.mode, OR: [{ status: 'ACTIVE' }, { status: 'PENDING', createdAt: { gt: new Date(now.getTime() - PENDING_WINDOW_MS) } }, { paidUntil: { gt: now } }] },
@@ -281,8 +294,11 @@ async function sendStatus(req: Request, res: Response) {
   ]);
   const current = orders.find((o) => o.status === 'ACTIVE') ?? orders.find((o) => o.paidUntil && o.paidUntil > now);
   const plans = priceList(currency).filter(({ plan, period }) => dodoProductId(plan, period));
-  const blocked = current ? 'subscribed'
+  const trialUntil = trialAccessUntil(user, now);
+  // A trial never stands in the way of a paid plan. One that renews is changed instead of bought next to it.
+  const blocked = current && (current.status === 'ACTIVE' || !trialUntil) ? 'subscribed'
     : legacy ? 'payhere'
+    : trialUntil ? null
     : user.manualPlanUntil && user.manualPlanUntil > now ? 'complimentary'
     : user.proUntil && user.proUntil > now ? 'covered' : null;
   res.set('Cache-Control', 'no-store').json({
@@ -295,10 +311,14 @@ async function sendStatus(req: Request, res: Response) {
       amount: planPrice(current.currency as PlanCurrency, current.plan as PaidPlan, current.period as BillingPeriod),
       renews: current.status === 'ACTIVE', paidUntil: current.paidUntil,
       change: current.changePlan === 'home' ? { plan: current.changePlan, effectiveAt: current.changeEffectiveAt } : null,
+      trialEndsAt: current.trialEndsAt && current.trialEndsAt > now ? current.trialEndsAt : null,
+      changing: !!current.changeProductId && !!current.changePaymentId,
       paymentFailed: current.status === 'ACTIVE' && ['past_due', 'on_hold'].includes(current.providerStatus ?? ''),
     } : null,
     pending: orders.some((o) => o.status === 'PENDING'),
     blocked,
+    trialUntil,
+    trialOffer: settings.trialEnabled && trialOnSale() && await canStartTrial(prisma, req.userId!, user, now) ? { days: settings.trialDays } : null,
     accessUntil: user.proUntil && user.proUntil > now ? user.proUntil : null,
   });
 }
@@ -319,7 +339,9 @@ const choiceSchema = z.object({ plan: z.enum(['home', 'homePlus']), period: z.en
 const checkoutSchema = choiceSchema.extend({
   platform: z.enum(['web', 'native']),
   phone: phoneSchema,
-}).strict();
+  /** Start with the free trial: a card is taken, nothing is charged until the trial ends. */
+  trial: z.literal(true).optional(),
+}).strict().refine((input) => !input.trial || (input.plan === TRIAL_PLAN && input.period === TRIAL_PERIOD));
 
 /** POST /api/billing/dodo/interest — a price was tapped and the contact step opened. */
 export async function choosePlan(req: Request, res: Response) {
@@ -331,28 +353,40 @@ export async function choosePlan(req: Request, res: Response) {
 }
 
 /** Reserves the checkout while holding the account lock, so two taps cannot start two. */
-async function reserve(config: DodoConfig, userId: string, plan: PaidPlan, period: BillingPeriod, productId: string, currency: PlanCurrency) {
+async function reserve(config: DodoConfig, userId: string, plan: PaidPlan, period: BillingPeriod, productId: string, currency: PlanCurrency, trial: boolean) {
   return prisma.$transaction(async (db) => {
     await db.$queryRaw`SELECT id FROM "User" WHERE id = ${userId} FOR UPDATE`;
     const now = new Date();
-    const user = await db.user.findUniqueOrThrow({ where: { id: userId }, select: { suspendedAt: true, proUntil: true, manualPlanUntil: true } });
+    const user = await db.user.findUniqueOrThrow({ where: { id: userId }, select: trialUserFields });
+    const onTrial = !!trialAccessUntil(user, now);
     const existing = await db.proCheckout.findFirst({
       where: {
         userId, ...(config.test ? {} : { mode: { in: ['live', 'dodo_live'] } }),
         OR: [{ status: 'ACTIVE' }, { status: 'PENDING', createdAt: { gt: new Date(now.getTime() - PENDING_WINDOW_MS) } }, { paidUntil: { gt: now } }],
       },
       orderBy: { status: 'asc' }, // ACTIVE first
-      select: { status: true },
+      select: { status: true, trialEndsAt: true },
     });
     if (existing?.status === 'PENDING') return { error: 'A payment is still being processed. Try again in a few minutes.' } as const;
     if (existing?.status === 'ACTIVE') return { error: 'You already have a subscription.' } as const;
-    if (user.suspendedAt || existing || [user.proUntil, user.manualPlanUntil].some((until) => until && until > now)) {
+    // What is left of a trial that will not renew does not hold up a paid plan.
+    if (user.suspendedAt || (existing && !(onTrial && existing.trialEndsAt)) ||
+        (!onTrial && [user.proUntil, user.manualPlanUntil].some((until) => until && until > now))) {
       return { error: 'Your current access is still valid. You can subscribe when it ends.' } as const;
+    }
+    let trialDays: number | null = null;
+    if (trial) {
+      await lockTrialSettings(db);
+      const settings = await experienceSettings(db);
+      if (!settings.trialEnabled || !await canStartTrial(db, userId, user, now)) {
+        return { error: 'The free trial is not available for this account.' } as const;
+      }
+      trialDays = settings.trialDays;
     }
     const known = await db.proCheckout.findFirst({
       where: { userId, mode: config.mode, customerId: { not: null } }, orderBy: { createdAt: 'desc' }, select: { customerId: true },
     });
-    return db.proCheckout.create({ data: { userId, mode: config.mode, plan, period, currency, productId, customerId: known?.customerId } });
+    return db.proCheckout.create({ data: { userId, mode: config.mode, plan, period, currency, productId, trialDays, customerId: known?.customerId } });
   });
 }
 
@@ -363,7 +397,7 @@ export async function startDodoCheckout(req: Request, res: Response) {
     const phone = parsed.error.issues.some((issue) => issue.path[0] === 'phone');
     return res.status(400).json({ message: phone ? 'Enter a valid phone number' : 'Choose a plan and billing period' });
   }
-  const { plan, period, platform, phone } = parsed.data;
+  const { plan, period, platform, phone, trial } = parsed.data;
   const config = dodoConfig();
   const productId = dodoProductId(plan, period);
   if (!config || !productId) return res.status(503).json(unavailable);
@@ -383,7 +417,7 @@ export async function startDodoCheckout(req: Request, res: Response) {
 
   const country = buyerCountry(req);
   const currency = currencyFor(country);
-  const order = await reserve(config, req.userId!, plan, period, productId, currency);
+  const order = await reserve(config, req.userId!, plan, period, productId, currency, !!trial);
   if ('error' in order) return res.status(409).json({ message: order.error });
 
   try {
@@ -393,7 +427,7 @@ export async function startDodoCheckout(req: Request, res: Response) {
     // Saved before the session exists, so that even an instant webhook can be matched.
     await prisma.proCheckout.update({ where: { id: order.id }, data: { customerId } });
     const session = await createCheckoutSession(config, {
-      checkoutId: order.id, productId, customerId, country, currency,
+      checkoutId: order.id, productId, customerId, country, currency, trialDays: order.trialDays,
       returnUrl: `${planUrl}?payment=returned`, cancelUrl: `${planUrl}?payment=cancelled`,
     });
     await prisma.proCheckout.update({ where: { id: order.id }, data: { checkoutSessionId: session.sessionId } });
@@ -407,9 +441,12 @@ export async function startDodoCheckout(req: Request, res: Response) {
   }
 }
 
-/** Change only a renewing Dodo subscription, using the same billing interval. */
+/**
+ * Change only a renewing Dodo subscription. A paid one keeps its billing interval. During a free
+ * trial any other plan or interval can be paid for, which ends the trial.
+ */
 export async function changeDodoPlan(req: Request, res: Response) {
-  const parsed = z.object({ plan: z.enum(['home', 'homePlus']), platform: z.enum(['web', 'native']) }).strict().safeParse(req.body);
+  const parsed = z.object({ plan: z.enum(['home', 'homePlus']), period: z.enum(['month', 'year']).optional(), platform: z.enum(['web', 'native']) }).strict().safeParse(req.body);
   if (!parsed.success) return res.status(400).json({ message: 'Choose a valid plan' });
   const config = dodoConfig();
   if (!config) return res.status(503).json(unavailable);
@@ -418,30 +455,35 @@ export async function changeDodoPlan(req: Request, res: Response) {
     where: { userId: req.userId, mode: config.mode, status: 'ACTIVE', subscriptionId: { not: null } },
     orderBy: { createdAt: 'desc' },
   });
-  if (!order?.subscriptionId || !order.customerId || !order.paidUntil || order.paidUntil <= new Date() || order.plan === plan)
+  if (!order?.subscriptionId || !order.customerId || !order.paidUntil || order.paidUntil <= new Date())
     return res.status(409).json({ message: 'No eligible renewing subscription was found' });
   if (order.period !== 'month' && order.period !== 'year') return res.status(409).json(unavailable);
-  const productId = dodoProductId(plan, order.period);
+  const endsTrial = !!order.trialEndsAt;
+  const period = parsed.data.period ?? order.period;
+  if ((order.plan === plan && order.period === period) || (!endsTrial && (order.plan === plan || order.period !== period)))
+    return res.status(409).json({ message: 'No eligible renewing subscription was found' });
+  const productId = dodoProductId(plan, period);
   if (!productId) return res.status(503).json(unavailable);
-  const upgrade = plan === 'homePlus';
+  const upgrade = endsTrial || plan === 'homePlus';
   try {
     const sub = await getSubscription(config, order.subscriptionId);
     if (sub.customer.customer_id !== order.customerId || sub.product_id !== order.productId ||
         sub.status !== 'active' || sub.cancel_at_next_billing_date)
       return res.status(409).json({ message: 'This subscription is not renewing. Resume it before changing plans.' });
-    if (!await productMatches(config, productId, plan, order.period)) return res.status(503).json(unavailable);
+    if (!await productMatches(config, productId, plan, period)) return res.status(503).json(unavailable);
     // Serialize requests and record the target before calling the provider. A retry
     // replaces an unpaid link at Dodo; an in-progress or paid link is rejected there.
     const claim = await prisma.proCheckout.updateMany({
       where: { id: order.id, status: 'ACTIVE', productId: order.productId,
-        OR: [{ changeProductId: null }, ...(upgrade ? [{ changeProductId: productId,
+        // The choice may also move to another plan while the first link is unpaid.
+        OR: [{ changeProductId: null }, ...(upgrade ? [{ AND: { OR: [{ changeProductId: productId }, { changePaymentId: { not: null } }] },
           OR: [{ changeExpiresAt: { not: null } }, { changeEffectiveAt: { lt: new Date(Date.now() - 60_000) } }] }] : [])] },
-      data: { changeProductId: productId, changePlan: plan, changePeriod: order.period,
+      data: { changeProductId: productId, changePlan: plan, changePeriod: period,
         changeExpiresAt: null, changeEffectiveAt: upgrade ? new Date() : order.paidUntil },
     });
     if (!claim.count) return res.status(409).json({ message: 'Another plan change is pending' });
     const url = platform === 'native' ? NATIVE_PLAN_URL : new URL('/profile/plan', webOrigin()).href;
-    const result = await changeSubscriptionPlan(config, order.subscriptionId, productId, upgrade, `${url}?payment=upgrade`);
+    const result = await changeSubscriptionPlan(config, order.subscriptionId, productId, endsTrial ? 'endTrial' : upgrade ? 'upgrade' : 'downgrade', `${url}?payment=upgrade`);
     if (upgrade) {
       if (!result.payment_id || !result.payment_link || !isDodoCheckoutUrl(result.payment_link))
         throw new Error('Dodo did not return a valid payment link');
@@ -450,6 +492,13 @@ export async function changeDodoPlan(req: Request, res: Response) {
     }
     return sendStatus(req, res);
   } catch (error) {
+    // The earlier link may have just been paid, so its target must stay on record.
+    if (order.changePaymentId && order.changeProductId && order.changeProductId !== productId) {
+      await prisma.proCheckout.updateMany({ where: { id: order.id, changeProductId: productId, changePaymentId: order.changePaymentId }, data: {
+        changeProductId: order.changeProductId, changePlan: order.changePlan, changePeriod: order.changePeriod,
+        changeExpiresAt: order.changeExpiresAt, changeEffectiveAt: order.changeEffectiveAt,
+      } });
+    }
     console.error('[dodo] Plan change failed:', (error as Error).message.slice(0, 200));
     return res.status(503).json({ message: 'Plan change could not be confirmed. Please try again.' });
   }
@@ -491,11 +540,12 @@ export async function cancelDodoSubscription(req: Request, res: Response) {
     where: { userId: req.userId, mode: config.mode, status: 'ACTIVE', subscriptionId: { not: null } }, orderBy: { createdAt: 'desc' },
   });
   if (!order?.subscriptionId) return res.status(404).json({ message: 'No renewing subscription was found' });
-  if (order.changePlan === 'homePlus' && (!order.changeExpiresAt || order.changeExpiresAt > new Date())) {
+  const linked = order.changePlan === 'homePlus' || !!order.changePaymentId;
+  if (order.changeProductId && linked && (!order.changeExpiresAt || order.changeExpiresAt > new Date())) {
     return res.status(409).json({ message: 'Finish or retry the pending upgrade before cancelling. Its payment link must expire first.' });
   }
   try {
-    if (order.changePlan === 'home') {
+    if (order.changePlan === 'home' && !linked) {
       await cancelScheduledPlan(config, order.subscriptionId);
       await prisma.proCheckout.update({ where: { id: order.id }, data: {
         changeProductId: null, changePlan: null, changePeriod: null, changeEffectiveAt: null, changePaymentId: null,

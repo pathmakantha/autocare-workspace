@@ -308,6 +308,10 @@ model ProCheckout {
   cancelAtPeriodEnd Boolean   @default(false)
   /// Last time the provider's state was read back successfully.
   syncedAt          DateTime?
+  /// Free days asked for at checkout. Null for a checkout that charges right away.
+  trialDays         Int?
+  /// End of a free trial that Dodo confirmed. Null again once the first charge is paid.
+  trialEndsAt       DateTime?
   createdAt       DateTime  @default(now())
   user            User      @relation(fields: [userId], references: [id], onDelete: Cascade)
 

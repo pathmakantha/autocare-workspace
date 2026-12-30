@@ -1,5 +1,6 @@
 import { useCallback, useState, type ReactNode } from 'react';
-import { RouteProp, useFocusEffect, useRoute } from '@react-navigation/native';
+import { RouteProp, useFocusEffect, useNavigation, useRoute } from '@react-navigation/native';
+import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useRefreshAccount } from '@/data/AccountDataContext';
 import { Building2, Check, Sparkle } from 'lucide-react-native';
 import { Platform, View, type LayoutChangeEvent } from 'react-native';
@@ -16,6 +17,7 @@ import { useBreakpoint } from '@/hooks/useBreakpoint';
 import { OnDarkPanel, useTheme } from '@/hooks/useTheme';
 import { useTranslation } from '@/hooks/useTranslation';
 import { useUi } from '@/hooks/useUi';
+import { formatDate } from '@/utils/format';
 import { usePlanCopy } from '@/hooks/usePlanCopy';
 import { formatPrice, planOffer, usePlanPrices, yearlySaving } from '@/hooks/usePlanPrices';
 import { useBillingCopy } from '@/i18n/billing';
@@ -102,7 +104,10 @@ export default function SubscriptionScreen() {
   useFocusEffect(useCallback(() => { if (!isGuest) void refresh(); }, [isGuest, refresh]));
   const { planTier: plan, vehicleLimit: limit, planLimits: limits } = useAppSelector((s) => s.vehicles);
   const vehicleCount = useAppSelector((s) => s.vehicles.vehicles.length);
-  const billing = useDodoBilling(useRoute<RouteProp<RootStackParamList, 'Subscription'>>().params?.payment);
+  const { params } = useRoute<RouteProp<RootStackParamList, 'Subscription'>>();
+  const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList, 'Subscription'>>();
+  const billing = useDodoBilling(params?.payment);
+  const trialOpened = useCallback(() => navigation.setParams({ trial: undefined }), [navigation]);
   useFocusEffect(useCallback(() => recordPlanScreen(), []));
   const preview = usePlanPrices(showPlanPreview);
   const [chosenPeriod, setChosenPeriod] = useState<BillingPeriod>('month');
@@ -113,12 +118,13 @@ export default function SubscriptionScreen() {
   const isPlus = plan === 'homePlus';
   const over = vehicleCount > limit;
   const subscription = billing.status?.subscription;
-  // An upgrade keeps the billing period that is already being paid for.
-  const period = subscription?.period ?? chosenPeriod;
+  // An upgrade keeps the billing period that is already being paid for. A free trial can move to either.
+  const onTrial = !!subscription?.trialEndsAt;
+  const period = subscription && !onTrial ? subscription.period : chosenPeriod;
   const pricesFor = (id: PaidPlan) => billing.sells(id) && billing.status ? billing.status : preview;
   function planPrice(id: PaidPlan) {
     // The controls of a subscribed plan show what this account really pays.
-    if (subscription?.plan === id || (plan === id && !billing.sells(id))) return undefined;
+    if ((subscription?.plan === id && !onTrial) || (plan === id && !billing.sells(id))) return undefined;
     const prices = pricesFor(id);
     const offer = planOffer(prices, id, period);
     if (!prices || !offer) return undefined;
@@ -132,7 +138,7 @@ export default function SubscriptionScreen() {
   }
   const homePrice = isPlus ? undefined : planPrice('home');
   const plusPrice = planPrice('homePlus');
-  const choosesPeriod = !subscription && ((homePrice && yearlySaving(pricesFor('home'), 'home')) || (plusPrice && yearlySaving(pricesFor('homePlus'), 'homePlus')));
+  const choosesPeriod = (!subscription || onTrial) && ((homePrice && yearlySaving(pricesFor('home'), 'home')) || (plusPrice && yearlySaving(pricesFor('homePlus'), 'homePlus')));
   const currency = pricesFor('home')?.currency;
   const freePrice = currency
     ? { amount: `${currency} 0`, period: period === 'year' ? billingCopy.year : billingCopy.month, note: billingCopy.freeForever }
@@ -167,6 +173,9 @@ export default function SubscriptionScreen() {
         </Card>
 
         <DodoNotices billing={billing} />
+        {!!billing.status?.trialUntil && (homeOnSale || plusOnSale) && <AppText>
+          {billingCopy.trialBuyNow.replace('{date}', formatDate(billing.status.trialUntil, ui, { year: true }))}
+        </AppText>}
 
         {choosesPeriod ? <BillingSwitch value={period} onChange={setChosenPeriod} /> : null}
 
@@ -176,13 +185,13 @@ export default function SubscriptionScreen() {
           {!isPlus && <PlanCard {...planLayout('home')} plan="home" title={copy.pro} capacity={limits.home === 3 ? copy.homeVehicles : String(limits.home) + " vehicles"} price={homePrice}
             dark popular={isHome ? undefined : billingCopy.mostPopular}
             status={isHome ? t.currentLabel : undefined} items={[copy.includesFree, copy.planSharing, copy.planEmailReminders]}
-            action={billing.handles('home') ? <DodoCheckout plan="home" period={period} billing={billing} /> : <ProCheckout currentPlan={isHome || isPlus} />} />}
+            action={billing.handles('home') ? <DodoCheckout plan="home" period={period} billing={billing} openTrial={params?.trial === '1'} onTrialOpened={trialOpened} /> : <ProCheckout currentPlan={isHome || isPlus} />} />}
           <PlanCard {...planLayout('homePlus')} plan="homePlus" title="RiyaLog Home Plus" capacity={limits.homePlus === 10 ? copy.plusVehicles : String(limits.homePlus) + " vehicles"} price={plusPrice}
             status={isPlus ? t.currentLabel : plusOnSale ? undefined : copy.homePlusStatus} items={[copy.includesHome, copy.homePlusLimit]}
             action={billing.handles('homePlus') && <DodoCheckout plan="homePlus" period={period} billing={billing} />} />
         </View>
 
-        {!subscription && (homeOnSale || plusOnSale) && <View style={{ gap: space[1] }}>
+        {(!subscription || onTrial) && (homeOnSale || plusOnSale) && <View style={{ gap: space[1] }}>
           <AppText variant="caption" color="textMuted">{billingCopy.terms}</AppText>
           {billing.status?.test && <AppText variant="caption" color="textMuted">{billingCopy.test}</AppText>}
         </View>}

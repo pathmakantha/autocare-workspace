@@ -34,7 +34,8 @@ export type RootStackParamList = {
   EditProfile: undefined;
   Permissions: undefined;
   /** `payment` is set when coming back from hosted checkout: returned | cancelled. */
-  Subscription: { payment?: string } | undefined;
+  /** `trial` opens the free trial's first step. */
+  Subscription: { payment?: string; trial?: string } | undefined;
   Emergency: undefined;
   Notifications: undefined;
   Help: undefined;

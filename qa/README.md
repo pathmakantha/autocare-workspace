@@ -30,3 +30,13 @@ RIYALOG_STAGING=1 QA_CHROME=chrome npm run browser --prefix qa -- --grep 'guest|
 The payment test intercepts the sandbox form locally and verifies signed notifications using disposable keys. To run the simulator instead set QA_SIMULATE=1 and pass -- --grep prepaid to the browser command. On deployed staging the test never submits a form to PayHere. It exercises the simulator when enabled.
 
 The suite has no production target. It does not exercise checkout, external OAuth, email delivery, or native builds.
+
+## Before promotion
+
+After installing dependencies, set QA_DATABASE_URL to the disposable local
+riyalog_test database and BILLING_TEST_DATABASE_URL to a disposable local
+database. Run `./qa/preflight.sh`. Set QA_CHROME=chrome to use installed Chrome.
+CI runs this same script for pull requests into dev, staging and prod and before
+web deployment. The browser suite starts a loopback API with test only proxy
+handling so isolated accounts do not exhaust the registration limit. Production
+rate limits remain active.

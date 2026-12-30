@@ -1,6 +1,6 @@
 const { test, expect } = require('@playwright/test');
 const { PDFDocument } = require('pdf-lib');
-const { randomUUID } = require('node:crypto');
+const { randomUUID, randomBytes } = require('node:crypto');
 
 const staging = process.env.RIYALOG_STAGING === '1';
 const api = staging ? 'https://riyalog-staging-api.vercel.app/api' : 'http://127.0.0.1:19644/api';
@@ -125,7 +125,12 @@ async function withAccount(request, run) {
   await roomForRequests(request);
   const password = randomUUID() + 'Q!9';
   const email = 'riyalog-qa-' + randomUUID() + '@example.invalid';
+  // The isolated local API trusts loopback proxy headers for test accounts only.
+  // Staging receives no forwarded address.
+  const bytes = randomBytes(2);
+  const headersForRegistration = staging ? {} : { 'X-Forwarded-For': '198.18.' + bytes[0] + '.' + bytes[1] };
   const registration = await request.post(api + '/auth/register', {
+    headers: headersForRegistration,
     data: { name: 'QA Disposable', email, password }, maxRedirects: 0,
   });
   expect(registration.status()).toBe(201);
@@ -199,6 +204,8 @@ test('signed-in wallet loads a private file on demand and opens the saved bytes'
     await pick(page, limit === 1 ? pdf : [image, pdf], limit > 1);
     await expect(text(page, 'PDF')).toBeVisible();
     await text(page, 'Upload document').click();
+    // The list shows a moment before the address leaves the upload form.
+    await expect(page).not.toHaveURL(/documents\/new/);
     await expect(text(page, pdfName)).toBeVisible();
     await page.reload();
     await expect(text(page, pdfName)).toBeVisible();
@@ -261,6 +268,76 @@ test('signed-in wallet loads a private file on demand and opens the saved bytes'
         expect((await changeRequest).postDataJSON()).toEqual({ plan: 'home', platform: 'web' });
       }
     }
+  });
+});
+
+test('a free trial takes a card first, renews by itself and can move to a paid plan', async ({ page, request }) => {
+  test.skip(staging, 'The payment provider is simulated');
+  await withAccount(request, async ({ token }) => {
+    const until = new Date(Date.now() + 30 * 86_400_000).toISOString();
+    const plans = [['home', 'month', 590], ['home', 'year', 5900], ['homePlus', 'month', 1290], ['homePlus', 'year', 12900]]
+      .map(([plan, period, amount]) => ({ plan, period, amount }));
+    const free = { available: true, test: true, currency: 'LKR', plans, subscription: null, pending: false, blocked: null,
+      accessUntil: null, trialUntil: null, trialOffer: { days: 30 } };
+    const trialing = { ...free, trialOffer: null, trialUntil: until, accessUntil: until, blocked: 'subscribed', subscription: {
+      ...plans[0], currency: 'LKR', renews: true, paidUntil: until, trialEndsAt: until, changing: false, paymentFailed: false, change: null } };
+    const checkoutUrl = 'https://checkout.dodopayments.com/session/qa';
+    let status = free;
+    const sent = [];
+    const cors = { 'access-control-allow-origin': 'http://localhost:19645', 'access-control-allow-headers': 'authorization, content-type',
+      'access-control-allow-methods': 'GET, POST, DELETE, OPTIONS' };
+    const answer = (route, body) => route.request().method() === 'OPTIONS' ? route.fulfill({ status: 204, headers: cors })
+      : route.fulfill({ status: 200, headers: { ...cors, 'content-type': 'application/json' }, body: JSON.stringify(body) });
+    await page.route('**/api/billing/experience', route => answer(route, { onboardingEnabled: false, checklistEnabled: true, trialEnabled: true,
+      trialDays: 30, trialAvailable: !status.subscription, trialPrice: { currency: 'LKR', amount: 590 },
+      trialUntil: status.trialUntil, trialRenews: !!status.subscription }));
+    await page.route('**/api/billing/dodo**', route => {
+      const { pathname } = new URL(route.request().url());
+      if (route.request().method() === 'POST' && /checkout$|change-plan$/.test(pathname)) {
+        sent.push(route.request().postDataJSON());
+        return answer(route, { checkoutUrl });
+      }
+      return answer(route, status);
+    });
+    await page.route(checkoutUrl, route => route.fulfill({ contentType: 'text/html', body: 'Payment page' }));
+
+    await session(page, 'en', token);
+    await page.goto('/home');
+    await expect(page.getByText(/Add a bank card and pay LKR 0 today.*LKR 590 per month until you cancel/)).toBeVisible();
+    await page.getByRole('button', { name: 'Start free trial' }).click();
+    const sheet = page.getByRole('dialog', { name: 'Start 30-day free trial' });
+    await expect(sheet).toContainText('You are charged LKR 0 today');
+    await sheet.getByRole('textbox').last().fill('0771234567');
+    await sheet.getByRole('button', { name: 'Continue to add your card' }).click();
+    await page.waitForURL(checkoutUrl);
+    expect(sent.pop()).toEqual({ plan: 'home', period: 'month', phone: '0771234567', platform: 'web', trial: true });
+
+    status = trialing;
+    await page.goto('/profile/plan?payment=returned');
+    await expect(page.getByText(/^Free trial until .* Then LKR 590 per month, renewed automatically/)).toBeVisible();
+    await text(page, 'Yearly').click();
+    await expect(page.getByRole('button', { name: 'Start Home (Yearly) now' })).toBeVisible();
+    await page.getByRole('button', { name: 'Start Home Plus (Yearly) now' }).click();
+    const confirmation = page.getByRole('dialog', { name: 'Start Home Plus (Yearly) now' });
+    await expect(confirmation).toContainText('You pay LKR 12,900 per year now');
+    await confirmation.getByRole('button', { name: 'Continue to payment' }).click();
+    await page.waitForURL(checkoutUrl);
+    expect(sent.pop()).toEqual({ plan: 'homePlus', period: 'year', platform: 'web' });
+
+    // A cancelled trial leaves every plan open to buy.
+    status = { ...trialing, blocked: null, subscription: { ...trialing.subscription, renews: false } };
+    await page.goto('/profile/plan');
+    await expect(page.getByText(/It will not renew and you will not be charged/)).toBeVisible();
+    await text(page, 'Yearly').click();
+    for (const name of ['Resume renewal', 'Choose Home yearly', 'Choose Home Plus yearly']) {
+      await expect(page.getByRole('button', { name })).toBeVisible();
+    }
+    // So does a trial from before a card was needed.
+    status = { ...free, trialOffer: null, trialUntil: until, accessUntil: until };
+    await page.reload();
+    await expect(page.getByText(/You can move to a paid plan now/)).toBeVisible();
+    await text(page, 'Yearly').click();
+    await expect(page.getByRole('button', { name: 'Choose Home yearly' })).toBeVisible();
   });
 });
 

@@ -42,7 +42,8 @@ the base price, choose localized pricing **by country**, and add an LKR price fo
 | RiyaLog Home Plus (monthly) | USD 5.99 | LKR 1,290.00 | 1 month |
 | RiyaLog Home Plus (yearly) | USD 59.90 | LKR 12,900.00 | 1 year |
 
-- No trial, no discount, and purchasing power parity off.
+- No trial, no discount, and purchasing power parity off. The app asks for its free trial per checkout,
+  so leave the product's trial at 0 days and **Start the trial without a card** unticked.
 - Subscription period **20 years**. This is the total length, not the billing cycle. If it is set to
   one month, the subscription ends after one month.
 - Turn on **tax inclusive** if customers should pay exactly the listed price. Otherwise Dodo adds any
@@ -119,11 +120,31 @@ cancel their plan in the native app.
 
 Nothing in the repository deploys the API or runs migrations automatically.
 
+## Free trial
+
+An account can start Home monthly with a free trial once. The checkout session carries
+`subscription_data.trial_period_days` from the admin setting (30 by default). Dodo takes a card, charges 0,
+and charges the Home monthly price when the trial ends, then every month until the customer cancels.
+
+- The API gives trial access only when Dodo reports an active subscription for that checkout with a card on file,
+  the same number of trial days and no charge yet. It ends on Dodo's next billing date, and never more than a day
+  after the days asked for. Extending a trial in the Dodo dashboard therefore does not extend access.
+- The trial counts as used when Dodo confirms it. Opening the payment page and leaving does not use it up.
+- Cancelling keeps Home until the trial ends, and nothing is charged. A failed first charge gives no extra time.
+- During a trial the customer can pay for Home yearly or Home Plus. That ends the trial: the full price is charged
+  at once through a Dodo payment link and the billing period starts that day. This needs **Collect Plan Change
+  Payments by Payment Link**, as other upgrades do. After cancelling a trial, any plan can be bought at checkout.
+- Trials started before a card was needed keep their end date and do not renew. Those customers can buy any plan
+  at any time.
+- Trials are not counted in monthly recurring income.
+
+Migration `20261230090000_card_trial` adds two empty columns to `ProCheckout`. Apply it before the API.
+
 ## How access is decided
 
 - A webhook must have a valid Standard Webhooks signature that is less than five minutes old. It is then only a
   signal: the API reads the subscription and its payments back from Dodo.
-- Access is given for a succeeded, non-zero payment whose customer, subscription, product and
+- Paid access is given for a succeeded, non-zero payment whose customer, subscription, product and
   checkout all match. It ends at the latest `service_periods[].ends_at` that was paid for.
 - Repeated, late and out-of-order events lead to the same result. If something fails, the API answers
   `503` and Dodo sends the event again.

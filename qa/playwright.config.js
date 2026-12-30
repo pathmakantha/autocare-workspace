@@ -24,7 +24,7 @@ module.exports = defineConfig({
   webServer: staging ? undefined : [
     {
       cwd: '../autocare-be',
-      command: 'node_modules/.bin/prisma migrate deploy && node_modules/.bin/ts-node --transpile-only -e "require(\'./src/app\').createApp().listen(19644,\'127.0.0.1\')"',
+      command: 'node_modules/.bin/prisma migrate deploy && node -r ts-node/register/transpile-only ../qa/start-api.cjs',
       port: 19644,
       env: {
         DATABASE_URL: db, DATABASE_URL_UNPOOLED: db, DOTENV_CONFIG_PATH: '/dev/null',
