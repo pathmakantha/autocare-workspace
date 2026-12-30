@@ -50,18 +50,21 @@ taken.
 
 ## Rate limiting
 
-Per-IP (and, on credential endpoints, per IP + email so one attacker cycling addresses
-cannot lock out a shared NAT):
+Credential endpoints use separate IP and normalized-email budgets. One IP cycling
+addresses or many IPs guessing one account are both limited. Provider-facing Dodo
+actions also have a separate 20 / 15 min per-account budget:
 
 | Endpoint | Limit |
 |---|---|
 | everything | 300 / min |
-| `POST /api/auth/login`, `/auth/google` | 10 / 15 min |
+| `POST /api/auth/login` | 30 / IP and 10 / email per 15 min |
+| `POST /api/auth/google` | 30 / IP per 15 min |
 | `POST /api/auth/register` | 5 / hour |
-| `POST /api/auth/forgot-password` | 5 / hour |
-| `POST /api/auth/verify-reset-code` | 10 / 15 min |
+| `POST /api/auth/forgot-password` | 20 / IP and 5 / email per hour |
+| `POST /api/auth/verify-reset-code` | 30 / IP and 10 / email per 15 min |
 | `POST /api/auth/reset-password` | 10 / hour |
 | document upload | 20 / min |
+| Dodo checkout and subscription actions | 40 / IP and 20 / account per 15 min |
 
 > **Serverless caveat.** Counters are in-process, so on Vercel each warm instance keeps
 > its own. That still blunts a single-source brute force, but it is not a hard
@@ -180,6 +183,13 @@ API, not a cosmetic one.
 These are understood and unaddressed, not oversights:
 
 - **No email verification at sign-up**, and therefore no email change flow.
+- **Card trial reuse across accounts is not fully prevented.** `trialClaimedAt` stops
+  another trial on the same account, including after cancellation. A person can use
+  another unverified email (or delete and recreate an account) to try again. Introduce
+  verified-email activation and a privacy-reviewed, retained trial identity before
+  claiming one trial per person. The provider's trial-misuse option must not be enabled
+  without checking whether it converts a repeat trial into an immediate paid purchase;
+  our checkout currently promises zero today.
 - **Rate limits are per-instance** on serverless (see caveat above).
 - **Documents are stored unencrypted at rest** in Postgres, as base64 in a `text`
   column, protected by the database's own encryption and access control rather than by

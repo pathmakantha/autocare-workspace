@@ -1,7 +1,7 @@
 import { raw, Router, urlencoded } from 'express';
 import { asyncHandler } from '../middleware/asyncHandler';
 import { requireAuth } from '../middleware/auth.middleware';
-import { billingLimiter, contactLimiter } from '../middleware/rateLimit.middleware';
+import { billingAccountLimiter, billingLimiter, contactLimiter } from '../middleware/rateLimit.middleware';
 import { requestBusinessPrice } from '../controllers/businessRequest.controller';
 import { resumeDodoSubscription, changeDodoPlan, cancelDodoSubscription, choosePlan, dodoStatus, dodoWebhook, planPrices, startDodoCheckout, syncDodo } from '../controllers/dodo.controller';
 import { cancelProCheckout, payHereNotify, proCheckoutStatus, startProCheckout } from '../controllers/proCheckout.controller';
@@ -23,11 +23,11 @@ router.post('/payhere/:mode/notify', urlencoded({ extended: false, limit: '12kb'
 router.get('/prices', asyncHandler(planPrices));
 router.post('/business-request', contactLimiter, requireAuth, asyncHandler(requestBusinessPrice));
 router.get('/dodo', requireAuth, asyncHandler(dodoStatus));
-router.post('/dodo/interest', billingLimiter, requireAuth, asyncHandler(choosePlan));
-router.post('/dodo/checkout', billingLimiter, requireAuth, asyncHandler(startDodoCheckout));
-router.post('/dodo/resume', billingLimiter, requireAuth, asyncHandler(resumeDodoSubscription));
-router.post('/dodo/change-plan', billingLimiter, requireAuth, asyncHandler(changeDodoPlan));
-router.post('/dodo/sync', billingLimiter, requireAuth, asyncHandler(syncDodo));
-router.delete('/dodo', billingLimiter, requireAuth, asyncHandler(cancelDodoSubscription));
+router.post('/dodo/interest', billingLimiter, requireAuth, billingAccountLimiter, asyncHandler(choosePlan));
+router.post('/dodo/checkout', billingLimiter, requireAuth, billingAccountLimiter, asyncHandler(startDodoCheckout));
+router.post('/dodo/resume', billingLimiter, requireAuth, billingAccountLimiter, asyncHandler(resumeDodoSubscription));
+router.post('/dodo/change-plan', billingLimiter, requireAuth, billingAccountLimiter, asyncHandler(changeDodoPlan));
+router.post('/dodo/sync', billingLimiter, requireAuth, billingAccountLimiter, asyncHandler(syncDodo));
+router.delete('/dodo', billingLimiter, requireAuth, billingAccountLimiter, asyncHandler(cancelDodoSubscription));
 router.post('/dodo/webhook', raw({ type: () => true, limit: '512kb' }), asyncHandler(dodoWebhook));
 export default router;
