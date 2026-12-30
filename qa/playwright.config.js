@@ -3,6 +3,9 @@ const { randomBytes } = require('node:crypto');
 
 const staging = process.env.RIYALOG_STAGING === '1';
 const baseURL = staging ? 'https://stag.riyalog.com' : 'http://localhost:19645';
+// Staging is behind Cloudflare Access. This file holds the cookies of an owner's sign-in, see README.md.
+const storageState = process.env.RIYALOG_STAGING_STATE;
+if (staging && !storageState) throw Error('Set RIYALOG_STAGING_STATE to a saved Access sign-in');
 const db = process.env.QA_DATABASE_URL;
 if (!staging && !/^postgresql:\/\/[^/]+@127\.0\.0\.1:\d+\/riyalog_test$/.test(db || '')) {
   throw Error('QA_DATABASE_URL must point at the disposable loopback database riyalog_test');
@@ -14,7 +17,7 @@ module.exports = defineConfig({
   workers: 1,
   expect: { timeout: 15000 },
   use: {
-    baseURL, screenshot: 'only-on-failure',
+    baseURL, screenshot: 'only-on-failure', ...(staging ? { storageState } : {}),
     launchOptions: { ignoreDefaultArgs: ['--disable-popup-blocking'] },
   },
   projects: [1440, 390].map(width => ({

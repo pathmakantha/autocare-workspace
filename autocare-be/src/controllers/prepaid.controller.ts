@@ -22,6 +22,9 @@ function config() {
   return null;
 }
 
+/** Whether PayHere may call `/lite/notify`: only with sandbox credentials on staging. */
+export const prepaidCallbackEnabled = () => Boolean(config()?.secret);
+
 export async function prepaidStatus(req: Request, res: Response) {
   const cfg = config();
   res.set('Cache-Control', 'private, no-store');

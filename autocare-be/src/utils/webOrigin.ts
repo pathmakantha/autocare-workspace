@@ -1,4 +1,4 @@
-const STAGING_API_HOST = 'riyalog-staging-api.vercel.app';
+export const STAGING_API_HOST = 'riyalog-staging-api.vercel.app';
 
 /** True on the separate staging API project, which has its own database. */
 export function isStagingDeployment() {

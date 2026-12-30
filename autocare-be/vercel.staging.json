@@ -1,5 +1,5 @@
 {
-  "buildCommand": "npm run typecheck && mkdir -p public && printf \"User-agent: *\\nDisallow: /\\n\" >public/robots.txt",
+  "buildCommand": "npm run typecheck && node -r ts-node/register/transpile-only scripts/check-staging-access.cjs && mkdir -p public && printf \"User-agent: *\\nDisallow: /\\n\" >public/robots.txt",
   "outputDirectory": "public",
   "rewrites": [
     {
