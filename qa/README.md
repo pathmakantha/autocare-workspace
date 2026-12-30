@@ -33,8 +33,10 @@ The suite has no production target. It does not exercise checkout, external OAut
 
 ## Before promotion
 
-After installing the dependencies, set QA_DATABASE_URL to the disposable local
-riyalog_test database and run `./qa/preflight.sh`. Set QA_CHROME=chrome to use
-installed Chrome. The browser suite starts a loopback API with test only proxy
+After installing dependencies, set QA_DATABASE_URL to the disposable local
+riyalog_test database and BILLING_TEST_DATABASE_URL to a disposable local
+database. Run `./qa/preflight.sh`. Set QA_CHROME=chrome to use installed Chrome.
+CI runs this same script for pull requests into dev, staging and prod and before
+web deployment. The browser suite starts a loopback API with test only proxy
 handling so isolated accounts do not exhaust the registration limit. Production
 rate limits remain active.
