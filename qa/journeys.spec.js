@@ -1,6 +1,6 @@
 const { test, expect } = require('@playwright/test');
 const { PDFDocument } = require('pdf-lib');
-const { randomUUID } = require('node:crypto');
+const { randomUUID, randomBytes } = require('node:crypto');
 
 const staging = process.env.RIYALOG_STAGING === '1';
 const api = staging ? 'https://riyalog-staging-api.vercel.app/api' : 'http://127.0.0.1:19644/api';
@@ -121,15 +121,17 @@ async function roomForRequests(request) {
   await new Promise((resolve) => setTimeout(resolve, wait));
 }
 
-let accounts = 0;
 async function withAccount(request, run) {
   await roomForRequests(request);
   const password = randomUUID() + 'Q!9';
   const email = 'riyalog-qa-' + randomUUID() + '@example.invalid';
+  // The isolated local API trusts loopback proxy headers for test accounts only.
+  // Staging receives no forwarded address.
+  const bytes = randomBytes(2);
+  const headersForRegistration = staging ? {} : { 'X-Forwarded-For': '198.18.' + bytes[0] + '.' + bytes[1] };
   const registration = await request.post(api + '/auth/register', {
+    headers: headersForRegistration,
     data: { name: 'QA Disposable', email, password }, maxRedirects: 0,
-    // Sign-ups are limited per address. The disposable local API sees each account from its own one.
-    headers: staging ? {} : { 'X-Forwarded-For': '10.0.0.' + ++accounts },
   });
   expect(registration.status()).toBe(201);
   const { token, user } = await registration.json();
