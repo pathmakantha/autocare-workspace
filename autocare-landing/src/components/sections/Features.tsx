@@ -1,6 +1,5 @@
 'use client';
 import { useRef } from 'react';
-import Image from 'next/image';
 import { gsap, useGSAP } from '@/lib/motion';
 import { MQ_CONDITIONS } from '@/lib/media';
 import { LOCALES, LOCALE_NAMES, type Dict, type Locale } from '@/i18n';
@@ -75,12 +74,7 @@ export function Features({ t, lang }: { t: Dict; lang: Locale }) {
               <p>{items[i].body}</p>
             </div>
             <div className="bento-shot">
-              {c.area === 'scan' ? (
-                <Image src="/img/features/photo-scan.webp" alt={t.screens.alt.scan}
-                  width={1536} height={1024} sizes="(max-width: 640px) 85vw, (max-width: 1023px) 45vw, 360px" />
-              ) : (
-                <Phone t={t} lang={lang} screen={c.screen} sizes="(max-width: 1023px) 60vw, 260px" />
-              )}
+              <Phone t={t} lang={lang} screen={c.screen} sizes="(max-width: 1023px) 60vw, 260px" />
             </div>
           </article>
         ))}
