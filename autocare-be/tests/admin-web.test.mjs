@@ -38,7 +38,7 @@ const access = (email, { key = good.privateKey, kid = 'k1', ...options } = {}) =
   jwt.sign(email ? { email } : { common_name: 'service' }, key, { algorithm: 'RS256', keyid: kid, issuer: ISSUER, audience: [AUD], expiresIn: '5m', ...options });
 
 test('admin site', { skip: databaseUrl ? false : 'BILLING_TEST_DATABASE_URL is not set' }, async (t) => {
-  execFileSync('npx', ['prisma', 'migrate', 'deploy'], { stdio: 'pipe', env: process.env });
+  execFileSync(process.execPath, [require.resolve('prisma/build/index.js'), 'migrate', 'deploy'], { cwd: new URL('../', import.meta.url), stdio: 'pipe', env: process.env });
   const prisma = require('../dist/prisma.js').default;
   const { signToken } = require('../dist/utils/jwt.js');
   const server = require('../dist/app.js').createApp().listen(0, '127.0.0.1');
