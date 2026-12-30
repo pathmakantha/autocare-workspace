@@ -6,7 +6,7 @@ function bytes(base64) {
   for (let i = 0; i < data.length; i++) data[i] = raw.charCodeAt(i);
   return data;
 }
-const DOCUMENT = /invoice|licen[cs]e|service|receipt|petrol|diesel|nozzle/i;
+const DOCUMENT = /invoice|insurance|licen[cs]e|service|receipt|petrol|diesel|nozzle/i;
 
 // Hand-held paper is often small, tilted and unevenly lit. Enlarge it, estimate the
 // tilt from how sharply text rows separate, and even out the background.

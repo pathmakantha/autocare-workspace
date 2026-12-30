@@ -125,3 +125,18 @@ test('the printed expiry month checks and orders revenue licence dates', () => {
   assert.equal(licence('To 14:03 2028').plate, '');
   assert.equal(parse('Validity Period: VET Number:', 'Unladen/Gross Weight: 900 kg').kind, 'licence');
 });
+
+test('a workshop invoice and an insurance certificate are not misread', () => {
+  const bill = (...lines) => parse('INVOICE', 'Lubricant service', 'Oil filter 2,150.00', ...lines);
+  assert.equal(bill('GRAND TOTAL 7,300').cost, '');
+  assert.equal(bill('GRAND TOTAL 17,300.50').cost, '17300.50');
+  assert.equal(parse('Service invoice', 'Grand total 7,300').cost, '7300');
+  assert.equal(bill('Reg WPABC-1234').plate, 'WP ABC-1234');
+  assert.deepEqual(bill('MODEL MILEAGE / HOURS', '4711 COROLLA XYZ22-B').readings, []);
+  assert.equal(bill('MODEL MILEAGE / HOURS', '4711 COROLLA 91250 km').mileage, '91250');
+  assert.equal(bill('Reg SPC-1234').plate, 'SPC-1234');
+  assert.equal(
+    parse('Certificate of Insurance', 'Period of Cover 01-02-2027 to 31-01-2028', 'holder of a driving license').kind,
+    undefined
+  );
+});

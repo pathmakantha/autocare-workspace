@@ -68,8 +68,10 @@ export function recognize(lines: Line[], forced?: ScanKind) {
   const bareDisplay = /^\s*\d{4,7}\s*$/.test(text);
   const isOther = /insurance|emission|certificate of registration|රක්ෂණ|காப்பீடு/i.test(text);
   const candidates: ScanKind[] = [];
-  if (personal) candidates.push('driver');
-  if (revenue) candidates.push('licence');
+  // Insurance certificates mention driving licences in their conditions.
+  const policy = /certificate of insurance|period of cover|policy (?:number|no\b|holder)/i.test(text);
+  if (personal && !policy) candidates.push('driver');
+  if (revenue && !policy) candidates.push('licence');
   if (bill) candidates.push('service');
   if (!candidates.length && !isOther && (bareDisplay || odo.test(text) || /\d\s*(km|mi)\b(?!\s*\/)/i.test(text)))
     candidates.push('meter');
@@ -82,6 +84,7 @@ export function recognize(lines: Line[], forced?: ScanKind) {
     nextKm = '',
     currency = '';
   const isLicence = kind === 'licence' || kind === 'driver';
+  const cents = /\d,\d{3}\.\d\d\b/.test(text);
   for (const [i, line] of lines.entries()) {
     const s = line.text;
     const previous = lines[i - 1]?.text ?? '';
@@ -108,7 +111,8 @@ export function recognize(lines: Line[], forced?: ScanKind) {
     ) {
       const after = s.slice(s.search(priceLabel)).match(money);
       const price = after?.[after.length - 1]?.replace(/,/g, '');
-      if (price && +price <= 100_000_000) {
+      // A total without cents on a bill that prints them has lost digits.
+      if (price && +price <= 100_000_000 && (price.includes('.') || !cents)) {
         prices.push(price);
         currency = s.match(/\b(?:LKR|EUR|USD|INR|GBP|AUD|CAD|AED)\b|[$€£]/i)?.[0].toUpperCase() ?? '';
         sources.cost = line;
@@ -116,7 +120,8 @@ export function recognize(lines: Line[], forced?: ScanKind) {
     }
     if (kind !== 'meter' && kind !== 'service') continue;
     const marker = odo.exec(s);
-    const labelledAbove = odo.test(previous) && !/\d{2}/.test(previous);
+    // A heading above a whole table row does not say which number is the reading.
+    const labelledAbove = odo.test(previous) && !/\d{2}/.test(previous) && s.match(/\d[\d,]*/g)?.length === 1;
     const segment = marker ? s.slice(marker.index + marker[0].length).split(/trip|range|next service|fuel/i)[0] : s;
     const isNext =
       (next.test(s) && (!marker || next.test(s.slice(0, marker.index)))) ||
@@ -171,10 +176,12 @@ export function recognize(lines: Line[], forced?: ScanKind) {
     kind === 'driver' || kind === 'meter'
       ? ''
       : (plateText
-          .match(/\b(?:(?:WP|CP|SP|NP|EP|NW|NC|UP|SG)[ -]+)?[A-Z]{2,3}[ -]?\d{4}\b|\b\d{2,3}[- ](?:ශ්‍රී )?\d{4}\b/g)
+          .match(/\b(?:(?:WP|CP|SP|NP|EP|NW|NC|UP|SG)[ -]*)?[A-Z]{2,3}[ -]?\d{4}\b|\b\d{2,3}[- ](?:ශ්‍රී )?\d{4}\b/g)
           ?.find(
-            (v) => !/^(?:JAN|FEB|MAR|APR|MAY|JUN|JUL|AUG|SEP|OCT|NOV|DEC|LKR|ODO|KM|INV|NO|RS|EXP|TO)[ -]?\d/i.test(v)
-          ) ?? '');
+            (v) => !/^(?:JAN|FEB|MAR|APR|MAY|JUN|JUL|AUG|SEP|OCT|NOV|DEC|LKR|ODO|KM|INV|NO|RS|EXP|TO|OF)[ -]?\d/i.test(v)
+          )
+          // Workshop systems often print the province without a space.
+          ?.replace(/^(WP|CP|SP|NP|EP|NW|NC|UP|SG)(?=[A-Z]{2,3}[ -]?\d)/, '$1 ') ?? '');
   const garage = lines.find((l) =>
     /garage|motors|workshop|auto (service|care)|service (centre|center)|ගරාජ|கராஜ்/i.test(l.text)
   )?.text;
