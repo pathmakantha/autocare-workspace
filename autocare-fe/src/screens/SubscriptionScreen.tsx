@@ -105,7 +105,7 @@ export default function SubscriptionScreen() {
   const billing = useDodoBilling(useRoute<RouteProp<RootStackParamList, 'Subscription'>>().params?.payment);
   useFocusEffect(useCallback(() => recordPlanScreen(), []));
   const preview = usePlanPrices(showPlanPreview);
-  const [chosenPeriod, setChosenPeriod] = useState<BillingPeriod>('year');
+  const [chosenPeriod, setChosenPeriod] = useState<BillingPeriod>('month');
   const homeOnSale = billing.sells('home');
   const plusOnSale = billing.sells('homePlus');
   const lite = !isGuest && Platform.OS === 'web' && process.env.EXPO_PUBLIC_LITE_SANDBOX === '1';

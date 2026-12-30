@@ -19,7 +19,7 @@ const PERIODS: BillingPeriod[] = ['month', 'year'];
 export function PlanCards({ copy, signIn, lang, preview, onSale }: {
   copy: Dict['pricing']; signIn: string; lang: Locale; preview: boolean; onSale: boolean;
 }) {
-  const [selected, setPeriod] = useState<BillingPeriod>('year');
+  const [selected, setPeriod] = useState<BillingPeriod>('month');
   const period = preview ? selected : 'month';
   const plans = [
     { id: 'free' as const, name: copy.free, short: copy.free, limit: copy.freeLimit, features: copy.freeFeatures },

@@ -25,7 +25,7 @@ export function PlanUpgradeSheet({ reason, atProLimit = false, onClose }: {
   const copy = usePlanCopy();
   const prices = usePlanPrices(reason !== null);
   const billingCopy = useBillingCopy();
-  const [period, setPeriod] = useState<BillingPeriod>('year');
+  const [period, setPeriod] = useState<BillingPeriod>('month');
   const { c } = useTheme();
   const title = reason === 'locked-vehicle' ? copy.locked : copy.upgrade;
   const message = reason === 'locked-vehicle' ? copy.lockedBody :

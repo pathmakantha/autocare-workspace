@@ -67,7 +67,7 @@ function cards(page) {
 const pages = ['en.html', 'si.html', 'ta.html', 'en/plans.html', 'si/plans.html', 'ta/plans.html'];
 const popular = { en: 'Most popular', si: 'වඩාත් ජනප්‍රිය', ta: 'மிகவும் பிரபலமானது' };
 
-test('production build without checkout: all plans, Home popular, yearly first, no old prices', () => {
+test('production build without checkout: all plans, Home popular, monthly first, no old prices', () => {
   build(undefined);
   for (const page of pages) {
     const [free, home, plus, business, ...rest] = cards(page);
@@ -77,7 +77,7 @@ test('production build without checkout: all plans, Home popular, yearly first, 
     assert.ok(home.text.startsWith(popular[page.slice(0, 2)]), page);
     assert.match(home.text, /RiyaLog Home .*LKR 590 .*LKR 5,900 .*LKR 1,180/, page);
     assert.match(plus.text, /RiyaLog Home Plus .*LKR 1,290 .*LKR 12,900 .*LKR 2,580/, page);
-    for (const card of [home, plus]) assert.match(card.html, /<div hidden="">.*?LKR.*?(590|1,290)<.*?<div><p/s, `${page}: yearly is selected`);
+    for (const card of [home, plus]) assert.match(card.html, /<div><p.*?LKR.*?(590|1,290)<.*?<div hidden="">.*?LKR.*?(5,900|12,900)</s, `${page}: monthly is selected`);
     assert.match(business.text, /RiyaLog Business/, page);
     assert.doesNotMatch(business.text, /LKR|USD/, page);
   }
@@ -97,7 +97,7 @@ test('production build with checkout switched on in the environment sells both p
   build('1');
   const [free, home, plus, business] = cards('en/plans.html');
   assert.match(free.text, /Start free/);
-  assert.match(home.text, /Choose Home yearly/);
-  assert.match(plus.text, /Choose Home Plus yearly/);
+  assert.match(home.text, /Choose Home monthly/);
+  assert.match(plus.text, /Choose Home Plus monthly/);
   assert.match(business.text, /Request a price →$/);
 });
