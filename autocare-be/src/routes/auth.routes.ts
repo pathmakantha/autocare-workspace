@@ -17,6 +17,7 @@ import {
 } from '../controllers/password.controller';
 import { requireAuth } from '../middleware/auth.middleware';
 import {
+  credentialIpLimiter,
   forgotPasswordLimiter,
   loginLimiter,
   registerLimiter,
@@ -30,11 +31,11 @@ const router = Router();
 // where an attacker gets unlimited free guesses at something worth guessing.
 router.post('/register', registerLimiter, asyncHandler(register));
 router.post('/login', loginLimiter, asyncHandler(login));
-router.post('/google', loginLimiter, asyncHandler(googleAuth));
+router.post('/google', credentialIpLimiter, asyncHandler(googleAuth));
 router.get('/me', requireAuth, asyncHandler(me));
 router.patch('/me', requireAuth, asyncHandler(updateMe));
 // Permanent account deletion. Rate limited like login because it checks a password.
-router.delete('/me', requireAuth, loginLimiter, asyncHandler(deleteAccount));
+router.delete('/me', requireAuth, credentialIpLimiter, asyncHandler(deleteAccount));
 
 // Password reset: request a code, trade the code for a short-lived token, then use that
 // token (not the code) to set the new password.

@@ -24,13 +24,13 @@ Sessions are rows in `AdminSession` with only a hash of the token. They last 8 h
 | `ADMIN_WEB_ORIGIN` | `https://admin.riyalog.com`, no trailing slash |
 | `CF_ACCESS_TEAM_DOMAIN` | `<team>.cloudflareaccess.com` |
 | `CF_ACCESS_AUD` | Application Audience (AUD) tag, 64 characters |
-| `ADMIN_REQUIRE_ACCESS` | `true` closes admin endpoints to the app's own sign-in. Set it once the site works |
+| `ADMIN_REQUIRE_ACCESS` | Optional explicit lock. A configured public `ADMIN_WEB_ORIGIN` already closes admin endpoints to the app's bearer token, even if this is unset |
 
 None of these is a secret. If one of the first three is missing or malformed, nobody can sign in to the site.
 
 **CORS:** leave `CORS_ORIGINS` as it is. The browser calls only `admin.riyalog.com`, so the API does not need to allow that origin, and no website gains the right to read admin answers.
 
-**The panel inside the app** still accepts a normal RiyaLog sign-in, without MFA, until `ADMIN_REQUIRE_ACCESS=true`. That setting also ends the Checkout drop-offs tab, which the site does not have.
+**The panel inside the app** stops working when a public admin site is configured. The separate site requires Cloudflare Access plus its session cookie. The legacy panel is available only if no admin web origin is configured, or on a direct localhost development API. `ADMIN_REQUIRE_ACCESS=true` locks it even there. The separate site does not have the Checkout drop-offs tab.
 
 ## Cloudflare Access
 
@@ -77,10 +77,10 @@ Budget alerts are **notifications, not a spending cap**. The $1 alert on the acc
 1. Merge the Dodo Payments and admin panel pull requests first; this work is built on them.
 2. Back up the database. Run the migration on staging, then production, as described below. The API version already running keeps working.
 3. Set up Cloudflare Access, steps 1 to 6. Until the Worker is deployed there is nothing to open behind it.
-4. Set the first three variables on the API and deploy it. Leave `ADMIN_REQUIRE_ACCESS` unset.
+4. Set the first three variables on the API and deploy it. **At this point the in-app admin panel closes.** Confirm that the Access site and its MFA are ready before deploying the API. If Access configuration is incomplete, admin requests fail closed.
 5. In `riyalog-admin`: `npm ci && npm test && npm run deploy`, with Wrangler signed in to the account that owns `riyalog.com`.
 6. Check: a private window reaches only the Access page and **asks for MFA**; `curl https://autocare-be.vercel.app/api/admin/users` answers 401; an email outside the policy is refused; sign-in, a search and sign-out work; the audit log shows them; ending a session under Settings stops it.
-7. Only when all of that works, and the Checkout drop-offs list is no longer needed in the app: set `ADMIN_REQUIRE_ACCESS=true` and redeploy the API. Until then the panel in the app stays open without MFA. To undo it, remove the variable and redeploy.
+7. Optionally set `ADMIN_REQUIRE_ACCESS=true` as an additional explicit lock. Removing it does not reopen the in-app panel while the public admin origin remains configured.
 
 **DNS:** `wrangler.jsonc` declares `admin.riyalog.com` as a Worker custom domain, so Cloudflare manages its record and certificate. Do not add an A or CNAME record by hand. `workers.dev` and preview addresses are off, because Access would not cover them.
 
@@ -109,7 +109,7 @@ Check that the limit is active on that connection with `SHOW lock_timeout;`. If 
 
 - **Site:** `npx wrangler rollback` in `riyalog-admin`. To close it at once, change the Access policy to Block.
 - **API:** promote the previous deployment in Vercel. The added table and triggers can stay. Without the new API nobody can sign in to the site; the panel in the app works again.
-- **Database:** normally not needed, and never first. The new API needs the table, so go in this order: unset `ADMIN_REQUIRE_ACCESS`, promote the older API, confirm that it serves all traffic, then run this. The audit entries stay; only their protection goes, and everyone is signed out of the site:
+- **Database:** normally not needed, and never first. The new API needs the table, so promote the older API, confirm that it serves all traffic, then run this. The audit entries stay; only their protection goes, and everyone is signed out of the site:
 
 ```sql
 BEGIN;

@@ -7,15 +7,24 @@ import { getPayment, type DodoConfig, type DodoPayment } from './dodo';
  * updated in place when the same payment is read again (refund, dispute, fee). A field the
  * response leaves out keeps the value from an earlier, more detailed response.
  */
-type Order = Pick<ProCheckout, 'id' | 'userId' | 'mode' | 'plan' | 'period'>;
+type Order = Pick<ProCheckout, 'id' | 'userId' | 'mode' | 'plan' | 'period' | 'changePaymentId' | 'changePlan' | 'changePeriod' | 'upgradePaymentId'>;
 type Row = Omit<Prisma.BillingPaymentUncheckedCreateInput, 'id' | 'mode' | 'checkoutId' | 'userId' | 'plan' | 'period' | 'syncedAt'>;
 
 async function save(db: Prisma.TransactionClient, order: Order, row: Row) {
   const { providerPaymentId } = row;
+  // A paid plan change belongs to the target plan, even though the checkout still
+  // carries its original plan until the same sync transaction confirms the change.
+  const changing = providerPaymentId === order.changePaymentId && !!order.changePlan && !!order.changePeriod;
+  // A fully refunded upgrade may have already reverted the checkout to Home.
+  // Keep the purchased plan on its historical (refunded) payment row.
+  const changedPayment = changing || (providerPaymentId === order.upgradePaymentId && row.refundStatus !== 'full');
+  const plan = changing ? order.changePlan! : order.plan;
+  const period = changing ? order.changePeriod! : order.period;
   await db.billingPayment.upsert({
     where: { mode_providerPaymentId: { mode: order.mode, providerPaymentId } },
-    create: { ...row, mode: order.mode, checkoutId: order.id, userId: order.userId, plan: order.plan, period: order.period },
-    update: { ...row, syncedAt: new Date() },
+    create: { ...row, mode: order.mode, checkoutId: order.id, userId: order.userId, plan, period },
+    // Reconcile rows that were previously saved against the original trial plan.
+    update: { ...row, ...(changedPayment ? { plan, period } : {}), syncedAt: new Date() },
   });
 }
 

@@ -535,17 +535,26 @@ test('subscriptions end to end', { skip: databaseUrl ? false : 'BILLING_TEST_DAT
       assert.deepEqual((await access(user)).proUntil, until, 'the trial runs on until the payment');
 
       const from = Date.now() + 1000;
-      const change = pay(subscription, from, days, { payment_id: pending.changePaymentId });
+      const change = pay(subscription, from, days, { payment_id: pending.changePaymentId, created_at: new Date(from).toISOString() });
       Object.assign(subscription, { product_id, trial_period_days: 0, next_billing_date: ends(change) });
       await deliver('subscription.plan_changed', subscription);
       const now = await billingStatus(user);
       assert.deepEqual([now.subscription.plan, now.subscription.period, now.subscription.trialEndsAt, now.subscription.changing, now.subscription.renews], [plan, period, null, false, true]);
+      const paymentWhere = { mode_providerPaymentId: { mode: 'dodo_live', providerPaymentId: change.payment_id } };
+      const ledger = await prisma.billingPayment.findUniqueOrThrow({ where: paymentWhere });
+      assert.deepEqual([ledger.plan, ledger.period, ledger.amount], [plan, period, change.total_amount], 'upgrade payment belongs to the purchased plan');
+      await prisma.billingPayment.update({ where: paymentWhere, data: { plan: 'home', period: 'month' } });
+      await deliver('subscription.updated', subscription);
+      const repaired = await prisma.billingPayment.findUniqueOrThrow({ where: paymentWhere });
+      assert.deepEqual([repaired.plan, repaired.period], [plan, period], 'resync repairs a payment saved by the older ledger');
       const got = await access(user);
       assert.equal(got.proUntil.toISOString(), ends(change));
       assert.equal(got.homePlusUntil?.toISOString() ?? null, plan === 'homePlus' ? ends(change) : null);
 
       change.refund_status = 'full';
       await deliver('refund.succeeded', change);
+      const refundedPayment = await prisma.billingPayment.findUniqueOrThrow({ where: paymentWhere });
+      assert.deepEqual([refundedPayment.plan, refundedPayment.period], [plan, period], 'a refund keeps the payment label of the purchased plan');
       assert.equal(subscription.cancel_at_next_billing_date, true);
       assert.deepEqual(await access(user), { proUntil: null, homePlusUntil: null }, 'a refund does not bring the trial back');
     }

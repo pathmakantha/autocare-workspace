@@ -16,12 +16,28 @@ async function checkAdmin(req: Request, res: Response, next: NextFunction) {
 
 export const requireAdmin: RequestHandler = asyncHandler(checkAdmin);
 
-/** With this on, the app's own session token no longer opens admin endpoints: only Access with MFA does. */
-export const accessOnly = () => process.env.ADMIN_REQUIRE_ACCESS === 'true';
+/** A configured admin site closes the bearer-token route in deployed environments.
+ * A missing or malformed Access config must fail closed, not restore the weaker route.
+ */
+export const accessOnly = () => {
+  if (process.env.ADMIN_REQUIRE_ACCESS === 'true') return true;
+  const origin = process.env.ADMIN_WEB_ORIGIN?.trim();
+  if (!origin) return false;
+  // Only a direct local development server may keep the old in-app panel. A
+  // public admin origin must never accept an app token in place of Access MFA.
+  try {
+    const host = new URL(origin).hostname;
+    return process.env.NODE_ENV !== 'development' || !!process.env.VERCEL || !!process.env.VERCEL_ENV ||
+      (host !== 'localhost' && host !== '127.0.0.1');
+  } catch {
+    return true;
+  }
+};
 
 /**
- * Two ways in: the app's bearer token (the panel inside RiyaLog) and the admin site's cookie
- * session. A bearer token is never read from a cookie, so only the second needs CSRF checks.
+ * A configured public admin site accepts only its Access-backed cookie session.
+ * The legacy app bearer-token panel remains available only without that site, or
+ * for direct local development. A bearer token is never read from a cookie.
  */
 export const requireAdminIdentity: RequestHandler = asyncHandler(async (req, res, next) => {
   const config = adminWebConfig();

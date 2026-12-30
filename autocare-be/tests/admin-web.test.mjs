@@ -69,6 +69,11 @@ test('admin site', { skip: databaseUrl ? false : 'BILLING_TEST_DATABASE_URL is n
   const why = { reason: 'Test reason' };
   const { hold, waiting } = lockTools(prisma);
   const bearer = (id, tokenVersion = 0) => ({ headers: { Authorization: `Bearer ${signToken({ userId: id, tokenVersion })}` } });
+  const withoutSite = async (fn) => {
+    const origin = process.env.ADMIN_WEB_ORIGIN;
+    delete process.env.ADMIN_WEB_ORIGIN;
+    try { return await fn(); } finally { process.env.ADMIN_WEB_ORIGIN = origin; }
+  };
   const planBody = async (id, days = 1) => ({ plan: 'home', billingPeriod: 'custom', expiresAt: new Date(Date.now() + days * 86_400_000).toISOString(), limitOverride: null, reason: 'Race test',
     expectedUpdatedAt: (await prisma.user.findUnique({ where: { id } })).updatedAt.toISOString() });
 
@@ -177,7 +182,8 @@ test('admin site', { skip: databaseUrl ? false : 'BILLING_TEST_DATABASE_URL is n
     assert.equal(low.data.all, list.data.all);
     assert.equal((await send('GET', '/feedback?rating=9', s)).status, 400);
     assert.equal((await send('GET', '/feedback')).status, 401);
-    assert.equal((await send('GET', '/feedback', bearer(plain.id))).status, 404);
+    assert.equal((await send('GET', '/feedback', bearer(plain.id))).status, 401);
+    assert.equal(await withoutSite(async () => (await send('GET', '/feedback', bearer(plain.id))).status), 404);
     await prisma.appFeedback.deleteMany({ where: { id: { in: [guest, signedIn] } } });
   });
 
@@ -194,9 +200,10 @@ test('admin site', { skip: databaseUrl ? false : 'BILLING_TEST_DATABASE_URL is n
     const dropOffs = await send('GET', '/drop-offs', s);
     assert.ok(dropOffs.data.people.some((p) => p.userId === target.id));
     assert.doesNotMatch(dropOffs.text, /94770000002/);
-    assert.match((await send('GET', '/drop-offs', app)).text, /94770000002/);
+    assert.equal((await send('GET', '/drop-offs', app)).status, 401);
+    assert.match(await withoutSite(async () => (await send('GET', '/drop-offs', app)).text), /94770000002/);
     // The same changes answer with the phone number for the app's panel only.
-    for (const [session, expected] of [[s, undefined], [app, '+94770000002']]) {
+    const checkPanel = async (session, expected) => {
       const plan = await send('PATCH', `/users/${target.id}/plan`, { ...session, body: await planBody(target.id) });
       assert.deepEqual([plan.status, plan.data.user.phone, plan.data.user.plan], [200, expected, 'home']);
       for (const suspended of [true, false]) {
@@ -204,7 +211,9 @@ test('admin site', { skip: databaseUrl ? false : 'BILLING_TEST_DATABASE_URL is n
         const status = await send('PATCH', `/users/${target.id}/status`, { ...session, body: { suspended, reason: 'Test reason', expectedUpdatedAt: updatedAt.toISOString() } });
         assert.deepEqual([status.status, status.data.user.phone, !!status.data.user.suspendedAt], [200, expected, suspended]);
       }
-    }
+    };
+    await checkPanel(s, undefined);
+    await withoutSite(() => checkPanel(app, '+94770000002'));
   });
 
   await t.test('a grant is recorded with actor and both states; the log cannot be edited', async () => {
@@ -265,7 +274,7 @@ test('admin site', { skip: databaseUrl ? false : 'BILLING_TEST_DATABASE_URL is n
 
   await t.test('the app token is checked again in the same way', async () => {
     const target = await user('race2');
-    for (const [method, path, body] of await changes(target.id)) {
+    await withoutSite(async () => { for (const [method, path, body] of await changes(target.id)) {
       const { tokenVersion } = await prisma.user.findUnique({ where: { id: owner.id } });
       const before = await state(target.id);
       const release = await hold((db) => db.user.update({ where: { id: owner.id }, data: { tokenVersion: { increment: 1 } } }));
@@ -274,7 +283,7 @@ test('admin site', { skip: databaseUrl ? false : 'BILLING_TEST_DATABASE_URL is n
       await release();
       assert.equal((await pending).status, 401, path);
       assert.equal(await state(target.id), before, path);
-    }
+    } });
   });
 
   await t.test('a revocation waits for a change that came first, so nothing commits after it', async () => {
@@ -328,7 +337,9 @@ test('admin site', { skip: databaseUrl ? false : 'BILLING_TEST_DATABASE_URL is n
     assert.deepEqual(await history('?environment=live'), ['live', 3, 0, 3, 0, undefined]);
     assert.deepEqual(await history('?environment=test'), ['test', 0, 25, 0, 25, undefined]);
     const { tokenVersion } = await prisma.user.findUnique({ where: { id: owner.id } });
-    assert.deepEqual(await history('', bearer(owner.id, tokenVersion)), [undefined, 3, 25, 3, 25, 28], 'the app keeps seeing both');
+    await withoutSite(async () => {
+      assert.deepEqual(await history('', bearer(owner.id, tokenVersion)), [undefined, 3, 25, 3, 25, 28], 'the legacy app sees both without an admin site');
+    });
     assert.equal((await send('GET', `/users/${buyer.id}?environment=prod`, s)).status, 400);
   });
 
@@ -339,14 +350,21 @@ test('admin site', { skip: databaseUrl ? false : 'BILLING_TEST_DATABASE_URL is n
     assert.doesNotMatch(r.text, /re_very_secret|jwt/i);
   });
 
-  await t.test('the app token works until ADMIN_REQUIRE_ACCESS closes that door', async () => {
+  await t.test('a public admin site requires Access even if ADMIN_REQUIRE_ACCESS is unset', async () => {
     const { tokenVersion } = await prisma.user.findUnique({ where: { id: owner.id } });
     const { headers } = bearer(owner.id, tokenVersion);
-    assert.equal((await send('GET', '/users', { headers })).status, 200);
-    process.env.ADMIN_REQUIRE_ACCESS = 'true';
     assert.equal((await send('GET', '/users', { headers })).status, 401);
     assert.equal((await send('GET', '/users', await open('owner'))).status, 200);
+    const priorOrigin = process.env.ADMIN_WEB_ORIGIN;
+    delete process.env.ADMIN_WEB_ORIGIN;
+    assert.equal((await send('GET', '/users', { headers })).status, 200, 'legacy panel without a configured admin site');
+    process.env.ADMIN_REQUIRE_ACCESS = 'true';
+    assert.equal((await send('GET', '/users', { headers })).status, 401);
     delete process.env.ADMIN_REQUIRE_ACCESS;
+    process.env.ADMIN_WEB_ORIGIN = priorOrigin;
+    process.env.CF_ACCESS_AUD = '';
+    assert.equal((await send('GET', '/users', { headers })).status, 401, 'incomplete Access config does not restore bearer access');
+    process.env.CF_ACCESS_AUD = AUD;
   });
 
   await t.test('incomplete setup and a misplaced development login fail closed', async () => {
