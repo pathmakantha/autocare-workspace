@@ -7,8 +7,8 @@ import { RevealText } from '../RevealText';
 import { Phone, type Screen } from '../Phone';
 
 /** One card per feature (the last item is the languages, shown as the switcher). */
-const CARDS: { area: string; screen: Screen; second?: Screen; dark?: boolean }[] = [
-  { area: 'scan', screen: 'scan', second: 'scan-details' },
+const CARDS: { area: string; screen: Screen; dark?: boolean }[] = [
+  { area: 'scan', screen: 'scan' },
   { area: 'service', screen: 'vehicle', dark: true },
   { area: 'reminders', screen: 'reminders' },
   { area: 'documents', screen: 'documents' },
@@ -75,7 +75,6 @@ export function Features({ t, lang }: { t: Dict; lang: Locale }) {
             </div>
             <div className="bento-shot">
               <Phone t={t} lang={lang} screen={c.screen} sizes="(max-width: 1023px) 60vw, 260px" />
-              {c.second && <Phone t={t} lang={lang} screen={c.second} sizes="(max-width: 1023px) 60vw, 260px" />}
             </div>
           </article>
         ))}

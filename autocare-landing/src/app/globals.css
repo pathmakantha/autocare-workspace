@@ -1154,10 +1154,6 @@ html[lang='ta'] .chapter-title {
   justify-self: center;
   margin: 20px 0 -46%;
 }
-.bento-scan .bento-shot {
-  display: flex;
-  gap: 18px;
-}
 .bento-shot .phone {
   --pw: clamp(180px, 14vw, 220px);
   transition: transform 0.6s var(--ease-out);
@@ -1438,10 +1434,6 @@ html[lang='ta'] .chapter-title {
   .bento-scan,
   .bento-service {
     grid-template-columns: minmax(0, 1fr);
-  }
-  /* One phone fits a narrow card. */
-  .bento-scan .phone + .phone {
-    display: none;
   }
 }
 

@@ -153,7 +153,6 @@ const en = {
       reminders: 'The reminders list: the revenue licence due in 14 days, then the emission test, services and insurance.',
       expenses: 'Expenses for December, with a month-by-month spending chart.',
       scan: 'Reviewing a scanned service bill: the photo at the top, with the record type, vehicle and plate filled in below.',
-      'scan-details': 'The rest of the scanned bill: the service date, mileage and cost, ready to check and save.',
       'service-new': 'The form for adding a service record, with the date, mileage and work done.',
       'fuel-pass': 'The Fuel Pass screen, ready to import the official QR.',
       documents: 'The documents wallet: revenue licence, emission certificate, insurance policy and registration.',
