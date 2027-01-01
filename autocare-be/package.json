@@ -8,7 +8,7 @@
   },
   "scripts": {
     "test:invitations": "npm run build && node --test tests/vehicle-invitation-email.test.cjs",
-    "test:billing": "npm run build && node --test --test-concurrency=1 tests/admin-migration.test.mjs tests/dodo-billing.test.mjs tests/plan-prices.test.mjs tests/admin-billing.test.mjs tests/admin-web.test.mjs tests/experience.test.mjs tests/rate-limit.test.mjs",
+    "test:billing": "npm run build && node --test --test-concurrency=1 tests/admin-migration.test.mjs tests/dodo-billing.test.mjs tests/plan-prices.test.mjs tests/admin-billing.test.mjs tests/admin-web.test.mjs tests/experience.test.mjs tests/rate-limit.test.mjs tests/staging-access.test.mjs",
     "test:admin": "npm run build && node --test tests/admin-access.test.mjs tests/admin-access-keys.test.mjs tests/admin-plan-entitlement.test.mjs",
     "test:scan": "npm run build && node --experimental-strip-types --test tests/scan.test.cjs",
     "test:feedback": "npm run build && node --test tests/feedback.test.cjs",

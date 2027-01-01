@@ -16,6 +16,7 @@ import walletRoutes from './routes/wallet.routes';
 import { errorHandler, notFoundHandler } from './middleware/error.middleware';
 import { contactConfig, submitContact } from './controllers/contact.controller';
 import { contactLimiter, globalLimiter } from './middleware/rateLimit.middleware';
+import { stagingAccessGate } from './staging/access';
 
 /**
  * Browser origins are allowlisted, not reflected. The mobile app sends no Origin
@@ -79,8 +80,12 @@ export function createApp() {
     })
   );
 
+  // Staging only: nothing below, not even a CORS preflight, answers without Cloudflare Access.
+  const stagingGate = stagingAccessGate();
+  if (stagingGate) app.use(globalLimiter, stagingGate);
+
   app.use(cors(corsOptions()));
-  app.use(globalLimiter);
+  if (!stagingGate) app.use(globalLimiter);
 
   // 100kb is plenty for every endpoint except document upload. A blanket 10mb limit let
   // any unauthenticated caller make the server parse 10mb of JSON per request; scoping

@@ -57,14 +57,18 @@ const isDirectLocalRequest = (req: Request) =>
 /** The verified email, or null. Throws AccessKeysUnavailable when it cannot be checked now. */
 export async function accessEmail(req: Request, config: AdminWebConfig): Promise<string | null> {
   if (config.devEmail) return isDirectLocalRequest(req) ? config.devEmail : null;
-  const token = req.get(ACCESS_HEADER);
+  return verifiedEmail(req.get(ACCESS_HEADER), config);
+}
+
+/** Checks one Access token for one application. `maxAge` also limits how old it may be. */
+export async function verifiedEmail(token: string | undefined, config: { issuer: string; audience: string; maxAge?: string }): Promise<string | null> {
   if (!token || token.length > 8192) return null;
   const header = jwt.decode(token, { complete: true })?.header;
   if (header?.alg !== 'RS256' || !header.kid) return null;
   const key = await accessKey(config.issuer, header.kid);
   if (!key) return null;
   try {
-    const claims = jwt.verify(token, key, { algorithms: ['RS256'], issuer: config.issuer, audience: config.audience });
+    const claims = jwt.verify(token, key, { algorithms: ['RS256'], issuer: config.issuer, audience: config.audience, maxAge: config.maxAge });
     // Service tokens have no email, and tokens without an expiry are never issued by Access.
     if (typeof claims === 'string' || typeof claims.exp !== 'number' || typeof claims.email !== 'string') return null;
     return claims.email.trim().toLowerCase() || null;

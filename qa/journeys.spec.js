@@ -3,7 +3,7 @@ const { PDFDocument } = require('pdf-lib');
 const { randomUUID, randomBytes } = require('node:crypto');
 
 const staging = process.env.RIYALOG_STAGING === '1';
-const api = staging ? 'https://riyalog-staging-api.vercel.app/api' : 'http://127.0.0.1:19644/api';
+const api = staging ? 'https://stag.riyalog.com/api' : 'http://127.0.0.1:19644/api';
 const vehicle = { name: 'QA Vitz', registrationNumber: 'QA1234', brand: 'Toyota', model: 'Vitz',
   year: 2020, vehicleType: 'CAR', mileage: 1000 };
 const text = (page, value) => page.getByText(value, { exact: true }).filter({ visible: true }).last();

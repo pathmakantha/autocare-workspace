@@ -20,6 +20,18 @@ CI runs both commands on pull requests and before web deployment. Failed browser
 
 ## Deployed staging
 
+First run `node qa/staging-access.mjs`. It needs no sign-in and checks that anonymous visitors
+reach only the Cloudflare Access page and that the API refuses direct requests.
+
+The other checks need one of the two owners. Sign in once, with the second factor, and close the window:
+
+```sh
+npx --prefix qa playwright open --channel=chrome --save-storage="$HOME/riyalog-staging-state.json" https://stag.riyalog.com
+export RIYALOG_STAGING_STATE="$HOME/riyalog-staging-state.json"
+```
+
+That file opens staging for up to 8 hours. Keep it out of the repository, do not share it, and delete it afterwards.
+
 Run manually after a successful staging deployment. This uses stag.riyalog.com and the staging API, creates five disposable accounts, and deletes them afterward. Registration is rate limited, so avoid repeated full runs in a short window. For a read-only Guest check use the second command.
 
 ```sh
