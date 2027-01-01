@@ -1113,7 +1113,6 @@ html[lang='ta'] .chapter-title {
 .bento-service {
   grid-area: service;
 }
-.bento-scan,
 .bento-service {
   grid-template-columns: minmax(0, 1fr) auto;
   grid-template-rows: none;
@@ -1154,13 +1153,47 @@ html[lang='ta'] .chapter-title {
   justify-self: center;
   margin: 20px 0 -46%;
 }
-.bento-scan .bento-shot {
-  display: flex;
-  gap: 18px;
+/* Photo scan: the lead card. Its phone is larger so the bill and the fields can be read. */
+.bento-scan {
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-rows: none;
+  gap: clamp(20px, 4vw, 56px);
+  padding-inline: clamp(26px, 3vw, 44px);
+  background: linear-gradient(135deg, #fff 20%, #e8f1ff 100%);
+}
+.bento-scan p,
+.scan-points {
+  text-wrap: pretty;
+}
+html:is([lang='si'], [lang='ta']) .bento-scan h3 {
+  line-height: 1.3;
+}
+.scan-points {
+  display: grid;
+  gap: 12px;
+  margin-top: 20px;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.45;
+}
+.scan-points li {
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr);
+  gap: 12px;
+}
+.scan-points svg {
+  color: var(--accent);
 }
 .bento-shot .phone {
   --pw: clamp(180px, 14vw, 220px);
   transition: transform 0.6s var(--ease-out);
+}
+/* Ends near the record type, before the enlarged strips cut from the bill. */
+.bento-scan .bento-shot {
+  margin: 36px 0 -84%;
+}
+.bento-scan .bento-shot .phone {
+  --pw: clamp(230px, 20vw, 290px);
 }
 @media (hover: hover) {
   .bento-card:hover .bento-shot .phone {
@@ -1439,9 +1472,8 @@ html[lang='ta'] .chapter-title {
   .bento-service {
     grid-template-columns: minmax(0, 1fr);
   }
-  /* One phone fits a narrow card. */
-  .bento-scan .phone + .phone {
-    display: none;
+  .bento-scan {
+    padding-inline: 26px;
   }
 }
 
