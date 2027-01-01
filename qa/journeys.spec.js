@@ -121,6 +121,19 @@ async function roomForRequests(request) {
   await new Promise((resolve) => setTimeout(resolve, wait));
 }
 
+test('production preview shows current prices with checkout unavailable', async ({ page }) => {
+  await session(page);
+  await page.goto('/profile/plan');
+  await expect(text(page, 'LKR 590')).toBeVisible();
+  await expect(text(page, 'LKR 1,290')).toBeVisible();
+  await expect(text(page, 'Most popular')).toBeVisible();
+  await page.getByRole('radio', { name: 'Yearly' }).click();
+  await expect(text(page, 'LKR 5,900')).toBeVisible();
+  await expect(text(page, 'LKR 12,900')).toBeVisible();
+  await expect(page.getByText(/Continue to PayHere|Choose Home yearly|Start free trial/)).toHaveCount(0);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
+});
+
 async function withAccount(request, run) {
   await roomForRequests(request);
   const password = randomUUID() + 'Q!9';

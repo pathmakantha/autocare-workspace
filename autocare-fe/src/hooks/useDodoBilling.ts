@@ -36,7 +36,8 @@ type Status = {
 const RETURN_URL = 'autocare://profile/plan';
 // App Store and Google Play restrict outside checkout for digital plans, so store builds do
 // not sell plans unless this is switched on for a build where it is allowed.
-export const canBuyHere = Platform.OS === 'web' || process.env.EXPO_PUBLIC_NATIVE_CHECKOUT_ENABLED === '1';
+export const canBuyHere = process.env.EXPO_PUBLIC_CHECKOUT_ENABLED === '1' &&
+  (Platform.OS === 'web' || process.env.EXPO_PUBLIC_NATIVE_CHECKOUT_ENABLED === '1');
 // These calls wait for the payment provider, which takes longer than a normal request.
 const slow = { timeout: 45_000 };
 const POLL_MS = 5000;
@@ -65,7 +66,7 @@ export function useDodoBilling(payment: string | undefined) {
   }, []);
 
   useFocusEffect(useCallback(() => {
-    if (isGuest) return;
+    if (isGuest || !canBuyHere) return;
     apiClient.get<Status>('/billing/dodo').then(async ({ data }) => {
       if (!mounted.current) return;
       setStatus(data);
@@ -182,7 +183,7 @@ export function useDodoBilling(payment: string | undefined) {
   return {
     status, busy, error, phase, choose, start, cancel, change, resume, sells,
     /** False leaves the card to the existing PayHere or "Coming soon" controls. */
-    handles: (plan: PaidPlan) => status?.subscription?.plan === plan || sells(plan),
+    handles: (plan: PaidPlan) => canBuyHere && (status?.subscription?.plan === plan || sells(plan)),
   };
 }
 

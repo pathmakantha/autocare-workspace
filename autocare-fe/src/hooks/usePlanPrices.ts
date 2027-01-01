@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import apiClient from '@/api/client';
 import type { BillingPeriod, PaidPlan, PlanOffer } from '@/hooks/useDodoBilling';
 import { useBillingCopy } from '@/i18n/billing';
+import { previewCurrency, previewPrices } from '@/utils/previewPrices';
 
 /** "LKR 5,900" or "USD 29.90". */
 export function formatPrice(currency: string, amount: number) {
@@ -37,8 +38,12 @@ export function usePlanPrices(enabled: boolean): PlanPrices | null {
   useEffect(() => {
     if (!enabled) return;
     let active = true;
-    apiClient.get('/billing/prices').then(({ data }) => { if (active) setPrices(data); })
-      .catch(() => { /* No price is better than one in the wrong currency. */ });
+    // With checkout off this is a preview only. The production API has no Dodo prices.
+    setPrices(previewPrices(previewCurrency()));
+    if (process.env.EXPO_PUBLIC_CHECKOUT_ENABLED === '1') {
+      apiClient.get<PlanPrices>('/billing/prices').then(({ data }) => { if (active) setPrices(data); })
+        .catch(() => { /* Keep the clearly marked preview if the API is unavailable. */ });
+    }
     return () => { active = false; };
   }, [enabled]);
   return prices;

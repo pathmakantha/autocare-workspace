@@ -123,7 +123,7 @@ export function ProCheckout({ currentPlan = false }: { currentPlan?: boolean }) 
   }
   return (
     <View style={{ gap: space[2], marginTop: space[2] }}>
-      {(status?.available || renews) && <AppText variant="label">{copy.proPrice}</AppText>}
+      {checkoutEnabled && status?.available && !renews && <AppText variant="label">{copy.proPrice}</AppText>}
       {status?.sandbox && <AppText variant="caption">{copy.sandbox}</AppText>}
       {payment === 'returned' && <AppText variant="small">{copy.verifyingPayment}</AppText>}
       {payment === 'cancelled' && <AppText variant="small">{copy.checkoutCancelled}</AppText>}
