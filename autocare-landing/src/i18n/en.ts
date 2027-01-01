@@ -149,7 +149,6 @@ const en = {
         'Review and correct before you save',
         'Photos are read on your own device',
       ],
-      alt: 'Illustration: a service invoice being scanned on the left, and on the right a phone showing the finished vehicle record with its date, mileage and payment ticked.',
     },
   },
   screens: {
@@ -159,6 +158,7 @@ const en = {
       vehicle: 'A vehicle’s page: the current mileage and the next service, 4,250 km away.',
       reminders: 'The reminders list: the revenue licence due in 14 days, then the emission test, services and insurance.',
       expenses: 'Expenses for December, with a month-by-month spending chart.',
+      scan: 'Reviewing a scanned service bill: the photo at the top, with the record type, vehicle and plate filled in below.',
       'service-new': 'The form for adding a service record, with the date, mileage and work done.',
       'fuel-pass': 'The Fuel Pass screen, ready to import the official QR.',
       documents: 'The documents wallet: revenue licence, emission certificate, insurance policy and registration.',

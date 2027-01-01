@@ -1153,13 +1153,12 @@ html[lang='ta'] .chapter-title {
   justify-self: center;
   margin: 20px 0 -46%;
 }
-/* Photo scan: copy on the left, the illustration on the right. */
-.bento-card.bento-scan {
-  grid-template-columns: minmax(0, 0.66fr) minmax(0, 1fr);
+/* Photo scan: the lead card. Its phone is larger so the bill and the fields can be read. */
+.bento-scan {
+  grid-template-columns: minmax(0, 1fr) auto;
   grid-template-rows: none;
-  align-items: center;
-  gap: clamp(16px, 2vw, 32px);
-  padding-bottom: 26px;
+  gap: clamp(20px, 4vw, 56px);
+  padding-inline: clamp(26px, 3vw, 44px);
   background: linear-gradient(135deg, #fff 20%, #e8f1ff 100%);
 }
 .bento-scan p,
@@ -1185,67 +1184,16 @@ html:is([lang='si'], [lang='ta']) .bento-scan h3 {
 .scan-points svg {
   color: var(--accent);
 }
-/* The layers sit at their place in the 1536 by 1024 scene, in percent. */
-.scan-art {
-  position: relative;
-  width: 100%;
-  aspect-ratio: 3 / 2;
-}
-.scan-layer,
-.scan-lines,
-.scan-tick {
-  position: absolute;
-}
-.scan-layer img:not(.scan-tick) {
-  width: 100%;
-  height: auto;
-}
-.scan-lines {
-  inset: 0;
-  width: 100%;
-  height: 100%;
-}
-.scan-paper {
-  left: 0%;
-  top: 0%;
-  width: 100%;
-}
-.scan-phone {
-  left: 56.641%;
-  top: 4.297%;
-  width: 33.203%;
-}
-.scan-layer img.scan-tick {
-  height: auto;
-}
-.scan-tick-1 {
-  left: 69.804%;
-  top: 42.56%;
-  width: 14.902%;
-}
-.scan-tick-2 {
-  left: 68.039%;
-  top: 56.018%;
-  width: 14.902%;
-}
-.scan-tick-3 {
-  left: 66.471%;
-  top: 69.803%;
-  width: 14.902%;
-}
-/* The moving parts own their transform, so the hover lift has its own box. */
-.scan-float {
-  position: relative;
-  transition: transform 0.6s var(--ease-out);
-}
-@media (hover: hover) {
-  .bento-card:hover .scan-float {
-    transform: translateY(-8px);
-  }
-}
 .bento-shot .phone {
   --pw: clamp(180px, 14vw, 220px);
   transition: transform 0.6s var(--ease-out);
+}
+/* Ends near the record type, before the enlarged strips cut from the bill. */
+.bento-scan .bento-shot {
+  margin: 36px 0 -84%;
+}
+.bento-scan .bento-shot .phone {
+  --pw: clamp(230px, 20vw, 290px);
 }
 @media (hover: hover) {
   .bento-card:hover .bento-shot .phone {
@@ -1520,14 +1468,12 @@ html:is([lang='si'], [lang='ta']) .bento-scan h3 {
   .bento {
     grid-template-columns: minmax(0, 1fr);
   }
-  .bento-card.bento-scan,
+  .bento-scan,
   .bento-service {
     grid-template-columns: minmax(0, 1fr);
   }
-  /* The illustration uses the card's side padding, so it stays large on a phone. */
-  .bento-scan .scan-art {
-    width: calc(100% + 32px);
-    margin-inline: -16px;
+  .bento-scan {
+    padding-inline: 26px;
   }
 }
 

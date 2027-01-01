@@ -5,7 +5,6 @@ import { MQ_CONDITIONS } from '@/lib/media';
 import { LOCALES, LOCALE_NAMES, type Dict, type Locale } from '@/i18n';
 import { RevealText } from '../RevealText';
 import { Phone, type Screen } from '../Phone';
-import { ScanArt } from '../art/ScanArt';
 
 /** One card per feature after photo scan (the last item is the languages, shown as the switcher). */
 const CARDS: { area: string; screen: Screen; dark?: boolean }[] = [
@@ -18,8 +17,8 @@ const CARDS: { area: string; screen: Screen; dark?: boolean }[] = [
 
 /**
  * Features as a bento: the heading and a working language switcher on the left, six
- * cards on the right. Photo scan leads with an illustration; the others each have their
- * real screen rising out of the bottom. The cards arrive in order; on desktop each screen slides up within its card as it scrolls past.
+ * cards on the right, each with its real screen rising out of the bottom. Photo scan leads.
+ * The cards arrive in order; on desktop each screen slides up within its card as it scrolls past.
  */
 export function Features({ t, lang }: { t: Dict; lang: Locale }) {
   const ref = useRef<HTMLElement>(null);
@@ -82,7 +81,9 @@ export function Features({ t, lang }: { t: Dict; lang: Locale }) {
               </li>
             </ul>
           </div>
-          <ScanArt alt={t.features.scan.alt} />
+          <div className="bento-shot">
+            <Phone t={t} lang={lang} screen="scan" sizes="(max-width: 1023px) 60vw, 280px" />
+          </div>
         </article>
         {CARDS.map((c, i) => (
           <article key={c.area} className={`bento-card bento-${c.area}${c.dark ? ' is-dark' : ''}`}>
