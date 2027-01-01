@@ -1,3 +1,5 @@
+import { STAGING_HOST, stagingApi } from './staging-api.js';
+
 // Serve the static landing and Expo export, with the API staying on Vercel.
 const SECURITY_HEADERS = {
   'X-Content-Type-Options': 'nosniff',
@@ -76,6 +78,15 @@ export default {
       return respond(new Response('User-agent: *\nDisallow: /\n', {
         headers: { 'Content-Type': 'text/plain; charset=utf-8' },
       }));
+    }
+
+    // Both conditions, so that a wrong variable alone can never send another site's calls to staging.
+    if (staging && url.hostname === STAGING_HOST && url.pathname.startsWith('/api/')) {
+      const answer = await stagingApi(request, url);
+      return respond(answer, {
+        'Cache-Control': 'private, no-store',
+        'Content-Security-Policy': answer.headers.get('content-security-policy') ?? "default-src 'none'; frame-ancestors 'none'",
+      });
     }
 
     if (url.hostname === 'www.riyalog.com' || /^\/en\/?$/.test(url.pathname)) {

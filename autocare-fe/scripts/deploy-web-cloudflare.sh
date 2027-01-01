@@ -38,12 +38,16 @@ case "${1:-}" in
     fi
     export NEXT_PUBLIC_CLARITY_PROJECT_ID="$STAGING_CLARITY_ID"
     export EXPO_PUBLIC_CLARITY_PROJECT_ID=
-    export NEXT_PUBLIC_CONTACT_API_URL="${STAGING_CONTACT_API_URL:-https://stag.riyalog.com/api}"
-    export EXPO_PUBLIC_API_URL="${STAGING_API_URL:-https://stag.riyalog.com/api}"
-    if [[ "$EXPO_PUBLIC_API_URL" == *autocare-be.vercel.app* || "$EXPO_PUBLIC_API_URL" == https://riyalog.com/* ]]; then
-      echo "Staging requires a separate API URL." >&2
-      exit 1
-    fi
+    # The browser may only call its own origin: Cloudflare Access protects it, and the Worker passes
+    # /api/* on. A variable that names any other API stops the build instead of being ignored.
+    STAGING_API=https://stag.riyalog.com/api
+    for name in STAGING_API_URL STAGING_CONTACT_API_URL EXPO_PUBLIC_API_URL NEXT_PUBLIC_CONTACT_API_URL; do
+      if [ -n "${!name:-}" ] && [ "${!name}" != "$STAGING_API" ]; then
+        echo "$name must be unset or $STAGING_API for a staging build." >&2
+        exit 1
+      fi
+    done
+    export EXPO_PUBLIC_API_URL="$STAGING_API" NEXT_PUBLIC_CONTACT_API_URL="$STAGING_API"
     ;;
   --preview|--build-only|"")
     export EXPO_PUBLIC_CAR_STUDIO=0
@@ -65,6 +69,11 @@ rm -rf "$OUT"
 SKIP_DEPLOY=1 scripts/deploy-web.sh "$OUT"
 if [ "${1:-}" = "--staging" ] && ! grep -Fl -- "$EXPO_PUBLIC_API_URL" "$OUT"/_expo/static/js/web/*.js >/dev/null; then
   echo "Staging build does not contain its configured API URL." >&2
+  exit 1
+fi
+# Checks the finished files too, whatever a .env file or a default in the code says.
+if [ "${1:-}" = "--staging" ] && grep -rlE 'autocare-be\.vercel\.app|riyalog-staging-api\.vercel\.app|//(www\.)?riyalog\.com/api|BEGIN [A-Z ]*PRIVATE KEY|whsec_|postgres(ql)?://' "$OUT" >&2; then
+  echo "The staging build files above contain a direct API address or a credential." >&2
   exit 1
 fi
 

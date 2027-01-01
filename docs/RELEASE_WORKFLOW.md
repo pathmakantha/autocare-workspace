@@ -26,11 +26,12 @@ after the live payment setup in [DODO_PAYMENTS.md](DODO_PAYMENTS.md) is finished
 shows the prices as "Upcoming pricing". Pull requests build the website with the production settings
 and check the plans and prices.
 
-Staging uses a separate Worker and disallows indexing. Without
-`STAGING_API_URL`, the landing site and guest app can be tested, and account
-features have no backend. For account testing, set `STAGING_API_URL` to a
-separate API with its own database and OAuth configuration. Allow the staging
-origin in that backend. Keep payment and email in sandbox or test mode.
+Staging uses a separate Worker, disallows indexing and is open only to the two
+owners, through Cloudflare Access. The web app calls `https://stag.riyalog.com/api`,
+and the Worker passes that on to the separate staging API, which checks the Access
+token itself. Leave `STAGING_API_URL` unset: the staging build stops if it names any
+other address. Settings, release order and checks are in
+[STAGING_ACCESS.md](STAGING_ACCESS.md). Keep payment and email in sandbox or test mode.
 
 The production backend stays on the existing Vercel project. Review backend
 changes and migration compatibility before a separate Vercel release. The

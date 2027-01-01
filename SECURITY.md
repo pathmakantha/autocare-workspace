@@ -146,6 +146,15 @@ build whose `EXPO_PUBLIC_API_URL` is not `https://`.
 > the platform settings above — use a tunnel (`npx expo start --tunnel`), an HTTPS dev
 > API, or temporarily relax those two keys in `app.json`.
 
+## Staging
+
+The staging site and API are closed to the public. Cloudflare Access, with a second factor,
+covers all of `stag.riyalog.com`, and the staging API verifies the Access token on every
+request (signature, issuer, audience, expiry, age and the two allowed addresses) before its
+normal authentication. Missing settings close it. Only the configured sandbox payment
+callbacks and the reminder job are exempt, by exact method and path, and each verifies its
+caller. See [docs/STAGING_ACCESS.md](docs/STAGING_ACCESS.md). None of this runs in production.
+
 ## Error handling and logging
 
 Unexpected failures always answer `{"message":"Internal server error","reference":"…"}`.
