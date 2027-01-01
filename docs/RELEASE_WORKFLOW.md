@@ -25,7 +25,7 @@ Google build variables listed in the workflow for production.
 checkout only when it equals `1`. The web workflow forces both the landing and Expo checkout flags
 off on `prod`, regardless of the production environment variable. Production shows the new prices
 as a preview while the billing API release is held. Existing PayHere LKR 990 renewals keep their
-original renewal copy and cancellation path. Do not enable production checkout until the live payment
+cancellation path without being labeled with the new LKR 590 checkout price. Do not enable production checkout until the live payment
 setup in [DODO_PAYMENTS.md](DODO_PAYMENTS.md) and a separate billing API release are approved.
 Pull requests build the website with the production settings and check the plans and prices.
 

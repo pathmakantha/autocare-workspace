@@ -5,5 +5,5 @@ The production web workflow forces `NEXT_PUBLIC_CHECKOUT_ENABLED=0` and
 Staging follows its environment variable. The production app renders local LKR/USD
 Home and Home Plus preview prices without calling `/billing/prices`; Dodo status
 and actions remain disabled. Existing PayHere LKR 990 renewals retain their
-renewal copy and cancellation path. Enabling production checkout requires a
+cancellation path and are not labeled with the new LKR 590 checkout price. Enabling production checkout requires a
 separate reviewed billing API and payment configuration release.
