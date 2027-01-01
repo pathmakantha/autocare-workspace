@@ -4,6 +4,7 @@ cd "$(dirname "$0")/.."
 : "${QA_DATABASE_URL:?Set QA_DATABASE_URL to a disposable loopback riyalog_test database}"
 : "${BILLING_TEST_DATABASE_URL:?Set BILLING_TEST_DATABASE_URL to a disposable loopback database}"
 yarn --cwd autocare-fe typecheck
+yarn --cwd autocare-fe test:pricing
 yarn --cwd autocare-fe test:review
 yarn --cwd autocare-fe test:scan
 yarn --cwd autocare-be typecheck

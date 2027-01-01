@@ -21,10 +21,13 @@ the relevant Cloudflare account. The initial deployment also requires permission
 to create the Worker and bind its custom domain. Configure the Firebase and
 Google build variables listed in the workflow for production.
 
-`NEXT_PUBLIC_CHECKOUT_ENABLED` is an optional variable on each GitHub environment. Set it to `1` only
-after the live payment setup in [DODO_PAYMENTS.md](DODO_PAYMENTS.md) is finished; otherwise the website
-shows the prices as "Upcoming pricing". Pull requests build the website with the production settings
-and check the plans and prices.
+`NEXT_PUBLIC_CHECKOUT_ENABLED` is an optional staging GitHub environment variable. Staging uses
+checkout only when it equals `1`. The web workflow forces both the landing and Expo checkout flags
+off on `prod`, regardless of the production environment variable. Production shows the new prices
+as a preview while the billing API release is held. Existing PayHere LKR 990 renewals keep their
+original renewal copy and cancellation path. Do not enable production checkout until the live payment
+setup in [DODO_PAYMENTS.md](DODO_PAYMENTS.md) and a separate billing API release are approved.
+Pull requests build the website with the production settings and check the plans and prices.
 
 Staging uses a separate Worker and disallows indexing. Without
 `STAGING_API_URL`, the landing site and guest app can be tested, and account

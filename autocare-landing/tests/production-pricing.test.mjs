@@ -31,11 +31,14 @@ function releaseFlags(checkout) {
   }));
 }
 
-test('checkout follows the selected GitHub environment and is off by default', () => {
+test('staging checkout follows its environment while production checkout stays off', () => {
   const workflow = read('.github/workflows/riyalog.yml');
   assert.match(workflow, /\n    environment: \$\{\{ github\.ref_name \}\}\n/);
-  const lines = workflow.split('\n').filter((line) => /^\s*NEXT_PUBLIC_CHECKOUT_ENABLED:/.test(line)).map((line) => line.trim());
-  assert.deepEqual(lines, ["NEXT_PUBLIC_CHECKOUT_ENABLED: ${{ vars.NEXT_PUBLIC_CHECKOUT_ENABLED == '1' && '1' || '0' }}"]);
+  const lines = workflow.split('\n').filter((line) => /^\s*(?:NEXT_PUBLIC|EXPO_PUBLIC)_CHECKOUT_ENABLED:/.test(line)).map((line) => line.trim());
+  assert.deepEqual(lines, [
+    "NEXT_PUBLIC_CHECKOUT_ENABLED: ${{ github.ref_name == 'prod' && '0' || (vars.NEXT_PUBLIC_CHECKOUT_ENABLED == '1' && '1' || '0') }}",
+    "EXPO_PUBLIC_CHECKOUT_ENABLED: ${{ github.ref_name == 'prod' && '0' || (vars.NEXT_PUBLIC_CHECKOUT_ENABLED == '1' && '1' || '0') }}",
+  ]);
 });
 
 test('the production release shows every plan and never turns checkout on itself', () => {
